@@ -1,0 +1,7 @@
+{
+  "scenario": "claude-tmux-silent-tool",
+  "is_shell": false,
+  "expected": "idle",
+  "delivered_s": 2.20940889,
+  "oracle_s": 11.74766133140625
+}

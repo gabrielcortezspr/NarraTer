@@ -1,0 +1,7 @@
+{
+  "scenario": "claude-tmux-permission",
+  "is_shell": false,
+  "expected": "attention",
+  "delivered_s": 2.204473155,
+  "oracle_s": 3.330112559296875
+}

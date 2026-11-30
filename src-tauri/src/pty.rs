@@ -972,8 +972,10 @@ fn frame_message(qmsg: &QueuedMsg, is_shell: bool) -> String {
 /// state (notifying the frontend on each transition) and types the next
 /// queued prompt into terminals that are idle.
 /// Shortest turn reported as a finished task: below it the "working" was a
-/// redraw, a boot step or a one-line reply the user watched happen.
-pub const FINISH_MIN: Duration = Duration::from_secs(8);
+/// redraw or a blink. Measured in the real app (D33): blinks up to 2.6 s,
+/// real Claude Code tasks from 6.6 s; 8 s (D30) dropped a 6.6 s task once the
+/// tmux titles made the reader faster and turns measured shorter.
+pub const FINISH_MIN: Duration = Duration::from_secs(4);
 
 /// A task that just ended (D30): reported in the log as `finished`.
 struct Finish {
@@ -1237,6 +1239,8 @@ mod tests {
         assert!(!should_report_finish("shell", false, long));
         // A redraw or a boot step
         assert!(!should_report_finish("codex", false, Duration::from_secs(3)));
+        // A real 6.6 s task (D33) is reported
+        assert!(should_report_finish("claude", false, Duration::from_millis(6600)));
     }
 
     #[test]
