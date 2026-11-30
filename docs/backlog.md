@@ -172,7 +172,11 @@ paralelas entre o mesmo par não podem se sobrepor.
 
 Origem: [`pesquisa/ades.md`](pesquisa/ades.md) §3 e §4 · decisões D26, D27.
 
-> 2026-11-30: estudo comparativo feito; protótipo da direção visual para aprovação.
+> 2026-11-30: estudo comparativo feito. O protótipo v1 (claro e neutro) foi recusado como genérico. O v2, "a mesa do
+> narrador" (D28), está em aprovação: https://claude.ai/artifact/S9DdE1jSCBbhJaHU8WCJK2.
+
+**F0 · Vocabulário do Narrador.** Trocar os textos da interface pelo vocabulário do `CLAUDE.md` (personagem, cena,
+elenco, *the story so far*, *narrate to*, estados narrados), mantendo o termo técnico em tooltips e na CLI.
 
 **F1 · Protótipo.** Uma página com a direção visual (tema claro, caixa "Precisa de você", tile em cartão,
 painel do agente) aprovada pelo usuário antes de mexer no código.

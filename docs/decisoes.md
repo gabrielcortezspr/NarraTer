@@ -1042,3 +1042,47 @@ representar o app.
 
 **Revisar se:** as TUIs reais ficarem ilegíveis no fundo claro (aí os terminais seguem escuros dentro de uma moldura
 clara); ou o usuário preferir o escuro depois de usar o claro por um tempo.
+
+## D28 · A identidade do Narrador é regra de projeto: "a mesa do narrador"
+
+`2026-11-30` · interface e escopo · `CLAUDE.md` (A identidade), protótipo em https://claude.ai/artifact/S9DdE1jSCBbhJaHU8WCJK2
+
+**Contexto.** O usuário gostou das features trazidas do estudo de ADEs (`pesquisa/ades.md`), mas achou o primeiro
+protótipo do novo front genérico, parecido com Conductor e Orca. Ele observou que a temática do Narrador "está se
+perdendo com o tempo". A metáfora existe no `README.md` (personagens, enredo, notas na margem, cenas de um livro)
+e no perfil "Palco" (D13). Mas o perfil "Palco" só virou paleta escura, e o vocabulário da interface ficou técnico
+(workspace, activity, composer).
+
+**Decisão.** A identidade do Narrador passa a ser uma regra permanente no `CLAUDE.md`, não um texto de marketing:
+- vocabulário fixo na tela: personagem, cena, elenco, fala, *the story so far*, *narrate to*, nota na margem,
+  *the narrator decides*;
+- estados narrados como verbos (*is at work*, *waits for you*, *has left the scene*);
+- o visual da proposta v2, "a mesa do narrador": papel e tinta no dia, papel quente à noite, Literata para a voz do
+  narrador, Inter para a moldura, JetBrains Mono para os personagens;
+- o painel de atividade escrito em prosa;
+- aprovação como "o narrador decide".
+
+O perfil "Palco" (teatro escuro) dá lugar à mesa do narrador (livro e manuscrito). As regras dele que não dependem
+do escuro continuam: cor é estado e o contraste é de pelo menos 4,5:1.
+
+**Alternativas consideradas.**
+- *Front limpo e neutro* (protótipo v1): legível, mas sem personalidade, e foi recusado pelo usuário.
+- *Manter o "Palco" escuro e só trocar textos*: não atende à queixa de que o escuro cansa a vista (D27).
+- *Metáfora de teatro no claro* (cortinas, holofote): o README fala de livro, cenas e margens; o teatro só aparecia
+  no nome do perfil.
+
+**Evidência.**
+- `[observado]` Pedido do usuário nesta sessão; a metáfora está escrita no `README.md` desde o início.
+- `[medido]` Contraste das cores novas pela fórmula WCAG: todos os pares de texto ficam entre 5,0:1 e 13,5:1 (por
+  exemplo, texto apagado `#685f52` sobre `#fffdf8` = 6,17; tinta `#2f4a8a` = 8,37; noite `#a89e8b` sobre `#272520` =
+  5,78).
+- `[inferido]` Um vocabulário fixo no `CLAUDE.md` faz qualquer sessão futura escrever a interface no mesmo tom. Hoje
+  o tema só sobrevive no README, que ninguém lê ao mexer num componente.
+
+**Consequência.**
+- Literata entra como terceira fonte, e os textos da interface mudam (em inglês, como a interface).
+- O `design.md` será reescrito para o novo perfil quando o protótipo for aprovado e implementado (etapa F).
+- A metáfora não pode esconder função: o termo técnico continua disponível na CLI, na documentação e em tooltips.
+
+**Revisar se:** usuários novos não entenderem o vocabulário (por exemplo, não acharem "cena" quando procuram
+"workspace"); ou a serifa prejudicar a leitura em tamanhos pequenos.

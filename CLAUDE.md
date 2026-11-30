@@ -17,6 +17,27 @@ da ADE, não a tese inteira: o padrão medido é um agente só (D22).
 E a ADE não é só para código (D26): agentes para uso pessoal (perfis, conteúdo, pesquisa,
 rotinas) estão no escopo, e um workspace pode não ter repositório.
 
+## A identidade: o Narrador (D28)
+
+O nome é *Narrator + Terminal* e a identidade **não pode se perder**: o usuário é o narrador, cada
+agente é um personagem, o workspace é uma cena, o canvas é a mesa do narrador. Toda tela, texto e
+feature nova passa por esta pergunta: *isso conta a história?* O vocabulário na tela:
+
+| No código | Na tela |
+|---|---|
+| terminal / agente | personagem, com papel (*the writer*) |
+| workspace | cena (I, II, III) |
+| agentes da cena | elenco (*cast*) |
+| `ask` numa aresta | uma fala (*“…?”*) |
+| log de atividade | *the story so far*, em prosa |
+| compositor de prompt | *Narrate to* … |
+| nota | nota na margem |
+| fila de atenção / aprovação | *waiting on the narrator* / *the narrator decides* |
+
+Visual (proposta em aprovação, D27/D28): papel e tinta, com Literata (a voz do narrador), Inter (a mesa)
+e JetBrains Mono (o que os personagens digitam). Estados são narrados (*is at work*, *waits for you*),
+e a cor continua sendo só sinal. Identidade é tom, não enfeite: nunca à custa de legibilidade (D13).
+
 ## Stack e comandos
 
 Tauri 2 + Rust no backend (`src-tauri/`), React 18 + TypeScript + Vite no frontend (`src/`),

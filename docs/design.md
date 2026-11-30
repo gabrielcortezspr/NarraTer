@@ -1,5 +1,10 @@
 # Perfil de design do NarraTer — "Palco"
 
+> **Em substituição (2026-11-30, D27 e D28).** O perfil "Palco" escuro dá lugar à "mesa do narrador": papel e
+> tinta, claro por padrão, noite como opção, e o vocabulário do Narrador fixado no `CLAUDE.md`. O protótipo está em
+> https://claude.ai/artifact/S9DdE1jSCBbhJaHU8WCJK2. Este arquivo será reescrito na etapa F. Até lá, as regras abaixo
+> que não dependem do escuro continuam valendo: cor é estado, contraste ≥ 4,5:1 e tokens em vez de hex.
+
 Regras visuais do app. Os valores vivem em `src/index.css` (tokens) e `tailwind.config.js`
 (classes); este arquivo explica **papéis e regras**. A pesquisa que embasa cada escolha está em
 [`pesquisa/visual.md`](pesquisa/visual.md) e as decisões em [`decisoes.md`](decisoes.md) (D13–D16).
