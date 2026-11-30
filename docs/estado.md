@@ -20,7 +20,8 @@ relato ao terminar (D30); página do personagem (D31); relato na corrida do boot
 ## Próximo passo
 
 Relato com o Codex (U1): rodar `bench/e2e/relato.sh` com um personagem Codex (sem transcript: o relato diz só
-que terminou) e conferir o leitor de estado com ele; se o Codex não estiver instalado aqui, instalar com npm.
+que terminou) e conferir o leitor de estado com ele. Precisa de uma chave da OpenAI no ambiente (`@openai/codex`
+0.172.0 instala por npm; sem chave, não autentica). Sem a chave, o próximo é O8 do backlog (tirar o líder entre as fases).
 
 ## Decisões pendentes
 
