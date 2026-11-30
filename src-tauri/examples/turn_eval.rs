@@ -124,6 +124,12 @@ struct RunResult {
 #[allow(clippy::too_many_arguments)]
 fn run(sc: &Scenario, rep: usize, out: &Path, work: &Path, tmux_fg: &str, tmux: &str) -> RunResult {
     let session = format!("eval-{}-{}", sc.name, rep);
+    // The app's own tmux config, not an empty one (E6: titles, status bar).
+    // NARRATER_EVAL_NO_TITLES=1 measures without the title forwarding (D33 "before").
+    let conf_path = work.join("tmux.conf");
+    std::fs::write(&conf_path, narrater_lib::TMUX_CONF).unwrap();
+    let conf = conf_path.display().to_string();
+    let title_args: Vec<&str> = if std::env::var_os("NARRATER_EVAL_NO_TITLES").is_some() { vec![] } else { narrater_lib::tmux_title_args() };
     let oracle = work.join(format!("{}-{}.oracle", sc.name, rep));
     let notif = work.join(format!("{}-{}.notif", sc.name, rep));
     let perm = work.join(format!("{}-{}.perm", sc.name, rep));
@@ -137,9 +143,10 @@ fn run(sc: &Scenario, rep: usize, out: &Path, work: &Path, tmux_fg: &str, tmux: 
     let (mut cmd, is_shell, in_tmux) = match &sc.kind {
         Kind::Shell { tmux: true, .. } => {
             let mut c = CommandBuilder::new(tmux);
-            for a in ["-L", TMUX_SOCKET, "-f", "/dev/null", "new-session", "-A", "-s", &session, "bash", "--norc", "--noprofile"] {
+            for a in ["-L", TMUX_SOCKET, "-f", conf.as_str(), "new-session", "-A", "-s", &session, "bash", "--norc", "--noprofile"] {
                 c.arg(a);
             }
+            c.args(&title_args);
             (c, true, true)
         }
         Kind::Shell { .. } => {
@@ -167,7 +174,7 @@ fn run(sc: &Scenario, rep: usize, out: &Path, work: &Path, tmux_fg: &str, tmux: 
             std::fs::write(&settings, s.to_string()).unwrap();
             let mut c = if *in_tmux_claude {
                 let mut c = CommandBuilder::new(tmux);
-                for a in ["-L", TMUX_SOCKET, "-f", "/dev/null", "new-session", "-A", "-s", &session, "claude"] {
+                for a in ["-L", TMUX_SOCKET, "-f", conf.as_str(), "new-session", "-A", "-s", &session, "claude"] {
                     c.arg(a);
                 }
                 c
@@ -178,6 +185,9 @@ fn run(sc: &Scenario, rep: usize, out: &Path, work: &Path, tmux_fg: &str, tmux: 
             c.arg(settings.display().to_string());
             for a in args.iter() {
                 c.arg(a);
+            }
+            if *in_tmux_claude {
+                c.args(&title_args);
             }
             (c, false, *in_tmux_claude)
         }

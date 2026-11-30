@@ -15,6 +15,8 @@ mod preferences;
 mod pty;
 /// For `turn_eval`: the same environment rule the app applies to its terminals.
 pub use pty::is_inherited_session_var;
+/// For `turn_eval`: the tmux config the app's persistent terminals run with.
+pub use environments::{tmux_title_args, TMUX_CONF};
 mod roles;
 mod routines;
 mod scene;

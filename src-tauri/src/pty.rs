@@ -602,6 +602,9 @@ pub async fn pty_spawn(
                 cmd.arg(crate::environments::local_tmux_conf());
                 cmd.args(["new-session", "-A", "-s", name.as_str(), "sh"]);
                 cmd.arg(&run);
+                // The agent's title must reach the reader (D33): chained, since a
+                // server already running ignores -f
+                cmd.args(crate::environments::tmux_title_args());
                 Some((cmd, name))
             });
             match launched {

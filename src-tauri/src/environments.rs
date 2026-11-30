@@ -280,7 +280,17 @@ static SETUP: Mutex<Option<HashMap<String, RemoteInfo>>> = Mutex::new(None);
 /// Our tmux settings (local and remote sessions run on their own tmux
 /// server): no status bar, no ESC delay for the agents' TUIs, mouse wheel
 /// scrolls the history.
-pub const TMUX_CONF: &str = "set -g status off\nset -g escape-time 0\nset -g mouse on\nset -g history-limit 50000\n";
+pub const TMUX_CONF: &str = "set -g status off\nset -g escape-time 0\nset -g mouse on\nset -g history-limit 50000\nset -g set-titles on\nset -g set-titles-string '#{pane_title}'\n";
+
+/// tmux commands chained after `new-session` so the agent's window title
+/// reaches the app. Without them tmux keeps the title to itself, and the
+/// reader loses the signal that tells "waits for you" from a Claude Code
+/// that blinks while it waits (D11): a permission prompt read as working
+/// forever (turn_eval, E6, D33). Chained, not only in TMUX_CONF: a server
+/// that is already running ignores `-f`.
+pub fn tmux_title_args() -> Vec<&'static str> {
+    vec![";", "set-option", "-g", "set-titles", "on", ";", "set-option", "-g", "set-titles-string", "#{pane_title}"]
+}
 
 /// The wrapper agents call as `narrater` in a remote workspace.
 pub const WRAPPER: &str = include_str!("../assets/narrater-remote.sh");
@@ -489,6 +499,8 @@ fn launch_script(env: &Environment, info: &RemoteInfo, l: &Launch) -> Result<(St
              \ttmux -L narrater -f \"$HOME/.narrater/tmux.conf\" start-server 2>/dev/null || true\n\
              \ttmux -L narrater set-environment -g NARRATER_BRIDGE_{key} {bridge} 2>/dev/null || true\n\
              \ttmux -L narrater set-environment -g NARRATER_TOKEN_{key} {token} 2>/dev/null || true\n\
+             \ttmux -L narrater set-option -g set-titles on 2>/dev/null || true\n\
+             \ttmux -L narrater set-option -g set-titles-string '#{{pane_title}}' 2>/dev/null || true\n\
              \texec tmux -L narrater -f \"$HOME/.narrater/tmux.conf\" new-session -A -s narrater-{key} \"sh $HOME/.narrater/launch/{key}.run\"\n\
              fi\n",
             key = key,
