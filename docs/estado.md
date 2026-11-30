@@ -7,19 +7,19 @@ Máximo de ~30 linhas: se passar disso, algo aqui deveria estar num commit ou nu
 
 2026-11-30, Gabriel com Claude Code, branch `ccr-eb01a411-gzayfm`. O projeto virou "como construir uma ADE" para
 agentes em geral, inclusive uso pessoal (D25, D26); estudo de ADEs; front novo "a mesa do narrador" (D27–D29);
-relato ao terminar (D30); página do personagem (D31).
+relato ao terminar (D30); página do personagem (D31); relato na corrida do boot (D32).
 
 ## Onde parou
 
 - O front inteiro está na base "a mesa do narrador" (Dia/Noite, Literata, vocabulário do Narrador), protegida
   pela skill `front`, pelo agente `front-narrador`, por `npm run check:design` (também como hook) e por `npm run ui:shot`.
 - Relato ao terminar e página do personagem funcionam no app real (`bench/e2e/relato.sh`, Claude Code de verdade):
-  o relato saiu em 6 de 7 rodadas; a falha é do leitor de estado (backlog E5).
+  depois da correção da corrida do boot (D32), 12 de 12 rodadas com relato; dados em `docs/pesquisa/dados/e5/`.
 
 ## Próximo passo
 
-E5: gravar com `bench/e2e/relato.sh` uma sessão em que o turno digitado cai para idle em 1 s, reproduzir com
-`turn_replay` e medir com `turn_eval` antes de mexer em `src-tauri/src/screen.rs` (D12).
+E6: rodar `turn_eval --claude` com o Claude Code 2.1.332 (PTY direto e tmux) para medir o leitor de estado sem o glifo
+animado do título (`docs/pesquisa/leitor-de-estado.md` §7); começar por `src-tauri/examples/turn_eval.rs`.
 
 ## Decisões pendentes
 

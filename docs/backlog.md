@@ -116,6 +116,13 @@ com o `turn_probe`.
 leitor de estado foi `running` → `idle` logo depois do Enter e não voltou a `running` enquanto o Claude
 trabalhava, e o relato se perdeu. Gravar a sessão (`.cast`), reproduzir com `turn_replay` e medir com o
 `turn_eval` antes de mudar `screen.rs` (D12).
+> 2026-11-30: concluído (D32, commits 38cb464 e a6631b5). A causa não era o leitor de tela: a tarefa começou antes
+> de o app ver o Claude pronto depois do boot. Depois da correção, 12 de 12 rodadas tiveram relato, 9 delas com a
+> corrida forçada.
+
+**E6 · `turn_eval` com o Claude Code atual.** O 2.1.332 no tmux não anima mais o glifo do título
+(`pesquisa/leitor-de-estado.md` §7). Medir o leitor contra o oráculo com a versão atual, no PTY direto e no tmux,
+antes que um turno sem "esc to interrupt" no rodapé e com a tela parada vire um idle falso.
 
 ---
 

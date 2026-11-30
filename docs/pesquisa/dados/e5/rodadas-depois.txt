@@ -1,0 +1,12 @@
+rodada 1 espera=3 finished=1 enter=6.2 primeiro_idle=3.8 corrida=False finished depois de 11 s
+rodada 2 espera=0 finished=1 enter=3.2 primeiro_idle=12.4 corrida=True finished depois de 10 s
+rodada 3 espera=3 finished=1 enter=5.2 primeiro_idle=3.2 corrida=False finished depois de 9 s
+rodada 4 espera=0 finished=1 enter=2.2 primeiro_idle=12.1 corrida=True finished depois de 10 s
+rodada 5 espera=3 finished=1 enter=6.2 primeiro_idle=4.9 corrida=False finished depois de 12 s
+rodada 6 espera=0 finished=1 enter=2.2 primeiro_idle=12.0 corrida=True finished depois de 10 s
+rodada 7 espera=3 finished=1 enter=5.2 primeiro_idle=14.5 corrida=True finished depois de 10 s
+rodada 8 espera=0 finished=1 enter=3.2 primeiro_idle=12.5 corrida=True finished depois de 10 s
+rodada 9 espera=3 finished=1 enter=5.2 primeiro_idle=14.3 corrida=True finished depois de 9 s
+rodada 10 espera=0 finished=1 enter=2.3 primeiro_idle=12.5 corrida=True finished depois de 11 s
+rodada 11 espera=3 finished=1 enter=5.2 primeiro_idle=13.5 corrida=True finished depois de 9 s
+rodada 12 espera=0 finished=1 enter=3.2 primeiro_idle=12.9 corrida=True finished depois de 10 s

@@ -1247,3 +1247,61 @@ Uma página por vez à direita: abrir a página fecha a história, e abrir a his
 **Revisar se:** a aba *What changed* ficar lenta em repositórios grandes; um usuário esperar ver ali o que o agente
 fez fora do git (posts, sites), caso em que *The story* e o relato precisam cobrir; ou a taxa de relatos perdidos
 passar de 1 em 7 em novas medições.
+
+## D32 · O relato conta a tarefa que começa durante o boot
+
+`2026-11-30` · uso pessoal e relato · `src-tauri/src/pty.rs` (`turn_start`, `submitted_at`, `pty_write`), `src-tauri/src/transcript.rs` (`latest_answer_since`), `bench/e2e/relato.sh`, `docs/pesquisa/dados/e5/`
+
+**Contexto.** No app real, o relato ao terminar (D30) saiu em 11 de 13 rodadas (D31 e o início do E5). A hipótese
+inicial era o leitor de tela: o Claude Code 2.1.332 no tmux deixou de animar o glifo do título
+(`pesquisa/leitor-de-estado.md` §7). A gravação de uma falha (`tmux pipe-pane` + `bench/e2e/stamp.py`, lida pelo
+`turn_replay`) mostrou outra coisa:
+- o Enter saiu aos 5,2 s;
+- o app só viu o Claude pronto pela primeira vez aos 13,9 s.
+
+A tarefa inteira caiu dentro do que o app ainda contava como o boot. A D30 ignora o turno do boot de propósito
+(`working_since: None` no spawn), para não relatar a abertura do programa como tarefa.
+
+**Decisão.** Uma tarefa pode começar durante o boot, e há dois sinais para isso:
+- **Enter pelo app.** `pty_write` com `\r` grava `submitted_at`. No fim do turno, o início é `working_since`, se
+  houver, ou `submitted_at` (`turn_start`).
+- **Prompt vindo de fora do app** (tmux anexado em outro lugar, o `send-keys` do teste): quando o turno do boot
+  termina, ele é relatado se o transcript tiver uma resposta escrita depois do spawn (`latest_answer_since`). Isso
+  vale só para quem tem transcript (Claude Code). O tempo relatado conta desde o spawn.
+
+O turno do boot sem nenhum dos dois sinais continua sem relato.
+
+**Alternativas consideradas.**
+- *Endurecer o leitor de tela* (regra nova em `screen.rs`): a gravação mostrou que o leitor acertou o turno; o
+  erro estava na contagem do boot. Mexer na tela sem necessidade violaria a D12.
+- *Esperar o primeiro idle antes de aceitar digitação*: atrapalharia o usuário, e o texto que vem de fora do app
+  nem passa por ele.
+- *Relatar todo fim de boot que durou mais que FINISH_MIN*: geraria relato falso a cada abertura lenta de um
+  agente. O transcript escrito depois do spawn é a prova de que houve conversa.
+- *Detectar o prompt pela tela* (a linha "> …" do Claude): seria uma regra de tela nova, sem medição (D12).
+
+**Evidência.**
+- `[medido]` Antes, com o binário de e2899e1, em `bench/e2e/relato.sh` (app real, Xvfb, Claude Code 2.1.332 no
+  tmux): 13 rodadas, 2 sem relato.
+- `[medido]` Na falha gravada, o primeiro idle veio 8,7 s depois do Enter. Nas rodadas boas daquele lote, o primeiro
+  idle veio antes do Enter: Enter entre 5,2 e 6,3 s, primeiro idle entre 4,0 e 4,9 s.
+- `[medido]` Depois, com a6631b5, 12 rodadas: metade com `PRE_TYPE_SLEEP=0` para forçar a corrida.
+  - 12 de 12 tiveram o relato com o texto do transcript, 9 a 12 s depois do Enter;
+  - 9 das 12 tiveram a corrida (primeiro idle 12,0–14,5 s, Enter 2,2–6,2 s), inclusive 3 com espera de 3 s;
+  - dados em `docs/pesquisa/dados/e5/`.
+- `[medido]` Testes de unidade: `an_enter_during_the_boot_starts_a_task` e os casos de `latest_answer_since`
+  (transcript anterior ao spawn não conta). `cargo test --lib`: 111 passam.
+- `[observado]` A gravação da falha original foi apagada por engano ao limpar `/tmp`; os números acima foram tirados
+  dela antes. Uma rodada com corrida depois da correção está guardada em `dados/e5/`.
+
+**Consequência.**
+- Relato também para tarefas digitadas nos primeiros segundos, que é o uso normal de quem cria um personagem e
+  já escreve.
+- Com o caminho por fora do app e o Claude, o tempo relatado inclui o boot (~10 s a mais).
+- Agentes sem transcript (Codex, OpenCode) que recebem prompt por fora do app durante o boot continuam sem relato.
+- O primeiro idle levou 12–14 s em 9 de 12 rodadas, contra ~4 s no lote anterior. A causa não foi investigada; o
+  relato agora não depende dela.
+
+**Revisar se:** aparecer relato de "tarefa" que foi só a abertura do programa (Enter sem conteúdo durante o boot);
+um agente sem transcript perder relatos por prompt vindo de fora; ou o boot lento (12–14 s até o primeiro idle) se
+mostrar um problema do leitor de estado (E6).
