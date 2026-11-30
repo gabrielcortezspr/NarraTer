@@ -160,7 +160,8 @@ documentação.
 - As ações aparecem no hover.
 - Quem espera por você ganha o anel `tile-warn`.
 - O terminal é `--term`, com a paleta do tema (`xtermTheme()`), opaca (`allowTransparency:
-  false`: com transparência, os glifos WebGL somem no papel claro).
+  false`: com transparência, os glifos WebGL somem no papel claro). O xterm garante 4,5:1 para qualquer cor do
+  agente (`minimumContrastRatio`, D34): o tema escuro padrão do Claude fica legível no terminal de Dia.
 - Na vista geral (zoom < 0,35), o tile vira cartão: nome grande em serifa, papel e estado narrado
   com a fila.
 

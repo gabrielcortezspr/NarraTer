@@ -198,6 +198,11 @@ export function ensureTerminal(id: string, opts: SpawnOpts): ManagedTerminal {
     rows: DEFAULT_ROWS,
     // Opaque: with transparency the WebGL glyphs wash out on the Day paper
     allowTransparency: false,
+    // Any agent's colours stay readable on either paper (F3, D34): xterm
+    // darkens/lightens a cell's foreground until it reaches 4.5:1 against
+    // the background. Claude Code's default (dark) theme draws highlights in
+    // light blue/pink that measured 1.4–2.0:1 on the Day terminal.
+    minimumContrastRatio: 4.5,
   });
   const fit = new FitAddon();
   term.loadAddon(fit);

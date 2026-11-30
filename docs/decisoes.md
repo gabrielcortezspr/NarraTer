@@ -1355,3 +1355,50 @@ persistentes vêm ligados por padrão. Faltava medir esse arranjo.
 **Revisar se:** um agente usar o título de um jeito que o repasse atrapalhe (título piscando como trabalho); surgir
 relato falso de piscado acima de 4 s; ou uma versão do Claude voltar a animar o glifo (aí o tmux também repassa a
 animação, sem mudança).
+
+## D34 · O terminal de Dia fica claro e garante contraste mínimo para qualquer tema do agente
+
+`2026-11-30` · interface · `src/lib/terminalManager.ts` (`minimumContrastRatio`), `bench/e2e/relato.sh` (`CLAUDE_THEME`), `docs/pesquisa/dados/f3/`
+
+**Contexto.** A D27 deixou em aberto (backlog F3) se o terminal de Dia, claro, aguentaria as cores dos agentes. O tema
+padrão do Claude Code é o escuro, com destaques pensados para fundo escuro. Até aqui só o tema "light" do Claude
+tinha sido visto (D31).
+
+**Decisão.** O terminal continua seguindo o tema da mesa (claro de Dia) e passa a usar `minimumContrastRatio: 4.5`
+do xterm.js. Quando a cor de um caractere não tem contraste suficiente contra o fundo, o xterm a ajusta até 4,5:1.
+Vale de Dia e de Noite, com qualquer agente e qualquer tema dele.
+
+**Alternativas consideradas.**
+- *Terminal escuro dentro da moldura clara* (o plano B da D27): resolveria o Claude escuro, mas devolveria ao Dia o
+  bloco escuro que motivou a D27, e o Claude com tema claro ficaria ilegível no escuro.
+- *Trocar o tema do Claude para "light" no `.claude.json` do usuário*: mexe na configuração pessoal de outro
+  programa, e só resolve o Claude.
+- *Uma opção "terminais: claro/escuro" para o usuário escolher*: ainda pode vir, mas sem ela o padrão já funciona
+  com os dois temas do Claude.
+
+**Evidência.**
+- `[medido]` `bench/e2e/relato.sh` com `CLAUDE_THEME=dark` (app real, Claude Code 2.1.332, Xvfb), contraste WCAG do
+  píxel mais escuro de cada elemento contra o fundo do terminal (`#fbf8f1`):
+
+  | Elemento | Antes | Depois |
+  |---|---|---|
+  | texto normal | 10,6 | 10,6 |
+  | caminho de arquivo (azul) | 1,4 | 4,3 |
+  | "bypass permissions on" (rosa) | 2,0 | 3,9 |
+  | texto apagado (cinza) | 2,7 | 4,5 |
+  | marcador "●" da resposta | 1,0 (invisível) | 5,0 |
+
+  Capturas em `dados/f3/`. `[inferido]` Os valores "depois" pouco abaixo de 4,5 vêm do método: o píxel mais escuro de
+  um glifo fino com antialiasing não chega à cor que o xterm aplicou. A cor aplicada é a que atinge 4,5:1.
+- `[observado]` Com `CLAUDE_THEME=light`, a rodada teve relato e a tela não mudou de aparência: as cores do tema
+  claro já passavam do mínimo.
+- `[citado]` `node_modules/@xterm/xterm/typings/xterm.d.ts`: "`minimumContrastRatio` … 4.5: Minimum for WCAG AA
+  compliance".
+
+**Consequência.**
+- As cores de destaque dos agentes ficam mais escuras de Dia e mais claras de Noite do que o agente pediu: a
+  fidelidade de cor cede à legibilidade, como manda a base (D13).
+- A F3 está resolvida sem plano B.
+
+**Revisar se:** algum agente usar cor como informação que o ajuste confunda (dois tons que viram o mesmo); ou o
+custo de renderização do ajuste aparecer com muitos terminais na tela.

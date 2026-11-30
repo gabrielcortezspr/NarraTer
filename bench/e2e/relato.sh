@@ -17,9 +17,10 @@ W=$R/work
 (cd $W && git init -q && echo "# perfil" > perfil.md && git add -A && git -c user.name=e -c user.email=e@x commit -qm init)
 
 # Claude Code sem as telas de primeira execução: onboarding feito, tema claro
-# (o Dia do NarraTer), pasta confiável. A autenticação vem do ambiente.
+# (o Dia do NarraTer; CLAUDE_THEME=dark mede o padrão do Claude, F3), pasta confiável.
+# A autenticação vem do ambiente.
 cat > $R/home/.claude.json <<J
-{"hasCompletedOnboarding": true, "theme": "light", "bypassPermissionsModeAccepted": true,
+{"hasCompletedOnboarding": true, "theme": "${CLAUDE_THEME:-light}", "bypassPermissionsModeAccepted": true,
  "projects": {"$W": {"hasTrustDialogAccepted": true, "hasCompletedProjectOnboarding": true}}}
 J
 echo '{"persistent_sessions": true, "auto_teams": false}' > $R/home/.config/narrater/preferences.json

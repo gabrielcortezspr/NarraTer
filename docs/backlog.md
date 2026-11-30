@@ -209,6 +209,8 @@ painel do agente) aprovada pelo usuário antes de mexer no código.
 **F3 · Terminais claros.** Tema claro do xterm, medido com Claude Code, Codex e OpenCode reais: as cores
 das TUIs no fundo claro precisam ficar legíveis (D12). Se não ficarem, os terminais ficam escuros dentro da
 moldura clara.
+> 2026-11-30: concluído (D34). O tema escuro do Claude no terminal de Dia tinha destaques entre 1,0 e 2,7:1; com
+> `minimumContrastRatio: 4.5` do xterm, os mesmos elementos ficam entre 3,9 e 5,0:1 pelo píxel mais escuro.
 
 **F4 · Caixa "Precisa de você".** Topo da barra lateral: agentes em `attention`, asks `failed`, pedidos de
 permissão; um clique centraliza o tile.

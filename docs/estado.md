@@ -7,7 +7,7 @@ Máximo de ~30 linhas: se passar disso, algo aqui deveria estar num commit ou nu
 
 2026-11-30, Gabriel com Claude Code, branch `ccr-eb01a411-gzayfm`. O projeto virou "como construir uma ADE" para
 agentes em geral, inclusive uso pessoal (D25, D26); estudo de ADEs; front novo "a mesa do narrador" (D27–D29);
-relato ao terminar (D30); página do personagem (D31); relato na corrida do boot (D32); tmux repassa o título, Claude 2.1.332 medido (D33).
+relato ao terminar (D30); página do personagem (D31); relato na corrida do boot (D32); tmux repassa o título, Claude 2.1.332 medido (D33); terminal de Dia legível com qualquer tema (D34).
 
 ## Onde parou
 
@@ -19,14 +19,12 @@ relato ao terminar (D30); página do personagem (D31); relato na corrida do boot
 
 ## Próximo passo
 
-F3: ver o tema escuro padrão do Claude Code (sem `"theme": "light"` no `.claude.json` do `bench/e2e/relato.sh`) no
-terminal de Dia e decidir entre terminal claro e terminal escuro dentro da moldura clara.
+F4: completar "Waiting on the narrator" com os asks que falharam no check (`failed`) e ainda não foram vistos;
+começar por `WaitingSection` em `src/components/Sidebar/index.tsx` (carregue a skill `front`).
 
 ## Decisões pendentes
 
 - Relato também como notificação do sistema quando a janela está sem foco? (U1)
-- F3: o tema escuro padrão do Claude Code no papel claro ainda não foi visto; se ficar ilegível, terminais escuros
-  dentro da moldura clara.
 - Herdadas: chave Automatic teams (liga/desliga ou "propor e confirmar"); O3 (tela ociosa × `narrater done`).
 
 ## Lembrar
