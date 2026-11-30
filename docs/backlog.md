@@ -165,3 +165,48 @@ paralelas entre o mesmo par não podem se sobrepor.
 
 **Achado (V4).** O texto que o vt100 extrai mostra os caracteres de desenho de linha DEC como
 `qqqq` nas respostas de `ask`; traduzir o conjunto G0 especial.
+
+---
+
+## F · Novo front, claro e limpo
+
+Origem: [`pesquisa/ades.md`](pesquisa/ades.md) §3 e §4 · decisões D26, D27.
+
+> 2026-11-30: estudo comparativo feito; protótipo da direção visual para aprovação.
+
+**F1 · Protótipo.** Uma página com a direção visual (tema claro, caixa "Precisa de você", tile em cartão,
+painel do agente) aprovada pelo usuário antes de mexer no código.
+
+**F2 · Tokens com dois temas.** `src/index.css` com os valores claros em `:root` e os escuros em
+`[data-theme="dark"]`; seletor Claro/Escuro/Sistema nas preferências. Tirar o hex dos seis componentes
+(`ades.md` §3) e o acento por tipo de tile.
+
+**F3 · Terminais claros.** Tema claro do xterm, medido com Claude Code, Codex e OpenCode reais: as cores
+das TUIs no fundo claro precisam ficar legíveis (D12). Se não ficarem, os terminais ficam escuros dentro da
+moldura clara.
+
+**F4 · Caixa "Precisa de você".** Topo da barra lateral: agentes em `attention`, asks `failed`, pedidos de
+permissão; um clique centraliza o tile.
+
+**F5 · Zoom semântico.** Abaixo de um zoom em que o texto do terminal fique menor que ~9 px, o tile vira
+cartão: nome, estado, última linha útil, fila.
+
+**F6 · Painel do agente.** À direita: Conversa / Mudanças (diff do andar) / Verificação (`--check`), com
+"Pronto para juntar".
+
+**F7 · Tipografia.** Piso de 12 px na moldura, 11 px só para meta em maiúsculas; trocar os 54 usos de
+8–10 px.
+
+## U · Agentes para uso pessoal
+
+Origem: [`pesquisa/ades.md`](pesquisa/ades.md) §4, itens 9–11 · decisão D26.
+
+**U1 · Aprovação antes de agir fora.** Uma ação que publica, envia ou salva num site passa por
+confirmação do usuário no tile do portal. A regra fica na skill do portal e no backend, sem flag do agente
+(D01).
+
+**U2 · Workspace sem repositório e papéis pessoais.** Workspace sem git (sem andares) e modelos de papel
+para tarefas pessoais (redator, pesquisador, assistente).
+
+**U3 · Portal na aba logada do usuário.** Ligar um portal a uma aba já aberta do navegador do usuário (como o
+relay do OpenClaw). Depois do U1.

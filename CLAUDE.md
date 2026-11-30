@@ -14,6 +14,8 @@ desenvolvimento cada vez mais sólido para agentes, sozinhos ou orquestrados. O 
 estudar várias ADEs (Maestri, [Orca](https://github.com/stablyai/orca) e outras), registrar cada uma
 em `docs/pesquisa/`, pegar o melhor de cada e medir no NarraTer. Orquestração é uma das capacidades
 da ADE, não a tese inteira: o padrão medido é um agente só (D22).
+E a ADE não é só para código (D26): agentes para uso pessoal (perfis, conteúdo, pesquisa,
+rotinas) estão no escopo, e um workspace pode não ter repositório.
 
 ## Stack e comandos
 

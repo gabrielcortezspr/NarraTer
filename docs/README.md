@@ -34,6 +34,7 @@ recusa de cada uma (D25). Um arquivo por assunto.
 | [`relatorios/equipe-ou-sozinho.pdf`](relatorios/equipe-ou-sozinho.pdf) | Teste desenhado para a equipe ganhar (tarefa `armazem`, 4 módulos independentes): sozinho × equipe paralela × dev + revisor; previsões da literatura contra o medido | 2026-10-16 |
 | [`relatorios/quando-orquestrar.pdf`](relatorios/quando-orquestrar.pdf) | Quando orquestrar agentes não compensa: literatura (Kim et al., Vals.ai, Cognition, MAST) e o braço "sozinho" do benchmark (1 terminal: 2,5× mais rápido, 7× menos tokens, mesma nota) | 2026-10-16 |
 | [`pesquisa/orquestracao.md`](pesquisa/orquestracao.md) | Estado da arte em orquestração multiagente (MAST, Anthropic, Cognition, Kim et al., Vals.ai), falhas do nosso método e o desenho do gerador de equipes | 2026-10-16 |
+| [`pesquisa/ades.md`](pesquisa/ades.md) | Comparação técnica e visual de ADEs (Maestri, Orca, Conductor, Codex, Antigravity, Air, Warp, Cowork, OpenClaw…), diagnóstico visual medido do NarraTer e o que entra no novo front | 2026-11-30 |
 | [`pesquisa/visual.md`](pesquisa/visual.md) | Visual: HIG da Apple, tokens do Orca, Maestri, diagnóstico do NarraTer e de onde vem a porcentagem de uso de cada CLI | 2026-10-14 |
 
 ## Apresentações

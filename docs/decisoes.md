@@ -970,3 +970,75 @@ NarraTer. A orquestração continua sendo uma linha central, mas como uma das ca
 **Revisar se:** o trabalho voltar a se concentrar numa única capacidade (por exemplo, só orquestração) a ponto de o
 enquadramento de ADE deixar de descrever o projeto; ou a comparação entre ADEs se mostrar inviável (produtos
 fechados demais para estudar).
+
+## D26 · A ADE não é só para código: agentes para uso pessoal entram no escopo
+
+`2026-11-30` · escopo · `CLAUDE.md`, `docs/pesquisa/ades.md` §1 e §4
+
+**Contexto.** A D25 definiu o projeto como "como desenvolver uma ADE", ainda pensando em desenvolvimento de
+software. O usuário já usa o NarraTer para outra coisa: ligar um agente à própria página do LinkedIn e pedir que
+ele a edite.
+
+**Decisão.** A ADE do NarraTer serve à **aplicação de agentes em geral, incluindo uso pessoal** (perfis, conteúdo,
+pesquisa, rotinas), e não só a código. "Development" passa a ser desenvolver o trabalho do agente, não só software.
+O que é próprio de código (andares com `git worktree`, `--check` com testes, diff) continua, mas deixa de ser
+pressuposto: um workspace pode não ter repositório.
+
+**Alternativas consideradas.**
+- *Ficar só em código*: deixa de fora um uso que o próprio usuário já tem. Os depoimentos no site do Maestri
+  (vendas com 8 agentes, designer automatizando a rotina) mostram a mesma ferramenta sendo usada assim.
+- *Criar um produto separado para uso pessoal*: os mecanismos são os mesmos (terminal, aresta, portal, rotina);
+  separar duplicaria tudo.
+
+**Evidência.**
+- `[observado]` O caso do LinkedIn, relatado pelo usuário nesta sessão.
+- `[citado]` `pesquisa/ades.md` §1: Claude Cowork e OpenClaw têm o uso pessoal como foco; depoimentos de uso fora
+  de código no site do Maestri.
+- `[inferido]` As peças já existem (portal com perfil persistente, rotinas, terminal sem repositório); o que falta
+  é desenho: aprovação antes de agir fora, papéis pessoais, workspace sem git (`ades.md` §4, itens 9–11).
+
+**Consequência.** Ações com efeito fora da máquina (publicar, enviar, salvar num site) pedem um cuidado que código
+não pedia, porque um `git` desfaz e um post publicado não. A aprovação antes de agir fora entra no backlog
+(etapa U) sem quebrar a D01.
+
+**Revisar se:** o uso pessoal exigir algo que contradiga a D01 (por exemplo, só funcionar com um fornecedor); ou o
+projeto voltar a ser usado só para código.
+
+## D27 · O novo front é claro por padrão, com o escuro como opção
+
+`2026-11-30` · interface · `docs/pesquisa/ades.md` §3 e §4, `docs/design.md`
+
+**Contexto.** O usuário relata que o visual atual é "escuro demais e dói a vista" e que é fraco e inconsistente. O
+perfil "Palco" (D13) fez do canvas um palco quase preto. O estudo comparativo mediu e encontrou inconsistências que
+a própria D13 proibia.
+
+**Decisão.** Refazer o front com **tema claro como padrão** e o escuro como opção. Os componentes continuam lendo só
+tokens (D13); cada tema é um conjunto de valores. Junto com o tema entram:
+- caixa "Precisa de você" no topo da barra lateral;
+- zoom semântico (o tile vira cartão legível na vista geral);
+- uma cor de acento só;
+- piso de 12 px no texto da moldura.
+
+Antes de implementar, um protótipo é aprovado pelo usuário. Os terminais claros só viram padrão depois de medidos
+com as CLIs reais.
+
+**Alternativas consideradas.**
+- *Clarear o tema escuro* (cinzas mais altos): não resolve a queixa e continua sendo a ADE mais escura da
+  comparação.
+- *Só claro, sem o escuro*: quem trabalha à noite perde a opção; Orca e Warp mantêm os dois.
+- *Seguir o sistema* (`prefers-color-scheme`) como padrão: fica como terceira opção do seletor. O padrão é claro
+  porque é a queixa do usuário.
+
+**Evidência.**
+- `[medido]` Luminância média da tela (PIL, 0–255): NarraTer 15,0; Orca escuro 24,1; Maestri 228,9; Cowork 239,0;
+  Conductor 243,5. O método está em `ades.md` §3.
+- `[medido]` 54 usos de texto entre 8 e 10 px em 17 componentes e hex fixo em seis componentes, ambos contra a D13.
+- `[citado]` O tema padrão do Orca é o claro (`:root` em `main.css`); Maestri e Conductor mostram interfaces claras.
+- `[observado]` Queixa do usuário, nesta sessão.
+
+**Consequência.** O `design.md` ganha uma seção por tema. O xterm precisa de um tema claro, e as cores de TUI que os
+agentes usam precisam ser conferidas no fundo claro (D12). As capturas antigas de `pesquisa/img/` deixam de
+representar o app.
+
+**Revisar se:** as TUIs reais ficarem ilegíveis no fundo claro (aí os terminais seguem escuros dentro de uma moldura
+clara); ou o usuário preferir o escuro depois de usar o claro por um tempo.
