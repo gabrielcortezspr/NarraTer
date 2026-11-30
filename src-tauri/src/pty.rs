@@ -91,6 +91,12 @@ pub struct PtySession {
     /// next queued prompt goes in on the same tick, so an `ask` polling for
     /// idle could otherwise miss its turn's end and read the next one.
     pub last_idle: Option<(Instant, String)>,
+    /// Since when the current turn has been running (None while idle): the
+    /// "finished" report says how long it took and skips short flips (boot).
+    pub working_since: Option<Instant>,
+    /// The current turn was an ask from another agent: its answer already
+    /// goes to the log as `answer`, so no "finished" report for it.
+    pub turn_for_agent: bool,
     /// "shell" or an agent type — shells take bare commands and get their busy
     /// state from the foreground process group.
     pub agent_type: String,
@@ -663,6 +669,9 @@ pub async fn pty_spawn(
             screen: ScreenModel::new(rows, cols),
             turn: TurnState::Working,
             last_idle: None,
+            // The boot is not a task: the first report comes after a prompt
+            working_since: None,
+            turn_for_agent: false,
             agent_type,
             delivering: false,
             token: token.clone(),
@@ -927,6 +936,37 @@ fn frame_message(qmsg: &QueuedMsg, is_shell: bool) -> String {
 /// Background task: refreshes every session's screen model, derives its turn
 /// state (notifying the frontend on each transition) and types the next
 /// queued prompt into terminals that are idle.
+/// Shortest turn reported as a finished task: below it the "working" was a
+/// redraw, a boot step or a one-line reply the user watched happen.
+pub const FINISH_MIN: Duration = Duration::from_secs(8);
+
+/// A task that just ended (D30): reported in the log as `finished`.
+struct Finish {
+    id: String,
+    took: Duration,
+    transcript_dir: Option<PathBuf>,
+    transcript_hint: Option<PathBuf>,
+}
+
+/// Whether a turn that just ended is reported as a finished task: agents only
+/// (a shell command is its own report), not asks from another agent (their
+/// answer is already logged), and only real work (FINISH_MIN).
+pub fn should_report_finish(agent_type: &str, for_agent: bool, took: Duration) -> bool {
+    agent_type != "shell" && !for_agent && took >= FINISH_MIN
+}
+
+/// "42 s", "3 min", "1 h 05 min": how long a task took, for the log.
+pub fn format_took(d: Duration) -> String {
+    let s = d.as_secs();
+    if s < 60 {
+        format!("took {} s", s)
+    } else if s < 3600 {
+        format!("took {} min", (s + 30) / 60)
+    } else {
+        format!("took {} h {:02} min", s / 3600, (s % 3600) / 60)
+    }
+}
+
 pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner>>) {
     let mut interval = tokio::time::interval(STATUS_TICK);
     loop {
@@ -934,6 +974,7 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
         let now = Instant::now();
 
         let mut transitions: Vec<(String, TurnState)> = Vec::new();
+        let mut finishes: Vec<Finish> = Vec::new();
         let mut deliveries: Vec<(String, QueuedMsg, Vec<QueueItem>, bool, bool)> = Vec::new();
         {
             let mut guard = state.lock().unwrap();
@@ -942,9 +983,27 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
                 s.screen.refresh(now);
                 let turn = if s.delivering { TurnState::Working } else { s.compute_turn(now) };
                 if turn != s.turn {
+                    let was = s.turn;
                     s.turn = turn;
                     if turn == TurnState::Idle {
                         s.last_idle = Some((now, s.screen.text()));
+                        // The curtain on a task: report it (D30). Attention in
+                        // between (a permission) is part of the same task.
+                        if let Some(since) = s.working_since.take() {
+                            let took = now.duration_since(since);
+                            if should_report_finish(&s.agent_type, s.turn_for_agent, took) {
+                                finishes.push(Finish {
+                                    id: id.clone(),
+                                    took,
+                                    transcript_dir: s.transcript_dir.clone(),
+                                    transcript_hint: s.transcript_hint.clone(),
+                                });
+                            }
+                        }
+                        s.turn_for_agent = false;
+                    } else if turn == TurnState::Working && was == TurnState::Idle && s.working_since.is_none() {
+                        // Typed straight into the terminal (not through the queue)
+                        s.working_since = Some(now);
                     }
                     transitions.push((id.clone(), turn));
                 }
@@ -970,6 +1029,8 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
                 session.delivering = true;
                 session.turn = TurnState::Working;
                 session.screen.last_change = now;
+                session.working_since = Some(now);
+                session.turn_for_agent = msg.from_id.is_some();
                 transitions.push((id.clone(), TurnState::Working));
                 let is_shell = session.is_shell();
                 let bracketed = session.screen.bracketed_paste();
@@ -985,6 +1046,20 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
         for ((id, turn), label) in transitions.into_iter().zip(labels) {
             crate::activity::record(crate::activity::ActivityEvent::new("state", &id, &label).status(turn.as_str()));
             let _ = app.emit("pty_status", PtyStatusEvent { id, status: turn.as_str() });
+        }
+
+        // "Finished" reports: what the character said at the end, read from
+        // its transcript when it has one (Claude Code); off the monitor's tick
+        for f in finishes {
+            let label = state.lock().unwrap().label_of(&f.id);
+            tokio::task::spawn_blocking(move || {
+                let answer = crate::transcript::latest_answer(f.transcript_dir.as_deref(), f.transcript_hint.as_deref());
+                let mut ev = crate::activity::ActivityEvent::new("finished", &f.id, &label).detail(format_took(f.took));
+                if let Some(a) = answer {
+                    ev = ev.text(&a);
+                }
+                crate::activity::record(ev);
+            });
         }
 
         for (id, mut qmsg, items, is_shell, bracketed) in deliveries {
@@ -1074,5 +1149,24 @@ mod tests {
         assert_eq!(resolve_cwd(Some("~")), home);
         assert_eq!(resolve_cwd(Some("/definitely/not/here")), home);
         assert_eq!(resolve_cwd(Some("/tmp")), PathBuf::from("/tmp"));
+    }
+
+    #[test]
+    fn only_real_tasks_get_a_finished_report() {
+        let long = FINISH_MIN + Duration::from_secs(1);
+        assert!(should_report_finish("claude", false, long));
+        // An ask from another agent: its answer is already logged
+        assert!(!should_report_finish("claude", true, long));
+        // A shell command is its own report
+        assert!(!should_report_finish("shell", false, long));
+        // A redraw or a boot step
+        assert!(!should_report_finish("codex", false, Duration::from_secs(3)));
+    }
+
+    #[test]
+    fn task_durations_read_like_a_person_would_say_them() {
+        assert_eq!(format_took(Duration::from_secs(42)), "took 42 s");
+        assert_eq!(format_took(Duration::from_secs(185)), "took 3 min");
+        assert_eq!(format_took(Duration::from_secs(3900)), "took 1 h 05 min");
     }
 }

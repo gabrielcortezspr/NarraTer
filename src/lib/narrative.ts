@@ -24,6 +24,9 @@ export const NARRATED: Record<SessionStatus, string> = {
   exited: "has left the scene",
 };
 
+/** A character finished a task you gave it and reports back (D30). */
+export const FINISHED = "finished";
+
 /** Cenas numeradas como capítulos: I, II, III… */
 export function sceneNumeral(n: number): string {
   if (n <= 0) return "";

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
 import { activityClear, activityList, type ActivityEvent } from "@/lib/tauri";
+import { toast } from "@/stores/toasts";
 
 // The activity log (activity.rs): every state change of the agents and of the
 // asks between them, recorded by the backend — never written by an agent.
@@ -57,6 +58,7 @@ const KIND_OF: Record<ActivityEvent["kind"], ActivityKind> = {
   answer: "ask",
   note: "ask",
   message: "message",
+  finished: "state",
 };
 
 /** A state that another state of the same terminal replaced within this long
@@ -115,10 +117,27 @@ export async function initActivity(): Promise<() => void> {
     console.warn("[NarraTer] activity log unavailable:", e);
   }
   return listen<ActivityEvent>("agent_activity", (event) => {
+    const e = event.payload;
+    // A character finished a task you gave it (D30): it reports back
+    if (e.kind === "finished") {
+      toast.story(e.label, firstLines(e.text) ?? (e.detail ? e.detail.replace(/^took/, "It took") + "." : ""), {
+        label: "Read the story",
+        run: () => useActivityStore.setState({ open: true, terminal: e.terminal, ask: null, kind: "all" }),
+      });
+    }
     useActivityStore.setState((s) => {
       const events = s.events.length >= MAX ? s.events.slice(s.events.length - MAX + 1) : s.events.slice();
       events.push(event.payload);
       return { events };
     });
   });
+}
+
+/** The start of a report, for the toast: first two lines, at most 180 chars. */
+function firstLines(text?: string): string | undefined {
+  if (!text) return undefined;
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  let out = lines.slice(0, 2).join(" ");
+  if (out.length > 180) out = out.slice(0, 180).trimEnd() + "…";
+  return out;
 }

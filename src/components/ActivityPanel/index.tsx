@@ -6,7 +6,7 @@ import { useActivityStore, visibleEvents, type ActivityKind } from "@/stores/act
 import { useCanvasStore } from "@/stores/canvas";
 import { useTerminalsStore } from "@/stores/terminals";
 import StatusDot, { STATUS_DOT } from "@/components/ui/StatusDot";
-import { NARRATED, WORDS } from "@/lib/narrative";
+import { FINISHED, NARRATED, WORDS } from "@/lib/narrative";
 
 // Activity panel (Ctrl+J): the log the backend writes as things happen
 // (activity.rs) — every turn state, every ask from request to answer, direct
@@ -59,6 +59,8 @@ function colorOf(e: ActivityEvent): string {
       return "var(--accent)";
     case "exit":
       return "var(--danger)";
+    case "finished":
+      return "var(--ok)";
     default:
       return "var(--text-3)";
   }
@@ -135,6 +137,9 @@ const Row = memo(function Row({ e, onAsk, onAgent }: { e: ActivityEvent; onAsk: 
       break;
     case "spawn":
       line = <>{who(e.terminal, e.label)} <span className="text-ink-2">{NARRATED.spawning}.</span></>;
+      break;
+    case "finished":
+      line = <>{who(e.terminal, e.label)} <span style={{ color: "var(--ok-text)" }}>{FINISHED}</span><span className="text-ink-2"> the task.</span></>;
       break;
     case "exit":
       line = <>{who(e.terminal, e.label)} <span style={{ color }}>{NARRATED.exited}</span> <span className="text-ink-muted">(code {e.status})</span></>;

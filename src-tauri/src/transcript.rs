@@ -172,6 +172,46 @@ fn prompt_text(v: &serde_json::Value) -> Option<String> {
     }
 }
 
+/// How much of the end of a transcript `latest_answer` reads: the last turn
+/// of a long session, without reading hundreds of MB.
+const LATEST_TAIL_BYTES: u64 = 4 * 1024 * 1024;
+
+/// What the agent said at the end of its latest turn, for the "finished"
+/// report (D30), whoever typed the prompt. `hint` is this terminal's own
+/// transcript (status line, D17); without it, the newest file in `dir`.
+/// None when there is no transcript (other CLIs) or the turn left no text:
+/// the report then just says the task ended, and the screen shows the rest.
+pub fn latest_answer(dir: Option<&Path>, hint: Option<&Path>) -> Option<String> {
+    let path = match hint.filter(|h| h.is_file()) {
+        Some(h) => h.to_path_buf(),
+        None => newest_jsonl(dir?)?,
+    };
+    let len = fs::metadata(&path).ok()?.len();
+    let text = read_from(&path, len.saturating_sub(LATEST_TAIL_BYTES))?;
+    match last_answer_in(&text) {
+        Found::Answer(a) => Some(a),
+        _ => None,
+    }
+}
+
+fn newest_jsonl(dir: &Path) -> Option<PathBuf> {
+    fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "jsonl"))
+        .max_by_key(|p| fs::metadata(p).and_then(|m| m.modified()).ok())
+}
+
+/// The answer to the LAST prompt in `jsonl` (same rules as `answer_in`).
+pub fn last_answer_in(jsonl: &str) -> Found {
+    let records: Vec<serde_json::Value> = jsonl.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+    match records.iter().rposition(|v| prompt_text(v).is_some()) {
+        Some(start) => answer_after(&records, start),
+        None => Found::Missing,
+    }
+}
+
 /// The turn that answers the prompt containing `needle`: the assistant text
 /// written after the turn's last tool call. Pending until the record that
 /// ends the turn (`stop_reason: end_turn`) is there.
@@ -183,6 +223,11 @@ pub fn answer_in(jsonl: &str, needle: &str) -> Found {
     else {
         return Found::Missing;
     };
+    answer_after(&records, start)
+}
+
+/// The answer of the turn whose prompt is `records[start]`.
+fn answer_after(records: &[serde_json::Value], start: usize) -> Found {
     let mut texts: Vec<String> = Vec::new();
     let mut ended = false;
     for v in &records[start + 1..] {
@@ -386,5 +431,47 @@ mod tests {
     fn project_dir_escapes_like_claude_code() {
         let d = claude_project_dir(Path::new("/home/user/proj/.narrater/roles/coder")).unwrap();
         assert!(d.ends_with("projects/-home-user-proj--narrater-roles-coder"));
+    }
+
+    #[test]
+    fn the_latest_answer_is_the_one_of_the_last_prompt() {
+        let t = [
+            user("primeiro pedido"),
+            assistant("m1", serde_json::json!([{"type": "text", "text": "feito o primeiro"}]), Some("end_turn")),
+            user("melhore meu perfil do LinkedIn"),
+            assistant("m2", serde_json::json!([{"type": "text", "text": "Vou abrir o portal."}, {"type": "tool_use", "id": "t1", "name": "Bash", "input": {}}]), Some("tool_use")),
+            tool_result(),
+            assistant("m3", serde_json::json!([{"type": "text", "text": "Reescrevi o Sobre e o título."}]), Some("end_turn")),
+        ]
+        .join("\n");
+        assert_eq!(last_answer_in(&t), Found::Answer("Reescrevi o Sobre e o título.".into()));
+    }
+
+    #[test]
+    fn the_latest_answer_waits_for_the_turn_to_end() {
+        let t = [
+            user("melhore meu perfil"),
+            assistant("m1", serde_json::json!([{"type": "tool_use", "id": "t1", "name": "Bash", "input": {}}]), Some("tool_use")),
+        ]
+        .join("\n");
+        assert_eq!(last_answer_in(&t), Found::Pending);
+        assert_eq!(last_answer_in(""), Found::Missing);
+    }
+
+    #[test]
+    fn latest_answer_reads_the_newest_transcript_of_the_folder() {
+        let dir = std::env::temp_dir().join(format!("narrater-latest-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let old = [user("velho"), assistant("a", serde_json::json!([{"type": "text", "text": "resposta velha"}]), Some("end_turn"))].join("\n");
+        fs::write(dir.join("a.jsonl"), old).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let new = [user("novo"), assistant("b", serde_json::json!([{"type": "text", "text": "resposta nova"}]), Some("end_turn"))].join("\n");
+        fs::write(dir.join("b.jsonl"), new).unwrap();
+        assert_eq!(latest_answer(Some(&dir), None).as_deref(), Some("resposta nova"));
+        // The hint (this terminal's own transcript) wins over the newest file
+        assert_eq!(latest_answer(Some(&dir), Some(&dir.join("a.jsonl"))).as_deref(), Some("resposta velha"));
+        assert_eq!(latest_answer(None, None), None);
+        let _ = fs::remove_dir_all(&dir);
     }
 }

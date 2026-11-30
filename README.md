@@ -34,7 +34,14 @@ concept to Linux.
   working directory (xterm.js frontend, real PTYs in the Rust backend, with
   zoom-aware culling and level-of-detail rendering). Every terminal of a scene
   runs whether or not it's on screen.
-- **Activity panel** (Ctrl+J, or the pulse button in the toolbar): a history of
+- **Reports when a character finishes**: hand an agent a task (through the
+  composer, the chat, a routine or by typing in its terminal) and, when it's
+  done, NarraTer tells you — "*Redator finished.*", how long it took and what it
+  said at the end (read from Claude Code's transcript when there is one) — in a
+  notice and in *The story so far*. No approval step, no cooperation from the
+  agent: the end of the turn comes from its screen.
+- **The story so far** (Ctrl+J, or the pulse button in the toolbar; formerly the
+  Activity panel): a history of
   every agent state (working, ready, needs you), every ask from request to
   answer (with how long it took and whether the answer came from the agent's
   transcript or its screen), direct messages, starts and exits. NarraTer writes

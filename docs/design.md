@@ -136,7 +136,8 @@ documentação.
 | compositor de prompt | *Narrate to* **Nome** … *what happens next…* |
 | nota | *note in the margin* |
 | fila de atenção | *Waiting on the narrator* |
-| aprovação antes de agir fora | *The narrator decides.* |
+| tarefa terminada | *X finished the task.* (o relato, D30) |
+| aprovação (reservado, hoje sem uso) | *The narrator decides.* |
 | estados | *enters the scene*, *is at work*, *is ready*, *waits for you*, *has left the scene* |
 
 ## Forma
@@ -183,6 +184,13 @@ written* e o anel da caneta.
   Narrador)*.
 - A fala citada aparece em itálico.
 - Os filtros (*All*, *States*, *Lines*, *Messages*) e a lista de personagens ficam no topo.
+
+**O relato (`Toaster`, tipo `story`; D30).**
+- Quando um personagem termina uma tarefa que veio de você, aparece um aviso no canto: o **nome** em
+  serifa, *finished.* em itálico na cor `ok`, e o começo do que ele disse em itálico.
+- O botão *Read the story* abre a história filtrada nele.
+- O aviso fica 14 s, contra 6 s dos avisos comuns.
+- Em *the story so far*, a mesma linha: *X finished the task*, com o tempo que levou.
 
 **Narrate to (`Composer`).** Página flutuante com *Narrate to* em itálico e o nome do personagem
 como chip da caneta. O texto vai em sans; para shell, em mono.

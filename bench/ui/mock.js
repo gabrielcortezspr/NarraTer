@@ -45,7 +45,7 @@
   { ts: t - 20000, kind: "answer", terminal: "Dev", label: "Dev", peer: "Narrador", peer_label: "Narrador", status: "failed", ask: "ask-21", text: "2 of 18 tests failed: cart.test.ts › coupon applies twice" },
   { ts: t - 60000, kind: "delivered", terminal: "Dev", label: "Dev", ask: "ask-21" },
   { ts: t - 61000, kind: "ask", terminal: "Narrador", label: "Narrador", peer: "Dev", peer_label: "Dev", ask: "ask-21", text: "Implemente o carrinho com cupom de desconto" },
-  { ts: t - 90000, kind: "spawn", terminal: "Dev", label: "Dev" } ]; }
+  { ts: t - 90000, kind: "spawn", terminal: "Dev", label: "Dev" } ].reverse(); }
     if (/^(list_|load_|get_|routines_|links_|activity_)/.test(cmd)) return [];
     return null;
   };
@@ -57,5 +57,8 @@
     convertFileSrc: (p) => p,
   };
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
+  // Um personagem termina uma tarefa pouco depois de abrir (relato, D30)
+  setTimeout(() => window.__emit("agent_activity", { ts: Date.now(), kind: "finished", terminal: "Narrador", label: "Narrador", detail: "took 3 min",
+    text: "Reescrevi o Sobre e o título do seu perfil com foco em ADEs e agentes, e salvei. O antigo ficou numa nota, caso queira voltar." }), 1500);
   window.__emit = (event, payload) => (listeners[event] || []).forEach((h) => cbs.get(h)?.({ event, id: 0, payload }));
 })();

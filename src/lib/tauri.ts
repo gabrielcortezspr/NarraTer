@@ -515,7 +515,7 @@ export const preferencesSet = (preferences: Preferences) => invoke<void>("prefer
 /** One event of the activity log, written by the backend as it happens. */
 export interface ActivityEvent {
   ts: number;
-  kind: "state" | "ask" | "delivered" | "answer" | "message" | "spawn" | "exit" | "note";
+  kind: "state" | "ask" | "delivered" | "answer" | "message" | "spawn" | "exit" | "note" | "finished";
   terminal: string;
   label: string;
   peer?: string;

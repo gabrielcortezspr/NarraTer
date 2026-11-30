@@ -1143,3 +1143,54 @@ front fosse construído fora dela. O perfil anterior (D13) existia em texto, mas
 
 **Revisar se:** o hook atrapalhar mais que ajudar (falsos positivos frequentes); as TUIs reais ficarem ilegíveis no
 Dia (F3); ou o verificador deixar passar violações que o `ui:shot` mostrar.
+
+## D30 · Tarefa pessoal não pede aprovação: o personagem faz e relata ao terminar
+
+`2026-11-30` · uso pessoal · `src-tauri/src/pty.rs` (`should_report_finish`), `src-tauri/src/transcript.rs` (`latest_answer`), `src/stores/activity.ts`, `src/components/Toaster/`
+
+**Contexto.** A D26 e o estudo de ADEs (`pesquisa/ades.md` §4, item 9) propuseram aprovar antes que um agente aja
+fora da máquina, por exemplo antes de salvar no LinkedIn (backlog U1). O usuário recusou: se pediu ao agente para
+melhorar o perfil, não quer aprovar cada mudança, quer só saber que foi feito.
+
+**Decisão.** Não há porta de aprovação. Quando um personagem termina uma tarefa que veio de você, o backend
+registra o evento `finished`. Contam como vindas de você o compositor, o chat, uma rotina ou o texto digitado
+direto no terminal. O evento traz:
+- quanto tempo a tarefa levou;
+- o que o agente disse no fim, lido do transcript quando ele existe (Claude Code).
+
+O front mostra um relato no canto (*Redator finished.*, o começo do que disse, *Read the story*) e a linha
+*Redator finished the task* em *the story so far*. Ficam de fora:
+- pedidos de outro agente, porque a resposta já entra no log como `answer`;
+- terminais shell;
+- turnos de menos de 8 s (`FINISH_MIN`): redesenhos e passos do boot.
+
+**Alternativas consideradas.**
+- *Aprovar antes de agir fora* (U1 original): recusada pelo usuário; transforma uma delegação em supervisão.
+- *Pedir ao agente que avise* (`narrater say` ou `notify` no fim): exige cooperação e quebra a D01; o relato vem
+  da tela e do transcript, sem o agente fazer nada.
+- *Ler a resposta da tela*: uma regra nova de leitura de tela exige medição contra os programas reais (D12). Sem
+  transcript, o relato diz só que terminou e quanto levou, e o terminal mostra o resto.
+- *Relatar todo fim de turno*: um agente que pisca em "trabalhando" durante o boot geraria relatos falsos; o limite
+  de 8 s e o "só depois de um prompt" evitam isso.
+
+**Evidência.**
+- `[observado]` Pedido do usuário nesta sessão.
+- `[medido]` Testes de unidade:
+  - `should_report_finish`: agente com tarefa longa, sim; pedido de outro agente, não; shell, não; 3 s, não;
+  - `format_took`;
+  - `last_answer_in`: a resposta do último prompt; turno sem o registro final continua pendente;
+  - `latest_answer`: o transcript mais novo da pasta, ou o indicado pela status line.
+  Os 107 testes da lib e os de integração passam.
+- `[observado]` `npm run ui:shot` com um evento `finished` no backend falso: o relato aparece no canto e na
+  história, de Dia e de Noite.
+- `[inferido]` Não foi visto no app real com Claude Code ou Codex. A detecção de fim de turno é a mesma que o `ask`
+  usa (medida em D07, D20), mas o caminho "digitado direto no terminal" conta com a transição Idle → Working, que
+  não tem teste de ponta a ponta.
+
+**Consequência.** Cada tarefa terminada gera uma linha a mais no `activity.jsonl`. Com transcript, a leitura pega
+até 4 MB do fim do arquivo, numa thread de bloqueio, fora do tick do monitor. "*The narrator decides*" fica
+reservado no vocabulário, sem uso.
+
+**Revisar se:** o usuário quiser aprovação para alguma classe de ação (por exemplo, enviar mensagem a outra
+pessoa); os relatos incomodarem (muitas tarefas curtas acima de 8 s); ou o app real mostrar relatos falsos ou
+faltando.
