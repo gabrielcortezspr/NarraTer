@@ -13,6 +13,8 @@ mod ipc;
 mod names;
 mod preferences;
 mod pty;
+/// For `turn_eval`: the same environment rule the app applies to its terminals.
+pub use pty::is_inherited_session_var;
 mod roles;
 mod routines;
 mod scene;

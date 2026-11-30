@@ -299,7 +299,9 @@ const INHERITED_SESSION_VARS: &[&str] = &[
 ];
 const INHERITED_SESSION_PREFIXES: &[&str] = &["MAESTRI_"];
 
-fn is_inherited_session_var(name: &str) -> bool {
+/// Public for `turn_eval`, which must start agents with the same environment
+/// the app gives them (backlog item on the measurement leaking session vars).
+pub fn is_inherited_session_var(name: &str) -> bool {
     INHERITED_SESSION_VARS.contains(&name) || INHERITED_SESSION_PREFIXES.iter().any(|p| name.starts_with(p))
 }
 

@@ -40,8 +40,10 @@ enum Kind {
     /// app's persistent terminals do.
     Shell { cmd: &'static str, tmux: bool },
     /// A Claude Code prompt; `expect_attention`: the turn should stop at a
-    /// permission prompt (oracle: the Notification hook).
-    Claude { prompt: &'static str, args: &'static [&'static str], expect_attention: bool },
+    /// permission prompt (oracle: the Notification hook). `tmux`: Claude runs
+    /// inside a tmux session, as in the app's persistent terminals (E6: there
+    /// Claude Code 2.1.332 no longer animates the title glyph).
+    Claude { prompt: &'static str, args: &'static [&'static str], expect_attention: bool, tmux: bool },
 }
 
 #[derive(Clone)]
@@ -52,7 +54,8 @@ struct Scenario {
 
 fn scenarios() -> Vec<Scenario> {
     let shell = |name, cmd, tmux| Scenario { name, kind: Kind::Shell { cmd, tmux } };
-    let claude = |name, prompt, args, expect_attention| Scenario { name, kind: Kind::Claude { prompt, args, expect_attention } };
+    let claude = |name, prompt, args, expect_attention| Scenario { name, kind: Kind::Claude { prompt, args, expect_attention, tmux: false } };
+    let claude_tmux = |name, prompt, args, expect_attention| Scenario { name, kind: Kind::Claude { prompt, args, expect_attention, tmux: true } };
     vec![
         shell("shell-silent", "sleep 4", false),
         shell("shell-ticking", "for i in $(seq 1 12); do echo tick $i; sleep 0.3; done", false),
@@ -70,6 +73,21 @@ fn scenarios() -> Vec<Scenario> {
         claude("claude-long-answer", "Write about 250 words on the history of terminal emulators. No tools.", &[], false),
         claude(
             "claude-permission",
+            "Use the Bash tool to run `touch narrater-eval-marker.txt`.",
+            &[],
+            true,
+        ),
+        // The same in tmux, as the app runs them (E6)
+        claude_tmux("claude-tmux-short", "Reply with exactly PONG and nothing else.", &[], false),
+        claude_tmux(
+            "claude-tmux-silent-tool",
+            "Use the Bash tool to run `sleep 8`, then reply with exactly DONE.",
+            &["--allowedTools", "Bash"],
+            false,
+        ),
+        claude_tmux("claude-tmux-long-answer", "Write about 250 words on the history of terminal emulators. No tools.", &[], false),
+        claude_tmux(
+            "claude-tmux-permission",
             "Use the Bash tool to run `touch narrater-eval-marker.txt`.",
             &[],
             true,
@@ -129,7 +147,7 @@ fn run(sc: &Scenario, rep: usize, out: &Path, work: &Path, tmux_fg: &str, tmux: 
             c.args(["--norc", "--noprofile"]);
             (c, true, false)
         }
-        Kind::Claude { args, .. } => {
+        Kind::Claude { args, tmux: in_tmux_claude, .. } => {
             let settings = work.join(format!("{}-{}.settings.json", sc.name, rep));
             let hook = |file: &Path| format!("date +%s%N >> {}", file.display());
             let mut s = serde_json::json!({
@@ -147,20 +165,33 @@ fn run(sc: &Scenario, rep: usize, out: &Path, work: &Path, tmux_fg: &str, tmux: 
                 s["statusLine"] = serde_json::json!({ "type": "command", "command": format!("cat > {}", dump.display()) });
             }
             std::fs::write(&settings, s.to_string()).unwrap();
-            let mut c = CommandBuilder::new("claude");
+            let mut c = if *in_tmux_claude {
+                let mut c = CommandBuilder::new(tmux);
+                for a in ["-L", TMUX_SOCKET, "-f", "/dev/null", "new-session", "-A", "-s", &session, "claude"] {
+                    c.arg(a);
+                }
+                c
+            } else {
+                CommandBuilder::new("claude")
+            };
             c.args(["--model", "haiku", "--settings"]);
             c.arg(settings.display().to_string());
             for a in args.iter() {
                 c.arg(a);
             }
-            (c, false, false)
+            (c, false, *in_tmux_claude)
         }
     };
     cmd.cwd(work);
     cmd.env("TERM", "xterm-256color");
     cmd.env("PS1", "$ ");
-    for k in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID"] {
-        cmd.env_remove(k);
+    // The same environment the app gives its terminals (pty.rs): no session
+    // markers of the parent (before, only 3 were removed and the measured
+    // Claude inherited the parent's session id)
+    for (k, _) in std::env::vars() {
+        if narrater_lib::is_inherited_session_var(&k) {
+            cmd.env_remove(&k);
+        }
     }
     let mut child = pair.slave.spawn_command(cmd).expect("spawn");
     let pid = child.process_id().map(|p| p as i32);
