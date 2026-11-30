@@ -1,4 +1,5 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
+import { useAgentPanelStore } from "@/stores/agentPanel";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Activity, Trash2, X } from "lucide-react";
 import type { ActivityEvent } from "@/lib/tauri";
@@ -86,7 +87,7 @@ function preview(text: string): string {
 }
 
 /** One line of the log: who, what, and the text it carries (click to unfold). */
-const Row = memo(function Row({ e, onAsk, onAgent }: { e: ActivityEvent; onAsk: (id: string) => void; onAgent: (id: string) => void }) {
+export const Row = memo(function Row({ e, onAsk, onAgent }: { e: ActivityEvent; onAsk: (id: string) => void; onAgent: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const color = colorOf(e);
   const who = (id: string, label: string) => (
@@ -178,6 +179,10 @@ export default function ActivityPanel() {
   const kind = useActivityStore((s) => s.kind);
   const showFlips = useActivityStore((s) => s.showFlips);
   const { setOpen, setTerminal, setAsk, setKind, setShowFlips, clear } = useActivityStore.getState();
+  // One panel on the right at a time: the story or a character's page
+  useEffect(() => {
+    if (open) useAgentPanelStore.getState().close();
+  }, [open]);
   const reduceMotion = useReducedMotion();
 
   const nodes = useCanvasStore((s) => s.nodes);

@@ -192,6 +192,19 @@ written* e o anel da caneta.
 - O aviso fica 14 s, contra 6 s dos avisos comuns.
 - Em *the story so far*, a mesma linha: *X finished the task*, com o tempo que levou.
 
+**A página do personagem (`AgentPanel`, 400 px à direita; F6, D31).**
+- Abre pelo avatar no tile, por um duplo clique no nome ou pelo elenco na capa.
+- No alto: avatar, **nome** em serifa 22 px, *papel · programa · modelo* em itálico e o estado narrado
+  (*Redator is at work.*).
+- Ações: *Narrate to* **Nome** (botão da caneta) e *Chat*.
+- Abas, sublinhadas pela caneta:
+  - *The story*: a parte dele na história;
+  - *What changed*: arquivos do git, letra de estado colorida, caminho em mono com a pasta apagada, `+N` em
+    `ok-text` e `−N` em `danger-text`;
+  - *Checks*: `ask --check`, com *Passed* ou *Failed* em serifa.
+- Vazio em serifa itálica ("*Nothing changed since the last commit.*").
+- Uma página por vez à direita: a história ou um personagem.
+
 **Narrate to (`Composer`).** Página flutuante com *Narrate to* em itálico e o nome do personagem
 como chip da caneta. O texto vai em sans; para shell, em mono.
 

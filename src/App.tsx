@@ -2,6 +2,7 @@ import { initUsage } from "@/stores/usage";
 import { initActivity } from "@/stores/activity";
 import { usePreferencesStore } from "@/stores/preferences";
 import ActivityPanel from "@/components/ActivityPanel";
+import AgentPanel from "@/components/AgentPanel";
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import Canvas from "@/components/Canvas";
@@ -112,6 +113,7 @@ export default function App() {
       <div className="flex-1 min-w-0 relative">
         <Canvas />
         <ActivityPanel />
+        <AgentPanel />
       </div>
       <Toaster />
     </div>

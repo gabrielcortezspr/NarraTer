@@ -13,6 +13,10 @@ export const WORDS = {
   decides: "The narrator decides.",
   narrateTo: "Narrate to",
   margin: "In the margin",
+  // The character's page (F6)
+  pageStory: "The story",
+  pageChanges: "What changed",
+  pageChecks: "Checks",
 } as const;
 
 /** Estados narrados como verbos; a cor do ponto continua sendo o sinal. */

@@ -858,6 +858,21 @@ pub fn narrater_ledger(a: String, b: String, state: State<'_, PtyState>) -> Vec<
         .collect()
 }
 
+/// What changed in a character's working directory (agent panel, F6). Only
+/// on this machine: a remote terminal's files aren't here.
+#[tauri::command]
+pub fn work_changes(id: String, state: State<'_, PtyState>) -> Result<crate::floors::WorkChanges, String> {
+    let (dir, remote) = {
+        let inner = state.0.lock().unwrap();
+        let s = inner.sessions.get(&id).ok_or_else(|| "this character isn't running".to_string())?;
+        (s.project_dir.clone(), s.remote.as_ref().map(|r| r.describe()))
+    };
+    if let Some(r) = remote {
+        return Err(format!("its files are on {}", r));
+    }
+    crate::floors::changes_in(&dir)
+}
+
 /// Cancels a queued prompt (index into terminal `id`'s queue). If it was an
 /// ask, dropping the delivered_tx wakes the caller with a delivery error.
 #[tauri::command]

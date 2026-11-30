@@ -4,6 +4,7 @@ import { NodeResizer, useStore } from "@xyflow/react";
 import { X, FolderOpen, Clock, Plug, RotateCcw, Crown, MessageSquare, SquarePen } from "lucide-react";
 import { useComposerStore } from "@/stores/composer";
 import { useChatStore } from "@/stores/chat";
+import { useAgentPanelStore } from "@/stores/agentPanel";
 import { attachTerminal, detachTerminal, ensureTerminal, fitTerminal, respawnTerminal, spawnOptsFor } from "@/lib/terminalManager";
 import { presetOf } from "@/lib/agents";
 import { useCanvasStore } from "@/stores/canvas";
@@ -126,21 +127,26 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
           and the program in italics below, the state narrated on the right;
           actions only on hover (docs/design.md, "Personagens") */}
       <div className="flex items-center gap-2.5 h-[46px] pl-3 pr-2 shrink-0 cursor-grab active:cursor-grabbing select-none border-b border-line">
-        <span
-          title={preset.label}
-          className="relative shrink-0 flex items-center justify-center w-7 h-7 rounded-full"
+        {/* The avatar opens the character's page (F6); double-click on the name too */}
+        <button
+          title={`${data.label}'s page — ${preset.label}`}
+          aria-label={`Open ${data.label}'s page`}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); useAgentPanelStore.getState().open(id); }}
+          className="nodrag relative shrink-0 flex items-center justify-center w-7 h-7 rounded-full hover:ring-2 hover:ring-accent/30 transition-shadow"
           style={{ color: accentColor, background: `color-mix(in srgb, ${accentColor} 13%, transparent)` }}
         >
           <preset.Icon size={14} />
           <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-surface p-[2px] flex">
             <StatusDot status={sessionStatus} />
           </span>
-        </span>
+        </button>
 
         <span className="flex flex-col min-w-0 leading-tight">
           <span
             className="font-serif text-[15px] font-semibold text-ink truncate"
-            title={`${data.label} · ${preset.label}${data.model ? ` · ${data.model}` : ""}`}
+            title={`${data.label} · ${preset.label}${data.model ? ` · ${data.model}` : ""} — double-click for the character's page`}
+            onDoubleClick={(e) => { e.stopPropagation(); useAgentPanelStore.getState().open(id); }}
           >
             {data.label}
           </span>

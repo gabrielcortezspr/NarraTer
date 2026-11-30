@@ -94,6 +94,21 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// Like `git`, without trimming: for output whose leading spaces mean something.
+fn git_untrimmed(dir: &Path, args: &[&str]) -> Result<String, String> {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .output()
+        .map_err(|e| format!("git is not available: {}", e))?;
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).trim_end_matches('\n').to_string())
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+    }
+}
+
 /// Like `git`, but keeps stdout on failure (merge-tree reports conflicts
 /// with exit status 1 and the file list on stdout).
 fn git_status(dir: &Path, args: &[&str]) -> Result<(bool, String), String> {
@@ -677,6 +692,88 @@ pub fn floor_pr_status(worktree: String, pull_request: PullRequestInfo) -> Resul
 #[tauri::command]
 pub fn floor_pr_merge(worktree: String, pull_request: PullRequestInfo) -> Result<String, String> {
     pr_merge(Path::new(&worktree), &pull_request, None)
+}
+
+/// One file a character changed (the agent panel, F6).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ChangedFile {
+    pub path: String,
+    /// "modified", "added", "deleted", "renamed", "untracked", "conflict"
+    pub status: String,
+    /// Lines added / removed against HEAD (None: binary or untracked)
+    pub added: Option<u32>,
+    pub removed: Option<u32>,
+}
+
+/// What changed in a character's working directory, uncommitted (F6).
+#[derive(Debug, Clone, Serialize)]
+pub struct WorkChanges {
+    pub dir: String,
+    /// False: the directory isn't a git repository (a personal scene, D26)
+    pub repo: bool,
+    pub branch: Option<String>,
+    pub files: Vec<ChangedFile>,
+}
+
+/// `git status --porcelain` + `git diff --numstat HEAD` in `dir`.
+pub fn changes_in(dir: &Path) -> Result<WorkChanges, String> {
+    let shown = dir.display().to_string();
+    if git(dir, &["rev-parse", "--is-inside-work-tree"]).ok().as_deref() != Some("true") {
+        return Ok(WorkChanges { dir: shown, repo: false, branch: None, files: vec![] });
+    }
+    // Not `git()`: it trims, and the porcelain's first column can be a space
+    // (" M perfil.md"); trimmed, the path loses its first letter (seen in the
+    // real app, bench/e2e/relato.sh)
+    let status = git_untrimmed(dir, &["status", "--porcelain=v1", "--untracked-files=normal"])?;
+    // A repo without commits has no HEAD: no line counts, the status still says what changed
+    let numstat = git(dir, &["diff", "--numstat", "HEAD"]).unwrap_or_default();
+    Ok(WorkChanges {
+        dir: shown,
+        repo: true,
+        branch: git(dir, &["rev-parse", "--abbrev-ref", "HEAD"]).ok(),
+        files: parse_changes(&status, &numstat),
+    })
+}
+
+/// Joins `git status --porcelain=v1` with `git diff --numstat` by path.
+pub fn parse_changes(status: &str, numstat: &str) -> Vec<ChangedFile> {
+    let counts: std::collections::HashMap<&str, (Option<u32>, Option<u32>)> = numstat
+        .lines()
+        .filter_map(|l| {
+            let mut it = l.splitn(3, '\t');
+            let (a, r, p) = (it.next()?, it.next()?, it.next()?);
+            // A rename shows as "old => new" (or "dir/{old => new}"): keep the new name
+            let p = p.rsplit(" => ").next().unwrap_or(p).trim_end_matches('}');
+            Some((p, (a.parse().ok(), r.parse().ok())))
+        })
+        .collect();
+    status
+        .lines()
+        .filter(|l| l.len() > 3)
+        .map(|l| {
+            let code = &l[..2];
+            let mut path = l[3..].to_string();
+            if let Some((_, new)) = path.split_once(" -> ") {
+                path = new.to_string();
+            }
+            let path = path.trim_matches('"').to_string();
+            let status = match code {
+                "??" => "untracked",
+                c if c.contains('U') || c == "AA" || c == "DD" => "conflict",
+                c if c.contains('R') => "renamed",
+                c if c.contains('A') => "added",
+                c if c.contains('D') => "deleted",
+                _ => "modified",
+            }
+            .to_string();
+            let (added, removed) = counts
+                .iter()
+                .find(|(p, _)| path.ends_with(**p) || p.ends_with(path.as_str()))
+                .map(|(_, c)| *c)
+                .unwrap_or((None, None));
+            ChangedFile { path, status, added, removed }
+        })
+        .collect()
 }
 
 #[tauri::command]
@@ -1362,5 +1459,45 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&repo);
         let _ = std::fs::remove_dir_all(floors_root().join(slug(&scene)));
+    }
+
+    #[test]
+    fn changes_join_status_and_line_counts() {
+        let status = " M src/cart.ts\nA  src/coupon.ts\n?? notes.md\nR  old.ts -> new.ts\n D gone.ts\nUU both.ts";
+        let numstat = "84\t3\tsrc/cart.ts\n20\t0\tsrc/coupon.ts\n0\t0\tnew.ts\n0\t12\tgone.ts\n-\t-\tlogo.png";
+        let files = parse_changes(status, numstat);
+        let get = |p: &str| files.iter().find(|f| f.path == p).unwrap().clone();
+        assert_eq!(get("src/cart.ts"), ChangedFile { path: "src/cart.ts".into(), status: "modified".into(), added: Some(84), removed: Some(3) });
+        assert_eq!(get("src/coupon.ts").status, "added");
+        assert_eq!(get("notes.md"), ChangedFile { path: "notes.md".into(), status: "untracked".into(), added: None, removed: None });
+        assert_eq!(get("new.ts").status, "renamed");
+        assert_eq!(get("gone.ts").removed, Some(12));
+        assert_eq!(get("both.ts").status, "conflict");
+    }
+
+    #[test]
+    fn a_change_in_the_first_line_keeps_its_whole_name() {
+        // Real repo: " M perfil.md" is the first line of the porcelain
+        let dir = std::env::temp_dir().join(format!("narrater-changes-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let run = |args: &[&str]| { Command::new("git").arg("-C").arg(&dir).args(args).output().unwrap(); };
+        run(&["init", "-q"]);
+        std::fs::write(dir.join("perfil.md"), "# perfil\n").unwrap();
+        run(&["add", "-A"]);
+        run(&["-c", "user.name=e", "-c", "user.email=e@x", "commit", "-qm", "init"]);
+        std::fs::write(dir.join("perfil.md"), "# perfil\numa\nduas\n").unwrap();
+        let c = changes_in(&dir).unwrap();
+        assert_eq!(c.files, vec![ChangedFile { path: "perfil.md".into(), status: "modified".into(), added: Some(2), removed: Some(0) }]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_folder_without_git_has_no_changes_to_show() {
+        let dir = std::env::temp_dir().join(format!("narrater-nogit-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let c = changes_in(&dir).unwrap();
+        assert!(!c.repo && c.files.is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -35,6 +35,11 @@
       case "list_scenes": return ["default"];
       case "workspaces_layout": return { groups: [], folders: [], scenes: { default: { dir: W } } };
       case "usage_snapshot": return { providers: [{ provider: "claude", windows: [{ label: "5h", used_percent: 34, resets_at: Date.now()/1000+7200 }, { label: "7d", used_percent: 61, resets_at: Date.now()/1000+86400*3 }] }], sessions: [] };
+      case "work_changes": return { dir: W, repo: true, branch: "floor/cart", files: [
+        { path: "src/cart.ts", status: "modified", added: 84, removed: 3 },
+        { path: "src/coupon.ts", status: "added", added: 41, removed: 0 },
+        { path: "src/cart.test.ts", status: "modified", added: 22, removed: 1 },
+        { path: "notes/plano.md", status: "untracked", added: null, removed: null } ] };
       case "preferences_get": return { persistent_sessions: true, auto_teams: false };
       case "pty_spawn": setTimeout(() => window.__emit("pty_output", { id: args.id, data: out[args.id] || "$ " }), 400);
         setTimeout(() => window.__emit("pty_status", { id: args.id, status: args.id === "Dev" ? "running" : args.id === "Reviewer" ? "attention" : "idle" }), 600);
@@ -42,6 +47,7 @@
     }
     if (cmd === "activity_list") { const t = Date.now(); return [
   { ts: t - 9000, kind: "state", terminal: "Reviewer", label: "Reviewer", status: "attention" },
+  { ts: t - 5000, kind: "answer", terminal: "Dev", label: "Dev", peer: "Narrador", peer_label: "Narrador", status: "done", ask: "ask-22", text: "Fixed the double coupon.\n\nAcceptance check passed: npm test" },
   { ts: t - 20000, kind: "answer", terminal: "Dev", label: "Dev", peer: "Narrador", peer_label: "Narrador", status: "failed", ask: "ask-21", text: "2 of 18 tests failed: cart.test.ts › coupon applies twice" },
   { ts: t - 60000, kind: "delivered", terminal: "Dev", label: "Dev", ask: "ask-21" },
   { ts: t - 61000, kind: "ask", terminal: "Narrador", label: "Narrador", peer: "Dev", peer_label: "Dev", ask: "ask-21", text: "Implemente o carrinho com cupom de desconto" },

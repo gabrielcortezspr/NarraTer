@@ -33,10 +33,11 @@ Cada entrada tem seis campos:
 | Persistência | D07 |
 | Uso dos agentes | D17 |
 | CLI e distribuição | D03 |
-| Escopo do produto | D04, D05 |
+| Escopo do produto | D04, D05, D25, D26 |
 | Processo | D09, D19 |
 | Orquestração | D22, D23 |
-| Design | D13, D14, D15, D16, D18 |
+| Design | D13, D14, D15, D16, D18, D27, D28, D29 |
+| Uso pessoal e relato | D30, D31 |
 
 ---
 
@@ -1194,3 +1195,55 @@ reservado no vocabulário, sem uso.
 **Revisar se:** o usuário quiser aprovação para alguma classe de ação (por exemplo, enviar mensagem a outra
 pessoa); os relatos incomodarem (muitas tarefas curtas acima de 8 s); ou o app real mostrar relatos falsos ou
 faltando.
+
+## D31 · A página do personagem lê o que já existe; relato e página medidos no app real
+
+`2026-11-30` · interface e uso pessoal · `src/components/AgentPanel/`, `src-tauri/src/floors.rs` (`changes_in`), `src-tauri/src/pty.rs` (`work_changes`), `bench/e2e/relato.sh`
+
+**Contexto.** O backlog F6 pedia um painel por agente no estilo do Conductor, com conversa, mudanças e verificação
+(`pesquisa/ades.md` §1). Era preciso decidir de onde vem cada aba. Além disso, a D30 (relato ao terminar) tinha
+ficado sem verificação no app real.
+
+**Decisão.** A **página do personagem** abre pelo avatar no tile, por um duplo clique no nome ou pelo elenco na
+capa. Mostra quem ele é (nome, papel, programa, estado narrado), as ações *Narrate to* e *Chat*, e três abas:
+- ***The story***: a parte dele em *the story so far*, com os mesmos eventos e o mesmo componente (`Row`).
+- ***What changed***: `git status --porcelain` + `git diff --numstat HEAD` no diretório onde ele trabalha
+  (`project_dir`). A aba relê ao abrir e quando ele para de trabalhar. Sem repositório (cena pessoal, D26),
+  ela diz que não há o que comparar. Em terminal remoto (SSH/Docker), diz onde estão os arquivos.
+- ***Checks***: os resultados de `ask --check` (D24) das perguntas que ele respondeu.
+
+Uma página por vez à direita: abrir a página fecha a história, e abrir a história fecha a página.
+
+**Alternativas consideradas.**
+- *Mudanças pelo diff do andar contra o térreo* (como o `floor land`): só serve quando há andar; o diretório de
+  trabalho cobre andar, térreo e cena sem andar.
+- *Mudanças pelas ferramentas usadas no transcript* (Edit/Write): só o Claude Code tem transcript, e um comando de
+  shell que mexe em arquivos não aparece ali; o git vê tudo.
+- *Conversa como primeira aba* (Conductor): a conversa já tem lugar no NarraTer Chat; *the story* conta também o que
+  outros pediram a ele e o relato.
+
+**Evidência.**
+- `[medido]` `bench/e2e/relato.sh`, no app real (build `tauri build --no-bundle`, Xvfb 1600×960, Claude Code
+  2.1.332 com tema claro e `--dangerously-skip-permissions`, IS_SANDBOX=1). A tarefa, digitada direto no terminal,
+  pedia para melhorar `perfil.md`. Em 7 rodadas:
+  - 6 geraram o evento `finished`, 9–11 s depois do Enter, com o texto final do Claude lido do transcript
+    (por exemplo: "*Mantive o título `# perfil` e escrevi abaixo dele três linhas…*");
+  - 1 não gerou: o leitor de estado foi `running` → `idle` em 1 s e não voltou a `running`, embora o Claude
+    tenha feito a tarefa (o arquivo mudou). É falha do leitor de estado no caminho "digitado direto", não do
+    relato.
+- `[observado]` Na mesma execução, a página do personagem foi aberta pelo elenco (xdotool). *What changed* mostrou
+  `M perfil.md +4`. A primeira rodada mostrou "erfil.md": a função `git()` do backend apara a saída e comia o
+  espaço inicial do porcelain. Corrigido com `git_untrimmed` e coberto por teste com um repositório real.
+- `[observado]` O Claude Code com o próprio tema "light" fica legível no terminal de Dia (capturas da execução).
+  O tema escuro padrão do Claude no papel claro não foi visto (F3).
+- `[medido]` `cargo test --lib`: 110 testes passam, entre eles `changes_join_status_and_line_counts`,
+  `a_change_in_the_first_line_keeps_its_whole_name` e `a_folder_without_git_has_no_changes_to_show`.
+
+**Consequência.**
+- A aba *What changed* roda dois comandos git a cada abertura e a cada fim de trabalho.
+- O teste E2E gasta uma tarefa pequena da cota do Claude por rodada.
+- A falha de 1 em 7 vira item do leitor de estado (backlog E).
+
+**Revisar se:** a aba *What changed* ficar lenta em repositórios grandes; um usuário esperar ver ali o que o agente
+fez fora do git (posts, sites), caso em que *The story* e o relato precisam cobrir; ou a taxa de relatos perdidos
+passar de 1 em 7 em novas medições.

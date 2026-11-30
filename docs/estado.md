@@ -5,35 +5,33 @@ Máximo de ~30 linhas: se passar disso, algo aqui deveria estar num commit ou nu
 
 ## Última sessão
 
-2026-10-16, Gabriel com Claude Code, branch `ccr-03e0166a-1f50u2`. Pesquisa de orquestração, equipe contra
-agente sozinho medida, correção das falhas do método e gerador de equipes.
+2026-11-30, Gabriel com Claude Code, branch `ccr-eb01a411-gzayfm`. O projeto virou "como construir uma ADE" para
+agentes em geral, inclusive uso pessoal (D25, D26); estudo de ADEs; front novo "a mesa do narrador" (D27–D29);
+relato ao terminar (D30); página do personagem (D31).
 
 ## Onde parou
 
-- Um agente sozinho venceu a equipe nas duas tarefas do benchmark, com a mesma nota (D22):
-  - `pedidos`: 1,6 contra 3,9 min (`relatorios/quando-orquestrar.pdf`);
-  - `armazem`, quatro módulos independentes: 1,8 contra 2,8 min (`relatorios/equipe-ou-sozinho.pdf`).
-- Feito a partir disso (D23, D24, `pesquisa/orquestracao.md` §8), verificado no app real com
-  `bench/e2e/gerador-equipes.sh`:
-  - `recruit --model`, com o modelo salvo na cena e mostrado no terminal;
-  - `ask --check`: aceite rodado pelo backend; falha vira `failed`;
-  - aviso de pedido repetido;
-  - `narrater team create/templates`, com a chave Automatic teams na barra.
+- O front inteiro está na base "a mesa do narrador" (Dia/Noite, Literata, vocabulário do Narrador), protegida
+  pela skill `front`, pelo agente `front-narrador`, por `npm run check:design` (também como hook) e por `npm run ui:shot`.
+- Relato ao terminar e página do personagem funcionam no app real (`bench/e2e/relato.sh`, Claude Code de verdade):
+  o relato saiu em 6 de 7 rodadas; a falha é do leitor de estado (backlog E5).
 
 ## Próximo passo
 
-Medir a montagem "gerada" no benchmark: o Narrador com Automatic teams decide sozinho. Depois: O8 (tirar o líder
-entre as fases), `team dismiss`, leitor de transcript do Codex.
+E5: gravar com `bench/e2e/relato.sh` uma sessão em que o turno digitado cai para idle em 1 s, reproduzir com
+`turn_replay` e medir com `turn_eval` antes de mexer em `src-tauri/src/screen.rs` (D12).
 
 ## Decisões pendentes
 
-- Chave Automatic teams: liga/desliga por ora; "propor e confirmar" se agentes montarem equipe sem motivo.
-- O3: quando a tela ociosa e o `narrater done` chegarem juntos, qual vale.
+- Relato também como notificação do sistema quando a janela está sem foco? (U1)
+- F3: o tema escuro padrão do Claude Code no papel claro ainda não foi visto; se ficar ilegível, terminais escuros
+  dentro da moldura clara.
+- Herdadas: chave Automatic teams (liga/desliga ou "propor e confirmar"); O3 (tela ociosa × `narrater done`).
 
 ## Lembrar
 
-- Benchmark: `/home/user/bench` (efêmero; as rodadas antigas foram apagadas para liberar disco, e as métricas estão
-  em `bench/orquestracao/resultados/`). Precisa de `Xvfb :77` e `IS_SANDBOX=1`.
-- O disco do contêiner enche com `target/` e rodadas: apague `target/debug/incremental` e `$BENCH/runs` antigos.
+- App real aqui: `npx tauri build --no-bundle` (com `cargo build --release` o binário procura o servidor do Vite);
+  precisa de `libwebkit2gtk-4.1-dev` e `xdotool` (apt), de `Xvfb :77` e `IS_SANDBOX=1`. O Claude autentica pelo ambiente.
+- O disco do contêiner enche com `target/` e rodadas: apague `target/debug/incremental` e `/tmp/nt*` antigos.
 - O socket do tmux não aceita caminhos longos: rode testes de ponta a ponta em `/tmp/<curto>`.
 - Não usar `pkill -f` com padrão que aparece na própria linha de comando.

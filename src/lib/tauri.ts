@@ -156,6 +156,25 @@ export const ptyKill = (id: string) =>
 export const ptyUpdateLabel = (id: string, label: string) =>
   invoke<void>("pty_update_label", { id, label });
 
+/** One file a character changed (floors.rs, ChangedFile). */
+export interface ChangedFile {
+  path: string;
+  status: "modified" | "added" | "deleted" | "renamed" | "untracked" | "conflict";
+  added: number | null;
+  removed: number | null;
+}
+
+/** What changed in a character's working directory, uncommitted (F6). */
+export interface WorkChanges {
+  dir: string;
+  /** False: not a git repository (a personal scene, D26) */
+  repo: boolean;
+  branch: string | null;
+  files: ChangedFile[];
+}
+
+export const workChanges = (id: string) => invoke<WorkChanges>("work_changes", { id });
+
 export const ptyQueueCancel = (id: string, index: number) =>
   invoke<void>("pty_queue_cancel", { id, index });
 

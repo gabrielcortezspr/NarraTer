@@ -1,6 +1,6 @@
 // Capturas do front real com o backend falso (mock.js), de Dia e de Noite.
 //
-//   npm run ui:shot                 # → /tmp/narrater-ui/{dia,noite,historia}.png
+//   npm run ui:shot                 # → /tmp/narrater-ui/{dia,noite,historia,personagem,mudancas}.png
 //   npm run ui:shot -- ./saida      # outro diretório
 //
 // Sobe o Vite numa porta livre, abre o Chromium do Playwright em 1600×960,
@@ -43,25 +43,31 @@ const freePort = () =>
   }
   const browser = await chromium.launch();
   const errors = [];
-  const shoot = async (name, theme, story) => {
+  // `act`: "story" opens the story so far; a function drives the page (clicks)
+  const shoot = async (name, theme, act) => {
     const page = await browser.newPage({ viewport: { width: 1600, height: 960 } });
     page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
     await page.addInitScript((t) => { try { localStorage.setItem("narrater.theme", t); } catch {} }, theme);
     await page.addInitScript({ path: path.join(__dirname, "mock.js") });
     await page.goto(url);
     await page.waitForTimeout(3000);
-    if (story) { await page.keyboard.press("Control+j"); await page.waitForTimeout(1000); }
+    if (act === "story") { await page.keyboard.press("Control+j"); await page.waitForTimeout(1000); }
+    else if (typeof act === "function") { await act(page); await page.waitForTimeout(1000); }
     await page.screenshot({ path: path.join(out, `${name}.png`) });
     await page.close();
   };
   try {
     await shoot("dia", "day");
     await shoot("noite", "night");
-    await shoot("historia", "day", true);
+    await shoot("historia", "day", "story");
+    // The character's page (F6): Dev's story, then what it changed
+    const openDev = (p) => p.getByRole("button", { name: "Open Dev's page" }).click();
+    await shoot("personagem", "day", openDev);
+    await shoot("mudancas", "night", async (p) => { await openDev(p); await p.getByRole("tab", { name: "What changed" }).click(); });
   } finally {
     await browser.close();
     try { process.kill(-vite.pid); } catch { vite.kill(); }
   }
-  console.log(`Capturas em ${out}: dia.png, noite.png, historia.png`);
+  console.log(`Capturas em ${out}: dia.png, noite.png, historia.png, personagem.png, mudancas.png`);
   if (errors.length) { console.log("Erros na página:\n" + errors.join("\n")); process.exitCode = 1; }
 })();

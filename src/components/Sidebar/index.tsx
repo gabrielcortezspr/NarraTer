@@ -23,6 +23,7 @@ import { presetOf } from "@/lib/agents";
 import { WORDS, NARRATED, sceneNumeral } from "@/lib/narrative";
 import { useThemeStore, type ThemeChoice } from "@/lib/theme";
 import StatusDot from "@/components/ui/StatusDot";
+import { useAgentPanelStore } from "@/stores/agentPanel";
 const RoleManager = lazy(() => import("@/components/RoleManager"));
 
 interface ContextMenu {
@@ -600,8 +601,8 @@ function CastSection() {
           return (
             <button
               key={n.id}
-              onClick={() => revealNode(n.id)}
-              title={`${d.label} ${NARRATED[status]}`}
+              onClick={() => { revealNode(n.id); useAgentPanelStore.getState().open(n.id); }}
+              title={`${d.label} ${NARRATED[status]} — open the character's page`}
               className="flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-hover text-left min-w-0"
             >
               <StatusDot status={status} />

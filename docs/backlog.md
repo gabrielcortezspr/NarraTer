@@ -112,6 +112,11 @@ Trocar as listas fixas de `screen.rs` (`BUSY`, padrões de attention) por regras
 (OSC 0/2), que hoje não guardamos e é o sinal mais confiável do Claude Code. Validar cada regra
 com o `turn_probe`.
 
+**E5 · Turno digitado direto cai para idle em 1 s** (D31). Em 1 de 7 rodadas do `bench/e2e/relato.sh`, o
+leitor de estado foi `running` → `idle` logo depois do Enter e não voltou a `running` enquanto o Claude
+trabalhava, e o relato se perdeu. Gravar a sessão (`.cast`), reproduzir com `turn_replay` e medir com o
+`turn_eval` antes de mudar `screen.rs` (D12).
+
 ---
 
 ## P · Ponte com o Orca (experimento)
@@ -176,7 +181,10 @@ Origem: [`pesquisa/ades.md`](pesquisa/ades.md) §3 e §4 · decisões D26, D27.
 > narrador" (D28), foi aprovado e implementado (D29), com verificação pelo `ui:shot` (Dia e Noite).
 > - Feitos: F0, F2, F7, e F4 em parte (a seção *Waiting on the narrator* lista quem está em `attention`).
 > - Já existia: F5, o cartão do tile abaixo de 0,35 de zoom, agora com nome em serifa e estado narrado.
-> - Falta: F3 (medir TUIs reais no Dia); F4 com asks `failed`; F6 (painel do agente).
+> - Falta: F3 (medir TUIs reais no Dia); F4 com asks `failed`.
+> - Depois, F6 (D31): página do personagem com *The story*, *What changed* e *Checks*, vista no app real
+>   (`bench/e2e/relato.sh`). F3 em parte: o Claude Code com tema "light" fica legível no Dia; o tema escuro
+>   padrão dele ainda não foi visto.
 
 **F0 · Vocabulário do Narrador.** Trocar os textos da interface pelo vocabulário do `CLAUDE.md` (personagem, cena,
 elenco, *the story so far*, *narrate to*, estados narrados), mantendo o termo técnico em tooltips e na CLI.
@@ -212,8 +220,9 @@ Origem: [`pesquisa/ades.md`](pesquisa/ades.md) §4, itens 9–11 · decisão D26
 Quando um personagem termina uma tarefa que veio de você (compositor, chat, rotina ou digitada no
 terminal), o app registra *X finished the task* em *the story so far*, com o tempo e o que ele disse no
 fim (transcript, quando há), e mostra o aviso com *Read the story*.
-> 2026-11-30: feito (D30), com testes de unidade. Falta ver no app real com Claude Code e Codex (só o mock
-> foi visto) e decidir se o relato também vira notificação do sistema quando a janela está sem foco.
+> 2026-11-30: feito (D30). No app real com Claude Code, 6 de 7 rodadas geraram o relato com o texto do
+> transcript (D31). Falta: Codex, e decidir se o relato também vira notificação do sistema quando a janela está
+> sem foco.
 
 **U2 · Workspace sem repositório e papéis pessoais.** Workspace sem git (sem andares) e modelos de papel
 para tarefas pessoais (redator, pesquisador, assistente).
