@@ -182,3 +182,20 @@ Leitura estatística, com a ressalva de amostras pequenas e uma única máquina:
 - Onboarding e diálogos de confiança como estado próprio, para o ask não digitar neles.
 - `BACKGROUND_WAIT_PATTERN` do CAO: o Claude esperando tarefas em segundo plano com cara de ocioso.
 - Estado "pronto" pegajoso (CAO) para estabilizar o que a interface mostra.
+
+## 7. Claude Code 2.1.332 dentro do tmux não anima mais o título (2026-11-30)
+
+`[medido]` Contagem dos títulos (OSC 0) em duas gravações:
+- `tests/transcripts/claude-2.1.299-silent-tool.cast` (turn_eval, PTY direto): `✳` ×2, `◐` ×7, `◑` ×6;
+- `bench/e2e/relato.sh` (app real, sessão persistente no tmux, Claude Code 2.1.332, gravada por `tmux pipe-pane`
+  e `bench/e2e/stamp.py`): só `✳` ×2, inclusive durante os ~10 s de trabalho.
+
+O título continua mudando de *texto* (o Claude dá um nome à conversa: "✳ Perfil.md do pesquisador de IA"), mas o
+glifo fica o de repouso. Isso tira um dos dois sinais que a regra de D11 usa. Sobra o rodapé, que nem sempre traz
+"esc to interrupt": numa rodada ele passou o turno todo como "⏵⏵ bypass permissions on (shift+tab to cycle) · ← for
+agents". `[inferido]` Não se sabe se a mudança é da versão ou do tmux, porque não houve gravação do 2.1.332 em PTY
+direto. Um `turn_eval --claude` com a versão atual responde isso e é a próxima medição desta linha.
+
+Nas rodadas gravadas, o leitor ainda acertou o fim do turno: o rodapé ou o silêncio da tela (`SETTLE`) bastaram.
+A falha que motivou o estudo (backlog E5) **não era do leitor**: o app ainda não tinha visto o Claude pronto depois
+do boot (o primeiro `idle` chegou 8,7 s depois do Enter), e o relato ignorava o turno do boot (D32).

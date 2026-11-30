@@ -194,6 +194,20 @@ pub fn latest_answer(dir: Option<&Path>, hint: Option<&Path>) -> Option<String> 
     }
 }
 
+/// Like `latest_answer`, but only from a transcript written after `after`
+/// (the boot-turn report, D32: a fresh session's answer, not an old one).
+pub fn latest_answer_since(dir: Option<&Path>, hint: Option<&Path>, after: std::time::SystemTime) -> Option<String> {
+    let path = match hint.filter(|h| h.is_file()) {
+        Some(h) => h.to_path_buf(),
+        None => newest_jsonl(dir?)?,
+    };
+    let modified = fs::metadata(&path).and_then(|m| m.modified()).ok()?;
+    if modified <= after {
+        return None;
+    }
+    latest_answer(None, Some(&path))
+}
+
 fn newest_jsonl(dir: &Path) -> Option<PathBuf> {
     fs::read_dir(dir)
         .ok()?
@@ -472,6 +486,11 @@ mod tests {
         // The hint (this terminal's own transcript) wins over the newest file
         assert_eq!(latest_answer(Some(&dir), Some(&dir.join("a.jsonl"))).as_deref(), Some("resposta velha"));
         assert_eq!(latest_answer(None, None), None);
+        // Boot turn (D32): only a transcript written after the spawn counts
+        let before = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+        assert_eq!(latest_answer_since(Some(&dir), None, before).as_deref(), Some("resposta nova"));
+        let later = std::time::SystemTime::now() + std::time::Duration::from_secs(60);
+        assert_eq!(latest_answer_since(Some(&dir), None, later), None);
         let _ = fs::remove_dir_all(&dir);
     }
 }

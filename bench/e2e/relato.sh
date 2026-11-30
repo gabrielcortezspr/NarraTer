@@ -46,7 +46,9 @@ for i in $(seq 60); do
   TMUX_TMPDIR=$R/tmux tmux -L narrater-local capture-pane -p -t $S 2>/dev/null | grep -q "for shortcuts\|? for\|bypass permissions" && break
   sleep 1
 done
-sleep 3
+# PRE_TYPE_SLEEP=0 digita assim que o Claude desenha o prompt: força a corrida
+# do boot (o app ainda não o viu pronto), o caso da falha de E5 (D32)
+sleep ${PRE_TYPE_SLEEP:-3}
 DISPLAY=:77 import -window root $R/out/1-pronto.png
 TMUX_TMPDIR=$R/tmux tmux -L narrater-local capture-pane -p -t $S > $R/out/1-tela.txt
 

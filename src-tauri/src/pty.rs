@@ -97,6 +97,14 @@ pub struct PtySession {
     /// The current turn was an ask from another agent: its answer already
     /// goes to the log as `answer`, so no "finished" report for it.
     pub turn_for_agent: bool,
+    /// The user pressed Enter in this terminal through the app (pty_write):
+    /// a task may have started even while the reader still sees the boot
+    /// (backlog E5, D32). Cleared at each turn's end.
+    pub submitted_at: Option<Instant>,
+    /// When the process started (monotonic and wall clock): the boot turn's
+    /// report needs a transcript written after it (D32).
+    pub spawned_at: Instant,
+    pub spawned_wall: std::time::SystemTime,
     /// "shell" or an agent type — shells take bare commands and get their busy
     /// state from the foreground process group.
     pub agent_type: String,
@@ -672,6 +680,9 @@ pub async fn pty_spawn(
             // The boot is not a task: the first report comes after a prompt
             working_since: None,
             turn_for_agent: false,
+            submitted_at: None,
+            spawned_at: Instant::now(),
+            spawned_wall: std::time::SystemTime::now(),
             agent_type,
             delivering: false,
             token: token.clone(),
@@ -743,6 +754,10 @@ pub async fn pty_spawn(
 pub fn pty_write(id: String, data: String, state: State<'_, PtyState>) -> Result<(), String> {
     let mut inner = state.0.lock().unwrap();
     let Some(session) = inner.sessions.get_mut(&id) else { return Ok(()) };
+    // An Enter from the user may start a task: remember when (D32)
+    if data.contains('\r') {
+        session.submitted_at = Some(Instant::now());
+    }
     session.writer.write_all(data.as_bytes()).map_err(|e| e.to_string())?;
     session.writer.flush().map_err(|e| e.to_string())
 }
@@ -961,6 +976,16 @@ struct Finish {
     took: Duration,
     transcript_dir: Option<PathBuf>,
     transcript_hint: Option<PathBuf>,
+    /// Boot turn (D32): report only if the transcript holds an answer written
+    /// after this moment (otherwise the "work" was just the program starting)
+    written_after: Option<std::time::SystemTime>,
+}
+
+/// When the turn that just ended started, if it was a task: the reader saw
+/// it start (`working`), or the user pressed Enter through the app while the
+/// reader still saw the boot (`submitted`, D32). None: the boot itself.
+pub fn turn_start(working: Option<Instant>, submitted: Option<Instant>) -> Option<Instant> {
+    working.or(submitted)
 }
 
 /// Whether a turn that just ended is reported as a finished task: agents only
@@ -1004,16 +1029,37 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
                         s.last_idle = Some((now, s.screen.text()));
                         // The curtain on a task: report it (D30). Attention in
                         // between (a permission) is part of the same task.
-                        if let Some(since) = s.working_since.take() {
-                            let took = now.duration_since(since);
-                            if should_report_finish(&s.agent_type, s.turn_for_agent, took) {
-                                finishes.push(Finish {
-                                    id: id.clone(),
-                                    took,
-                                    transcript_dir: s.transcript_dir.clone(),
-                                    transcript_hint: s.transcript_hint.clone(),
-                                });
+                        match turn_start(s.working_since.take(), s.submitted_at.take()) {
+                            Some(since) => {
+                                let took = now.duration_since(since);
+                                if should_report_finish(&s.agent_type, s.turn_for_agent, took) {
+                                    finishes.push(Finish {
+                                        id: id.clone(),
+                                        took,
+                                        transcript_dir: s.transcript_dir.clone(),
+                                        transcript_hint: s.transcript_hint.clone(),
+                                        written_after: None,
+                                    });
+                                }
                             }
+                            // The boot turn ended. A prompt that came from
+                            // outside the app (tmux attached elsewhere, a test's
+                            // send-keys) left no mark here; the transcript tells:
+                            // an answer written since the spawn means a task ran
+                            // inside the boot (D32, backlog E5)
+                            None if s.transcript_dir.is_some() || s.transcript_hint.is_some() => {
+                                let took = now.duration_since(s.spawned_at);
+                                if should_report_finish(&s.agent_type, s.turn_for_agent, took) {
+                                    finishes.push(Finish {
+                                        id: id.clone(),
+                                        took,
+                                        transcript_dir: s.transcript_dir.clone(),
+                                        transcript_hint: s.transcript_hint.clone(),
+                                        written_after: Some(s.spawned_wall),
+                                    });
+                                }
+                            }
+                            None => {}
                         }
                         s.turn_for_agent = false;
                     } else if turn == TurnState::Working && was == TurnState::Idle && s.working_since.is_none() {
@@ -1068,7 +1114,17 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
         for f in finishes {
             let label = state.lock().unwrap().label_of(&f.id);
             tokio::task::spawn_blocking(move || {
-                let answer = crate::transcript::latest_answer(f.transcript_dir.as_deref(), f.transcript_hint.as_deref());
+                let answer = match f.written_after {
+                    None => crate::transcript::latest_answer(f.transcript_dir.as_deref(), f.transcript_hint.as_deref()),
+                    Some(after) => match crate::transcript::latest_answer_since(
+                        f.transcript_dir.as_deref(),
+                        f.transcript_hint.as_deref(),
+                        after,
+                    ) {
+                        Some(a) => Some(a),
+                        None => return, // the boot was only the boot
+                    },
+                };
                 let mut ev = crate::activity::ActivityEvent::new("finished", &f.id, &label).detail(format_took(f.took));
                 if let Some(a) = answer {
                     ev = ev.text(&a);
@@ -1183,5 +1239,17 @@ mod tests {
         assert_eq!(format_took(Duration::from_secs(42)), "took 42 s");
         assert_eq!(format_took(Duration::from_secs(185)), "took 3 min");
         assert_eq!(format_took(Duration::from_secs(3900)), "took 1 h 05 min");
+    }
+
+    #[test]
+    fn an_enter_during_the_boot_starts_a_task() {
+        let t0 = Instant::now();
+        let t1 = t0 + Duration::from_secs(5);
+        // The reader saw the turn start: that's the start
+        assert_eq!(turn_start(Some(t0), Some(t1)), Some(t0));
+        // Still in the boot, but the user pressed Enter (the E5 race)
+        assert_eq!(turn_start(None, Some(t1)), Some(t1));
+        // Neither: the boot itself
+        assert_eq!(turn_start(None, None), None);
     }
 }
