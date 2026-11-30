@@ -5,8 +5,8 @@ import { Terminal, Bot, Code2, Wrench, Sparkles, Braces, type LucideIcon } from 
 // launch the program and how to show it.
 export type AgentType = "shell" | "claude" | "codex" | "gemini" | "opencode" | "custom";
 
-// Identity colours (docs/design.md, "Identidade dos agentes"): shown only on
-// the agent icon and the tile's top thread, never as state. Hues stay clear
+// Identity colours (docs/design.md, "Identidade dos agentes"): CSS tokens with a
+// Day and a Night value, shown only on the agent icon and initial, never as state. Hues stay clear
 // of the state colours where the vendor's brand allows.
 export interface AgentPreset {
   label: string;
@@ -25,13 +25,13 @@ export const AGENT_PRESETS: Record<AgentType, AgentPreset> = {
   shell: {
     label: "Shell",
     description: "bash / zsh / fish — default terminal",
-    color: "#8e8e93",
+    color: "var(--agent-shell)",
     Icon: Terminal,
   },
   claude: {
     label: "Claude Code",
     description: "Anthropic's coding agent",
-    color: "#d97757",
+    color: "var(--agent-claude)",
     Icon: Bot,
     command: "claude",
     skipPermissionsArgs: ["--dangerously-skip-permissions"],
@@ -40,7 +40,7 @@ export const AGENT_PRESETS: Record<AgentType, AgentPreset> = {
   codex: {
     label: "Codex",
     description: "OpenAI's coding agent",
-    color: "#d1d1d6",
+    color: "var(--agent-codex)",
     Icon: Code2,
     command: "codex",
     skipPermissionsArgs: ["--dangerously-bypass-approvals-and-sandbox"],
@@ -49,7 +49,7 @@ export const AGENT_PRESETS: Record<AgentType, AgentPreset> = {
   gemini: {
     label: "Gemini CLI",
     description: "Google's coding agent",
-    color: "#5b9dff",
+    color: "var(--agent-gemini)",
     Icon: Sparkles,
     command: "gemini",
     skipPermissionsArgs: ["--yolo"],
@@ -58,7 +58,7 @@ export const AGENT_PRESETS: Record<AgentType, AgentPreset> = {
   opencode: {
     label: "OpenCode",
     description: "Open-source coding agent",
-    color: "#63e6be",
+    color: "var(--agent-opencode)",
     Icon: Braces,
     command: "opencode",
     modelFlag: "--model",
@@ -66,7 +66,7 @@ export const AGENT_PRESETS: Record<AgentType, AgentPreset> = {
   custom: {
     label: "Custom",
     description: "Any command (aider, qwen, agy…)",
-    color: "#ff7eb6",
+    color: "var(--agent-custom)",
     Icon: Wrench,
   },
 };

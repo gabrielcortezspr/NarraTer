@@ -11,6 +11,19 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/scripts/check-design.sh\" --hook",
+            "timeout": 15,
+            "statusMessage": "Conferindo a base de design…"
+          }
+        ]
+      }
     ]
   }
 }

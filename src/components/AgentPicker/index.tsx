@@ -120,7 +120,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
         >
-          <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-scrim backdrop-blur-sm" onClick={onClose} />
 
           <motion.div
             className="relative z-10 w-[460px] bg-raised border border-line rounded-xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto"
@@ -132,7 +132,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
             {/* Header */}
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h2 className="text-white font-semibold text-base">New Terminal</h2>
+                <h2 className="text-ink font-semibold text-base">New Terminal</h2>
                 <p className="text-ink-muted text-xs mt-0.5">Choose the agent type</p>
               </div>
               <button onClick={onClose} className="text-ink-muted hover:text-ink transition-colors p-1 rounded-md hover:bg-hover">
@@ -151,7 +151,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                     onClick={() => handleRoleChange("")}
                     className={`px-2.5 py-1 rounded-full text-xs border transition-all ${
                       !selectedRoleId
-                        ? "bg-line border-line-strong text-white"
+                        ? "bg-line border-line-strong text-ink"
                         : "border-line text-ink-muted hover:text-ink-2 hover:border-line-strong"
                     }`}
                   >
@@ -163,7 +163,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                       onClick={() => handleRoleChange(role.id)}
                       className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-all ${
                         selectedRoleId === role.id
-                          ? "text-white"
+                          ? "text-ink"
                           : "border-line text-ink-muted hover:text-ink-2"
                       }`}
                       style={
@@ -194,7 +194,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                     style={active ? { borderColor: agent.color } : undefined}
                   >
                     <span style={{ color: agent.color }}><agent.Icon size={20} /></span>
-                    <span className="text-white text-sm font-medium">{agent.label}</span>
+                    <span className="text-ink text-sm font-medium">{agent.label}</span>
                     <span className="text-ink-muted text-xs leading-tight">{agent.description}</span>
                   </button>
                 );
@@ -211,7 +211,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                 value={cwd}
                 onChange={(e) => setCwd(e.target.value)}
                 placeholder="~ (home)"
-                className="w-full bg-term border border-line-strong text-white text-xs rounded-lg px-3 py-2
+                className="w-full bg-term border border-line-strong text-ink text-xs rounded-lg px-3 py-2
                   focus:outline-none focus:border-accent font-mono placeholder-ink-faint"
               />
             </div>
@@ -225,7 +225,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
                   placeholder={`default · runs ${preset.command} ${preset.modelFlag} NAME`}
-                  className="w-full bg-term border border-line-strong text-white text-xs rounded-lg px-3 py-2
+                  className="w-full bg-term border border-line-strong text-ink text-xs rounded-lg px-3 py-2
                     focus:outline-none focus:border-accent font-mono placeholder-ink-faint"
                 />
               </div>
@@ -247,7 +247,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                     onChange={(e) => setCustomCommand(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleConfirm()}
                     placeholder="aider  ·  qwen  ·  agy  ·  python3"
-                    className="w-full bg-term border border-line-strong text-white text-sm rounded-lg px-3 py-2
+                    className="w-full bg-term border border-line-strong text-ink text-sm rounded-lg px-3 py-2
                       focus:outline-none focus:border-accent font-mono placeholder-ink-faint"
                     autoFocus
                   />
@@ -259,20 +259,20 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
             {selected !== "shell" && (
               <label
                 className={`flex items-start gap-2.5 p-3 mb-4 rounded-lg border cursor-pointer transition-all ${
-                  maestro ? "border-amber-500/50 bg-amber-950/10" : "border-line hover:border-line-strong"
+                  maestro ? "border-warn/50 bg-warn/5" : "border-line hover:border-line-strong"
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={maestro}
                   onChange={(e) => setMaestro(e.target.checked)}
-                  className="mt-0.5 accent-amber-400"
+                  className="mt-0.5 accent-[var(--warn)]"
                 />
                 <div className="flex-1">
-                  <span className={`flex items-center gap-1.5 text-xs font-medium ${maestro ? "text-amber-300" : "text-ink-2"}`}>
+                  <span className={`flex items-center gap-1.5 text-xs font-medium ${maestro ? "text-warn-text" : "text-ink-2"}`}>
                     <Crown size={12} /> Maestro mode
                   </span>
-                  <p className="text-ink-muted text-[10px] mt-1 leading-snug">
+                  <p className="text-ink-muted text-2xs mt-1 leading-snug">
                     Lets this agent recruit and dismiss teammates on the canvas, manage roles and
                     send you desktop notifications (<code className="font-mono text-ink-2">narrater recruit</code>).
                   </p>
@@ -292,7 +292,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                   <label
                     className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-all ${
                       skipPermissions
-                        ? "border-amber-600/60 bg-amber-950/20"
+                        ? "border-warn/60 bg-warn/10"
                         : "border-line hover:border-line-strong"
                     }`}
                   >
@@ -300,13 +300,13 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                       type="checkbox"
                       checked={skipPermissions}
                       onChange={(e) => setSkipPermissions(e.target.checked)}
-                      className="mt-0.5 accent-amber-500"
+                      className="mt-0.5 accent-[var(--warn)]"
                     />
                     <div className="flex-1">
-                      <span className={`flex items-center gap-1.5 text-xs font-medium ${skipPermissions ? "text-amber-400" : "text-ink-2"}`}>
+                      <span className={`flex items-center gap-1.5 text-xs font-medium ${skipPermissions ? "text-warn-text" : "text-ink-2"}`}>
                         <ShieldOff size={12} /> Skip permission prompts
                       </span>
-                      <p className="text-ink-muted text-[10px] mt-1 leading-snug">
+                      <p className="text-ink-muted text-2xs mt-1 leading-snug">
                         Runs <code className="font-mono text-ink-2">{skipPermissionsFlag}</code>.
                         The agent acts without asking for approval — use only in trusted directories.
                       </p>
@@ -342,10 +342,10 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                       onChange={(e) => setInstructions(e.target.value)}
                       placeholder="E.g.: Always write tests for new code."
                       rows={3}
-                      className="w-full bg-term border border-line-strong text-white text-xs rounded-lg px-3 py-2
+                      className="w-full bg-term border border-line-strong text-ink text-xs rounded-lg px-3 py-2
                         focus:outline-none focus:border-accent placeholder-ink-faint resize-none"
                     />
-                    <p className="text-ink-faint text-[10px] mt-1">
+                    <p className="text-ink-faint text-2xs mt-1">
                       {selectedRole
                         ? `Filled from role "${selectedRole.name}" — editable`
                         : "Written as the agent's CLAUDE.md / AGENTS.md (not used for shells)"}
@@ -362,7 +362,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                       value={scheduleCommand}
                       onChange={(e) => setScheduleCommand(e.target.value)}
                       placeholder="E.g.: git status"
-                      className="w-full bg-term border border-line-strong text-white text-xs rounded-lg px-3 py-2
+                      className="w-full bg-term border border-line-strong text-ink text-xs rounded-lg px-3 py-2
                         focus:outline-none focus:border-accent font-mono placeholder-ink-faint mb-2"
                     />
                     {scheduleCommand.trim() && (
@@ -373,7 +373,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                           value={scheduleInterval}
                           onChange={(e) => setScheduleInterval(e.target.value)}
                           min="5"
-                          className="w-20 bg-term border border-line-strong text-white text-xs rounded-lg px-2 py-1.5
+                          className="w-20 bg-term border border-line-strong text-ink text-xs rounded-lg px-2 py-1.5
                             focus:outline-none focus:border-accent text-center"
                         />
                         <label className="text-ink-2 text-xs">seconds</label>
@@ -395,7 +395,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
               <button
                 onClick={handleConfirm}
                 disabled={selected === "custom" && !customCommand.trim()}
-                className="px-4 py-2 text-sm bg-accent hover:bg-accent-dim text-white rounded-lg
+                className="px-4 py-2 text-sm bg-accent hover:bg-accent-dim text-on-accent rounded-lg
                   transition-colors disabled:opacity-40 disabled:cursor-not-allowed font-medium"
                 style={
                   selectedRole

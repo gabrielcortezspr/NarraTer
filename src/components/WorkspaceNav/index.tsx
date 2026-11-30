@@ -171,12 +171,12 @@ export default function WorkspaceNav() {
               <div
                 key={name}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs ${
-                  i === overlay.index ? "bg-accent/20 text-white" : "text-ink-2"
+                  i === overlay.index ? "bg-accent/20 text-on-accent" : "text-ink-2"
                 }`}
               >
                 {dot(name)}
                 <span className="truncate">{name}</span>
-                {i === 0 && <span className="ml-auto text-[9px] text-ink-muted">current</span>}
+                {i === 0 && <span className="ml-auto text-2xs text-ink-muted">current</span>}
               </div>
             ))}
           </div>
@@ -196,7 +196,7 @@ export default function WorkspaceNav() {
         />
       )}
       {overlay?.kind === "help" && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/40" onMouseDown={() => setOverlay(null)}>
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-scrim" onMouseDown={() => setOverlay(null)}>
           <div className="w-[420px] rounded-xl bg-surface border border-line shadow-2xl p-4">
             <div className="text-[11px] uppercase tracking-wider text-ink-muted mb-3">Navigation</div>
             {NAV_SHORTCUTS.map(([keys, what]) => (
@@ -205,7 +205,7 @@ export default function WorkspaceNav() {
                 <span className="text-[11px] text-ink-2 text-right">{what}</span>
               </div>
             ))}
-            <div className="mt-3 text-[10px] text-ink-muted">
+            <div className="mt-3 text-2xs text-ink-muted">
               Workspaces you leave keep running in the background (green dot); right-click one in the sidebar to stop it.
             </div>
           </div>
@@ -234,7 +234,7 @@ function Picker({
   const items = q ? all.filter((n) => n.toLowerCase().includes(q)) : all;
   const sel = Math.min(index, Math.max(items.length - 1, 0));
   return (
-    <div className="absolute inset-0 z-50 flex items-start justify-center pt-[18vh] bg-black/40" onMouseDown={onClose}>
+    <div className="absolute inset-0 z-50 flex items-start justify-center pt-[18vh] bg-scrim" onMouseDown={onClose}>
       <div className="w-[360px] rounded-xl bg-surface border border-line shadow-2xl overflow-hidden" onMouseDown={(e) => e.stopPropagation()}>
         <input
           ref={inputRef}
@@ -247,7 +247,7 @@ function Picker({
             else if (e.key === "Escape") onClose();
           }}
           placeholder="Switch to workspace…"
-          className="w-full bg-transparent px-3 py-2.5 text-sm text-white border-b border-line focus:outline-none"
+          className="w-full bg-transparent px-3 py-2.5 text-sm text-ink border-b border-line focus:outline-none"
         />
         <div className="max-h-[50vh] overflow-y-auto p-1">
           {items.map((name, i) => (
@@ -255,12 +255,12 @@ function Picker({
               key={name}
               onClick={() => onPick(name)}
               className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-md text-xs text-left ${
-                i === sel ? "bg-accent/20 text-white" : "text-ink-2 hover:bg-hover"
+                i === sel ? "bg-accent/20 text-on-accent" : "text-ink-2 hover:bg-hover"
               }`}
             >
               {dot(name)}
               <span className="truncate">{name}</span>
-              {i < 9 && !q && <span className="ml-auto text-[9px] font-mono text-ink-muted">{i + 1}</span>}
+              {i < 9 && !q && <span className="ml-auto text-2xs font-mono text-ink-muted">{i + 1}</span>}
             </button>
           ))}
           {items.length === 0 && <div className="px-3 py-2 text-xs text-ink-muted">No workspace matches</div>}

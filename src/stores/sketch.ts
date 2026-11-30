@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { useCanvasStore } from "@/stores/canvas";
+import { INKS } from "@/lib/palette";
 
 // The pen tool: colour, size and the stroke being drawn. Finished strokes
 // belong to the scene (canvas store `drawings`, saved with it, per floor).
@@ -28,7 +29,7 @@ interface SketchStore {
 export const useSketchStore = create<SketchStore>((set, get) => ({
   currentStroke: [],
   isDrawing: false,
-  color: "#8f7cff",
+  color: INKS.blue,
   size: 4,
 
   addPoint: (point) =>

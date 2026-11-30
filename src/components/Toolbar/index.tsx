@@ -9,9 +9,10 @@ import { useToolStore, type Tool } from "@/stores/tool";
 import { useSketchStore } from "@/stores/sketch";
 import { usePersistenceStore } from "@/stores/persistence";
 import { saveNow } from "@/hooks/useAutoSave";
+import { INK_LIST } from "@/lib/palette";
 
 // Apple's dark system colours (docs/design.md) + white
-const SKETCH_COLORS = ["#8f7cff", "#ff453a", "#30d158", "#ffd60a", "#0a84ff", "#ff7eb6", "#f5f5f7"];
+const SKETCH_COLORS = INK_LIST;
 
 interface ToolButton {
   tool: Tool;
@@ -22,8 +23,8 @@ interface ToolButton {
 
 const TOOL_BUTTONS: ToolButton[] = [
   { tool: "select", icon: MousePointer2, label: "Select", shortcut: "V" },
-  { tool: "terminal", icon: Terminal, label: "Terminal", shortcut: "T" },
-  { tool: "note", icon: StickyNote, label: "Note", shortcut: "N" },
+  { tool: "terminal", icon: Terminal, label: "Character (terminal)", shortcut: "T" },
+  { tool: "note", icon: StickyNote, label: "Note in the margin", shortcut: "N" },
   { tool: "text", icon: Type, label: "Text", shortcut: "X" },
   { tool: "files", icon: Folder, label: "Files", shortcut: "F" },
   { tool: "attachment", icon: Paperclip, label: "Attachment", shortcut: "A" },
@@ -149,7 +150,7 @@ export default function Toolbar({ onTerminal, onAttachment }: Props) {
         {/* Activity log (Ctrl+J) */}
         <button
           onClick={() => toggleActivity()}
-          title="Activity — states, asks and messages (Ctrl+J)"
+          title="The story so far — states, lines and answers (Ctrl+J)"
           className={`flex items-center justify-center w-8 h-8 rounded-full transition-colors ${
             activityOpen ? "bg-accent/20 text-accent-text" : "text-ink-2 hover:bg-hover hover:text-ink"
           }`}

@@ -52,7 +52,7 @@ export default function EdgeHistoryPanel() {
         <span className="text-xs text-ink font-medium truncate flex-1">
           {labelFor(openEdge.source)} ⇄ {labelFor(openEdge.target)}
         </span>
-        <span className="text-[9px] text-ink-muted shrink-0">{entries.length} msg</span>
+        <span className="text-2xs text-ink-muted shrink-0">{entries.length} msg</span>
         <button
           onClick={() => setOpenEdge(null)}
           className="text-ink-muted hover:text-danger-text transition-colors p-0.5 rounded hover:bg-hover shrink-0"
@@ -65,7 +65,7 @@ export default function EdgeHistoryPanel() {
       {/* Messages */}
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-2">
         {entries.length === 0 && (
-          <div className="text-[10px] text-ink-muted text-center pt-8">
+          <div className="text-2xs text-ink-muted text-center pt-8">
             No messages between these agents yet.
             <br />
             (the history records asks, their replies and raw input)
@@ -76,17 +76,17 @@ export default function EdgeHistoryPanel() {
           return (
             <div key={`${e.ts}-${i}`} className="rounded-lg bg-surface border border-line px-2.5 py-1.5">
               <div className="flex items-center gap-1.5 mb-0.5">
-                <span className="text-[10px] font-medium text-ink truncate">{e.from_label}</span>
-                <span className="text-[9px] text-ink-muted">→ {e.to_label}</span>
+                <span className="text-2xs font-medium text-ink truncate">{e.from_label}</span>
+                <span className="text-2xs text-ink-muted">→ {e.to_label}</span>
                 <span
-                  className="text-[8px] font-medium px-1 py-px rounded-full shrink-0"
+                  className="text-2xs font-medium px-1 py-px rounded-full shrink-0"
                   style={{ color: kind.color, background: `color-mix(in srgb, ${kind.color} 12%, transparent)`, border: `1px solid color-mix(in srgb, ${kind.color} 24%, transparent)` }}
                 >
                   {kind.label}
                 </span>
-                <span className="text-[8px] text-ink-faint ml-auto shrink-0">{timeOf(e.ts)}</span>
+                <span className="text-2xs text-ink-faint ml-auto shrink-0">{timeOf(e.ts)}</span>
               </div>
-              <div className="text-[10px] text-ink-2 whitespace-pre-wrap break-words max-h-32 overflow-y-auto">
+              <div className="text-2xs text-ink-2 whitespace-pre-wrap break-words max-h-32 overflow-y-auto">
                 {e.msg}
               </div>
             </div>

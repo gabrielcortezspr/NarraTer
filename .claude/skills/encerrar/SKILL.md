@@ -58,6 +58,7 @@ escrever aqui é a primeira coisa que o próximo agente vai ler.
    ```sh
    cd src-tauri && cargo test     # backend
    npx tsc --noEmit               # frontend
+   npm run check:design           # base de design do front (docs/design.md)
    ```
 
    Se mexeu na detecção de turno ou na entrega de prompt (`screen.rs`, `pty.rs`, `ipc.rs`) e há

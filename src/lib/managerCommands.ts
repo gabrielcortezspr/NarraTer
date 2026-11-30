@@ -10,13 +10,14 @@ import { fsListDir, linkAdd, linksList, systemNotify, type FloorState, type Role
 import { AGENT_ORDER, AGENT_PRESETS, presetOf, type AgentType } from "@/lib/agents";
 import { findByName, freeSpot, labelOf, neighbors, reachOf, str, uniqueName, type CanvasRequest } from "@/lib/canvasReach";
 import type { AppNode, TerminalNodeData } from "@/stores/canvas";
+import { INK_LIST } from "@/lib/palette";
 
 // Maestro commands of the `narrater` CLI (Maestri's maestri-manager skill):
 // recruit/dismiss teammates, presets, roles and desktop notifications. They
 // only work from a terminal in Maestro mode — the user opts in per terminal.
 
 const RECRUIT_SIZE = { width: 520, height: 360 };
-const ROLE_COLORS = ["#8f7cff", "#0a84ff", "#30d158", "#ffd60a", "#ff453a", "#ff7eb6", "#64d2ff", "#ff9f0a"];
+const ROLE_COLORS = INK_LIST;
 
 const NOT_MAESTRO =
   "Error: this terminal is not the Maestro — the user must turn on Maestro mode on your terminal " +

@@ -1,0 +1,34 @@
+// O vocabulário do Narrador na tela (CLAUDE.md, "A identidade"; docs/design.md).
+// Um lugar só para as palavras que contam a história: componentes importam daqui
+// em vez de escrever "Workspace", "Activity" ou "Needs you" soltos. O termo
+// técnico continua nos tooltips e na CLI.
+import type { SessionStatus } from "@/stores/terminals";
+
+export const WORDS = {
+  scene: "Scene",
+  scenes: "Scenes",
+  cast: "Cast of this scene",
+  storySoFar: "The story so far",
+  waiting: "Waiting on the narrator",
+  decides: "The narrator decides.",
+  narrateTo: "Narrate to",
+  margin: "In the margin",
+} as const;
+
+/** Estados narrados como verbos; a cor do ponto continua sendo o sinal. */
+export const NARRATED: Record<SessionStatus, string> = {
+  spawning: "enters the scene",
+  running: "is at work",
+  idle: "is ready",
+  attention: "waits for you",
+  exited: "has left the scene",
+};
+
+/** Cenas numeradas como capítulos: I, II, III… */
+export function sceneNumeral(n: number): string {
+  if (n <= 0) return "";
+  const map: Array<[number, string]> = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+  let out = "";
+  for (const [v, s] of map) while (n >= v) { out += s; n -= v; }
+  return out;
+}

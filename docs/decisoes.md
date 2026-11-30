@@ -1086,3 +1086,60 @@ do escuro continuam: cor é estado e o contraste é de pelo menos 4,5:1.
 
 **Revisar se:** usuários novos não entenderem o vocabulário (por exemplo, não acharem "cena" quando procuram
 "workspace"); ou a serifa prejudicar a leitura em tamanhos pequenos.
+
+## D29 · A base "a mesa do narrador" é implementada e protegida por skill, agente e verificador
+
+`2026-11-30` · interface · `docs/design.md`, `.claude/skills/front/`, `.claude/agents/front-narrador.md`, `scripts/check-design.sh`, `src/lib/{theme,narrative,palette}.ts`
+
+**Contexto.** O usuário aprovou o protótipo v2 (D28) e pediu que o projeto passasse para essa base e que nada de
+front fosse construído fora dela. O perfil anterior (D13) existia em texto, mas foi violado aos poucos: 54 textos de
+8–10 px e hex em seis componentes (`pesquisa/ades.md` §3). Uma regra escrita não bastou.
+
+**Decisão.**
+- **Implementação.**
+  - Tokens de Dia (`:root`) e Noite (`[data-theme="night"]`) com os mesmos nomes em `src/index.css`.
+  - Tema escolhido na capa (Dia/Noite/Auto) por `src/lib/theme.ts`, que também dá a paleta do xterm.
+  - Literata embarcada.
+  - Palavras da tela em `src/lib/narrative.ts`; cores de usuário em `src/lib/palette.ts`.
+  - Personagem, capa, *the story so far*, compositor, nota e vazio refeitos.
+  - Todo hex, `rgb()` numérico, paleta do Tailwind e texto abaixo de 11 px removidos de `src/`.
+- **Proteção, em quatro camadas:**
+  - a skill `front`, carregada em todo trabalho de interface;
+  - o agente `front-narrador`, para construir e revisar;
+  - `scripts/check-design.sh` (`npm run check:design`), que também roda como hook `PostToolUse` a cada
+    edição em `src/` e devolve a violação ao agente;
+  - `npm run ui:shot`, que fotografa o front real de Dia, de Noite e com a história aberta, usando um
+    backend Tauri falso (`bench/ui/mock.js`).
+
+**Alternativas consideradas.**
+- *Só escrever a regra no `CLAUDE.md`*: foi o que aconteceu com a D13, e as violações se acumularam sem ninguém
+  ver.
+- *Só um agente de front*: o agente só age quando é chamado; quem edita `src/` sem chamá-lo passaria sem
+  verificação. Por isso o hook.
+- *Um lint de ESLint/Stylelint*: o projeto não usa ESLint; um script de `grep` cobre as três regras sem dependência
+  nova e roda igual no hook e no terminal.
+- *Manter o terminal escuro dentro da moldura clara*: fica como plano B da F3, se as TUIs reais ficarem ilegíveis
+  no Dia.
+
+**Evidência.**
+- `[medido]` `npm run check:design` sobre `src/`: 70 arquivos, 0 violações depois da migração. Antes dela, o
+  próprio verificador achou duas cores que a migração manual tinha deixado passar (`managerCommands.ts`,
+  `sketch.ts`).
+- `[medido]` Hook: um arquivo de teste com `text-[9px] bg-white` e o rótulo "Activity" gerou 3 violações e saída
+  2; o `Toolbar` limpo gerou saída 0.
+- `[medido]` Contraste WCAG dos tokens de texto contra mesa, capa, página e terminal: o menor é 5,0:1 (Dia) e
+  5,8:1 (Noite). A tabela está em `design.md`.
+- `[observado]` Capturas pelo `ui:shot` (Chromium headless, 1600×960, cena do mock). Com `allowTransparency: true`
+  no xterm, o texto WebGL do terminal ficava quase apagado no papel claro; com `false`, fica nítido. Por isso o
+  terminal agora é opaco.
+- `[inferido]` As TUIs reais (Claude Code, Codex) no fundo claro não foram medidas; o mock só escreve texto ANSI
+  simples.
+
+**Consequência.**
+- Literata soma ~1 MB de fontes ao bundle.
+- O `ui:shot` precisa de Playwright e Chromium.
+- As capturas antigas em `pesquisa/img/` mostram o "Palco" e servem só de histórico.
+- O hook roda a cada `Edit`/`Write` em `src/`, em menos de 1 s.
+
+**Revisar se:** o hook atrapalhar mais que ajudar (falsos positivos frequentes); as TUIs reais ficarem ilegíveis no
+Dia (F3); ou o verificador deixar passar violações que o `ui:shot` mostrar.

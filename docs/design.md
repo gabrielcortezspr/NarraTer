@@ -1,168 +1,231 @@
-# Perfil de design do NarraTer — "Palco"
+# Base de design do NarraTer: "a mesa do narrador"
 
-> **Em substituição (2026-11-30, D27 e D28).** O perfil "Palco" escuro dá lugar à "mesa do narrador": papel e
-> tinta, claro por padrão, noite como opção, e o vocabulário do Narrador fixado no `CLAUDE.md`. O protótipo está em
-> https://claude.ai/artifact/S9DdE1jSCBbhJaHU8WCJK2. Este arquivo será reescrito na etapa F. Até lá, as regras abaixo
-> que não dependem do escuro continuam valendo: cor é estado, contraste ≥ 4,5:1 e tokens em vez de hex.
+A regra visual e de linguagem de toda a interface. Foi aprovada pelo usuário em 2026-11-30 (D27,
+D28) e substitui o perfil "Palco" (D13–D16, que era escuro). Os valores moram em `src/index.css`
+(tokens dos dois temas), `tailwind.config.js` (classes), `src/lib/theme.ts` (tema e terminal),
+`src/lib/narrative.ts` (palavras) e `src/lib/palette.ts` (cores que o usuário escolhe). Este arquivo
+explica os **papéis e as regras**. O protótipo aprovado está em
+https://claude.ai/artifact/S9DdE1jSCBbhJaHU8WCJK2.
 
-Regras visuais do app. Os valores vivem em `src/index.css` (tokens) e `tailwind.config.js`
-(classes); este arquivo explica **papéis e regras**. A pesquisa que embasa cada escolha está em
-[`pesquisa/visual.md`](pesquisa/visual.md) e as decisões em [`decisoes.md`](decisoes.md) (D13–D16).
+**Como não perder esta base:**
+- a skill `front` (`.claude/skills/front/`) é carregada em todo trabalho de interface;
+- o agente `front-narrador` (`.claude/agents/`) constrói e revisa;
+- `npm run check:design` confere cor, tamanho e vocabulário, e roda sozinho num hook a cada edição
+  em `src/`;
+- `npm run ui:shot` fotografa o front real de Dia e de Noite.
 
 ## A ideia
 
-O NarraTer é um palco. O canvas é o **palco escuro**; cada terminal é um **personagem**; as arestas
-são as **falas** entre eles; o usuário é o narrador. Daí saem as regras:
+O nome é *Narrator + Terminal*. O usuário é o **narrador**, cada agente é um **personagem**, o
+workspace é uma **cena**, as conversas entre agentes são **falas**, as notas ficam **na margem**, e o
+canvas é a **mesa do narrador**: papel e tinta. Daí as regras:
 
-1. **O palco recua, os personagens aparecem.** A moldura (barra lateral, toolbar, minimapa) é
-   neutra e quieta. Quem chama atenção é o conteúdo: os terminais e o que eles dizem.
-2. **Cor é estado, não decoração.** O violeta do narrador marca só seleção, foco e um agente
-   falando. Verde, laranja e vermelho dizem "pronto", "precisa de você" e "caiu". Nada é colorido
-   só por enfeite.
-3. **Profundidade por luz.** Como no modo escuro da Apple: a base é a mais escura; o que está à
-   frente é mais claro (base → elevado → flutuante). Sombra só para o que flutua.
-4. **Vidro só na camada de controle.** Barra lateral, toolbar, paleta e menus são translúcidos e
-   desfocam o palco atrás (o equivalente web do material *regular* do Liquid Glass). Tiles e
-   terminais são conteúdo: superfície sólida.
-5. **Movimento quer dizer algo aconteceu.** Uma fala atravessa a aresta, um agente trabalha, um
-   pedido de permissão aparece. Em repouso, nada se mexe.
-6. **Legível primeiro.** Texto da moldura ≥ 11 px; contraste ≥ 4,5:1 para qualquer texto que
-   carregue informação (alvo 7:1 em texto pequeno).
+1. **Isso conta a história?** É a pergunta que toda tela, texto e feature nova responde. A
+   identidade é tom, não enfeite: nunca à custa de legibilidade.
+2. **A mesa recua, os personagens aparecem.** A moldura (capa, toolbar, minimapa) é quieta. Quem
+   chama atenção é o conteúdo: os personagens e o que eles dizem.
+3. **Cor é estado, não decoração.** A caneta do narrador marca seleção, trabalho e falas; o
+   marcador laranja marca quem espera por você. O resto é tinta sobre papel.
+4. **Três vozes.** A serifa é o narrador, a sans é a mesa, a mono são os personagens.
+5. **Movimento quer dizer que algo aconteceu.** Em repouso, nada se mexe.
+6. **Legível primeiro.** Moldura com 12 px ou mais (11 px só para meta), contraste de 4,5:1 ou
+   mais em todo texto com informação, nos dois temas.
+
+## Temas: Dia e Noite
+
+- **Dia** é o padrão: papel quente e tinta azul-escura.
+- **Noite** é papel quente à luz de abajur, nunca preto.
+- **Auto** segue o sistema. Quem escolhe é a capa (rodapé da barra lateral), e a escolha fica no
+  `localStorage` (`narrater.theme`).
+- Os dois temas usam **os mesmos nomes de token**: o Dia em `:root`, a Noite em
+  `:root[data-theme="night"]`. Um componente que só usa tokens funciona nos dois sem `if`.
 
 ## Cor
 
-### Superfícies (do fundo para a frente)
+### Papel (do fundo para a frente)
 
-| Token | Valor | Uso |
-|---|---|---|
-| `--bg` | `#0b0b0c` | O palco (canvas) |
-| `--term` | `#121214` | Corpo do terminal, rebaixado dentro do tile |
-| `--surface` | `#1c1c1e` | Tiles, cards (elevado) |
-| `--surface-2` | `#242426` | Cabeçalhos de seção, campos |
-| `--raised` | `#2c2c2e` | Popovers, menus, tooltips (flutuante) |
-| `--glass` | `rgb(28 28 30 / 0.72)` + blur 24 px | Barra lateral, toolbar, paleta |
-| `--hover` / `--press` | branco 6% / 10% | Fundo de linha e botão em hover / pressionado |
-| `--line` / `--line-strong` | branco 8% / 14% | Bordas e divisórias / borda em hover |
-
-### Texto
-
-| Token | Valor | Contraste (palco · tile · popover) | Uso |
+| Token | Dia | Noite | Uso |
 |---|---|---|---|
-| `--text` | `#f5f5f7` | 18,1 · 15,6 · 12,8 | Títulos, nomes, conteúdo |
-| `--text-2` | `#ebebf5` a 72% | ≥ 6 em todas | Texto secundário |
-| `--text-3` | `#ebebf5` a 55% | 5,4 · 5,2 · 4,7 | Meta, rótulos pequenos, ícones em repouso |
-| `--text-4` | `#ebebf5` a 30% | < 3 | **Só** decorativo ou desabilitado; nunca informação |
+| `--bg` | `#f4efe4` | `#1c1b18` | A mesa (canvas) |
+| `--side` | `#ece5d5` | `#211f1b` | A capa (barra lateral) |
+| `--term` | `#fbf8f1` | `#22201c` | Corpo do terminal |
+| `--surface` | `#fffdf8` | `#272520` | Páginas: personagens, painéis, compositor |
+| `--surface-2` | `#f3eee3` | `#302d27` | Campos, seletores, cabeçalhos de seção |
+| `--raised` | `#fffefb` | `#34312b` | Menus e popovers |
+| `--hover` / `--press` | tinta a 6% / 11% | papel a 6% / 10% | Fundo em hover e pressionado |
+| `--line` / `--line-strong` | tinta a 18% / 32% | papel a 11% / 20% | Bordas, divisórias |
+| `--dot` | tinta a 30% | papel a 10% | Pontos de caderno no canvas (22 px) |
+| `--scrim` | tinta a 32% | preto a 50% | Atrás de diálogos |
 
-### Acento e estados
+### Tinta (texto)
 
-| Token | Valor | Significado |
-|---|---|---|
-| `--accent` | `#8f7cff` | O narrador: seleção, foco, agente **trabalhando**, fala atravessando |
-| `--accent-text` | `#b0a4ff` | Acento como texto (≥ 6,4:1) |
-| `--ok` | `#30d158` | Pronto (ocioso, aceita prompt) |
-| `--warn` | `#ff9f0a` | Precisa de você (permissão, menu) |
-| `--queue` | `#ffd60a` | Mensagem esperando na fila |
-| `--danger` / `--danger-text` | `#ff453a` / `#ff6961` | Processo caiu, ação destrutiva |
-| `--info` | `#64d2ff` | Links e ações informativas |
+Contraste medido pela fórmula WCAG contra mesa, capa, página e terminal; o menor valor em cada
+tema:
 
-Tons translúcidos saem de `color-mix(in srgb, <token> X%, transparent)` ou das classes do
-Tailwind com opacidade (`bg-accent/15`), nunca de um hex novo.
+| Token | Dia | Noite | Menor contraste (Dia / Noite) | Uso |
+|---|---|---|---|---|
+| `--text` (`text-ink`) | `#1e2433` | `#eee7d8` | 12,3 / 12,4 | Nomes, títulos, conteúdo |
+| `--text-2` (`text-ink-2`) | `#454b59` | `#cfc6b3` | 7,0 / 9,0 | Texto secundário |
+| `--text-3` (`text-ink-muted`) | `#685f52` | `#a89e8b` | 5,0 / 5,8 | Meta, rótulos, ícones em repouso |
+| `--text-4` (`text-ink-faint`) | `--text-3` a 45% | idem | abaixo de 3 | **Só** decorativo ou desabilitado |
+
+### A caneta e os sinais (estado)
+
+| Token | Dia | Noite | Significado |
+|---|---|---|---|
+| `--accent` | `#2f4a8a` | `#9db4ee` | A caneta do narrador: seleção, foco, trabalhando, fala atravessando |
+| `--accent-text` | `#2f4a8a` | `#aec2f2` | Caneta como texto (6,8 / 8,6) |
+| `--on-accent` | `#ffffff` | `#14182a` | Texto sobre botão de caneta (8,5) |
+| `--warn` / `--warn-text` | `#d9480f` / `#9a3412` | `#f08c4a` / `#f7b27f` | O marcador: **espera por você** (5,8 / 8,5) |
+| `--ok` / `--ok-text` | `#2f6b3a` | `#6fbf7f` / `#8fd19c` | Pronto, verificação passou (5,1 / 8,6) |
+| `--danger` / `--danger-text` | `#b42318` | `#f04438` / `#ff8a80` | Saiu de cena, falhou, destrutivo (5,2 / 6,7) |
+| `--queue` / `--queue-text` | `#b7791f` / `#7a5300` | `#e0b84a` / `#ecc96a` | Fala esperando na fila (5,5 / 9,6) |
+| `--info` | `#1f6fa8` | `#7cc0ea` | Links e ações informativas |
+| `--highlight` | `#fff1a8` | `#4a4320` | Marca-texto: o que um personagem mudou |
+
+Tons translúcidos usam as classes com opacidade (`bg-accent/10`, `bg-warn/10`, `border-warn/25`),
+nunca um hex novo.
+
+### Nota na margem
+
+`--note-bg`, `--note-line`, `--note-rule` (as pautas) e `--note-text` (rótulo, 5,7 / 8,8). É a única
+superfície tingida, porque todo mundo reconhece papel de bloco.
+
+### Cores que o usuário escolhe ("tinteiros")
+
+A cor de um papel, de um traço de desenho ou de uma conversa do chat é **dado do usuário**, gravado
+em hex. Por isso vem de `src/lib/palette.ts` (`INKS`): blue, red, green, orange, ochre, violet, teal,
+rose e graphite. São tons médios, que funcionam nos dois temas, e aparecem só em ponto, traço ou
+ícone, nunca como fundo de texto.
 
 ### Identidade dos agentes
 
-Cada CLI tem uma cor de **identidade** (`src/lib/agents.ts`), usada só no ícone do agente e no
-fio fino do topo do tile, nunca em bordas, fundos grandes ou arestas. Identidade diz *quem é*;
-estado diz *como está*; os dois nunca dividem a mesma forma (ícone × ponto).
+Cada CLI tem uma cor de identidade (`--agent-claude`, `--agent-codex`, `--agent-gemini`,
+`--agent-opencode`, `--agent-shell`, `--agent-custom`), com valor de Dia e de Noite. Ela aparece só
+no ícone e no avatar do personagem, nunca em borda, fundo grande ou aresta. Identidade diz *quem é*;
+estado diz *como está*.
 
-## Tipografia
+## Tipografia: as três vozes
 
-- **Inter Variable** (já embarcada; métricas próximas da SF Pro, que não existe no Linux) para a
-  interface; **JetBrains Mono** para terminais, caminhos e código.
-- Escala: 11 px (meta, rótulos em maiúsculas com `tracking 0.06em`), 12 px (secundário, cabeçalho
-  dos tiles), 13 px (corpo, padrão do macOS), 15 px (títulos de painel).
-- Números que mudam (filas, porcentagens, contadores) em `tabular-nums`.
-- Corpo com `letter-spacing: -0.006em`; nada abaixo de 11 px na moldura.
+| Voz | Fonte | Classe | Onde |
+|---|---|---|---|
+| O narrador | Literata Variable (serifa de livro, com itálico) | `font-serif` | Nome de personagem e de cena, título de painel, estado narrado, a história, citações (itálico) |
+| A mesa | Inter Variable | `font-sans` (padrão) | Botões, rótulos, configurações, meta, números |
+| Os personagens | JetBrains Mono | `font-mono` | Terminal, comandos, caminhos, ids (`#21`) |
+
+Escala:
+- 11 px (`text-2xs`) só para meta em maiúsculas (`uppercase tracking-[0.08em]`) e números pequenos;
+- 12–13 px para a moldura;
+- 14–15 px para nomes em serifa;
+- 19–22 px para títulos de painel e para a marca.
+
+Números que mudam usam `tabular-nums`. **Nada abaixo de 11 px.**
+
+## Vocabulário na tela
+
+As palavras moram em `src/lib/narrative.ts`. O termo técnico fica no tooltip, na CLI e na
+documentação.
+
+| No código | Na tela |
+|---|---|
+| terminal / agente | *character*: nome em serifa, papel e programa em itálico (*developer · Codex*) |
+| workspace | *scene*, numerada como capítulo (I, II, III) |
+| agentes da cena | *Cast of this scene* |
+| `ask` | uma *line*: *“…?”* sobre a aresta; no log, *X turned to Y* |
+| log de atividade | *The story so far*, em prosa |
+| compositor de prompt | *Narrate to* **Nome** … *what happens next…* |
+| nota | *note in the margin* |
+| fila de atenção | *Waiting on the narrator* |
+| aprovação antes de agir fora | *The narrator decides.* |
+| estados | *enters the scene*, *is at work*, *is ready*, *waits for you*, *has left the scene* |
 
 ## Forma
 
-- Raio: 6 px (controles pequenos, chips), 8 px (botões, campos), 12 px (tiles, painéis, menus),
-  cápsula (toolbar, badges de estado).
-- Elevação: (1) borda `--line`; (2) tile = `--surface` + borda + destaque interno de 1 px no topo
-  (`inset 0 1px 0 rgb(255 255 255 / 0.04)`) + sombra suave; (3) flutuante = `--raised` +
-  `0 12px 32px rgb(0 0 0 / 0.45)`. Não há quarto nível.
-- Seleção: anel de 1,5 px em `--accent` com halo de 4 px a 20%.
+- **Raio:** 6 px em chips pequenos, 8 px em botões e campos, 14 px em tiles, painéis e menus,
+  cápsula em toolbar e badges. A nota na margem tem o canto superior esquerdo de 4 px (dobrado).
+- **Elevação:** (1) borda `--line`; (2) `shadow-tile` (sombra quente e curta); (3) `shadow-float`
+  para o que flutua. Mais os anéis `tile-active` (caneta, selecionado) e `tile-warn` (marcador,
+  espera por você). Não há quarto nível.
+- **Ícones:** `lucide-react`, monocromáticos, na cor do texto.
+
+## Componentes
+
+**Personagem (`TerminalTile`).**
+- Cabeçalho de 46 px com:
+  - um avatar redondo com o ícone na cor de identidade e o ponto de estado no canto;
+  - o **nome** em serifa 15 px;
+  - embaixo, *papel · programa · modelo* em itálico;
+  - à direita, o estado narrado (*is at work*, *waits for you*) em serifa itálica.
+- As ações aparecem no hover.
+- Quem espera por você ganha o anel `tile-warn`.
+- O terminal é `--term`, com a paleta do tema (`xtermTheme()`), opaca (`allowTransparency:
+  false`: com transparência, os glifos WebGL somem no papel claro).
+- Na vista geral (zoom < 0,35), o tile vira cartão: nome grande em serifa, papel e estado narrado
+  com a fila.
+
+**Nota na margem (`NoteTile`).** Papel de bloco com pautas a cada 24 px, texto em serifa, canto
+dobrado. Rótulo em maiúsculas na cor `--note-text`. Quando um personagem escreve nela, aparece *being
+written* e o anel da caneta.
+
+**A capa (`Sidebar`, 264 px, `bg-side`).** De cima para baixo:
+1. a marca (pena + *Narra*Ter);
+2. **Waiting on the narrator**, que só aparece quando há alguém esperando, em todas as cenas
+   vivas, e leva ao personagem com um clique;
+3. **Scenes**, numeradas;
+4. **Cast of this scene**;
+5. Roles;
+6. Usage;
+7. Routines;
+8. no rodapé, **Day / Night / Auto** e a dica de atalhos.
+
+**The story so far (`ActivityPanel`, Ctrl+J).**
+- O log em prosa e em serifa: *Narrador turned to Dev #21*, *Dev failed the check (asked by
+  Narrador)*.
+- A fala citada aparece em itálico.
+- Os filtros (*All*, *States*, *Lines*, *Messages*) e a lista de personagens ficam no topo.
+
+**Narrate to (`Composer`).** Página flutuante com *Narrate to* em itálico e o nome do personagem
+como chip da caneta. O texto vai em sans; para shell, em mono.
+
+**Portal (`PortalTile`).** O nome em serifa e a barra de endereço em sans. O que o agente mudou
+numa página aparece com marca-texto (etapa U1).
+
+**Vazio (`EmptyState`).** *Every story starts with a character.* Botões *Place a character* e
+*Note in the margin*.
 
 ## O grafo
 
 | Elemento | Repouso | Ativo |
 |---|---|---|
-| **Aresta agente ↔ agente** | Curva fina (1,5 px), branco a 18%, sólida, sem rótulo | Uma fala atravessa: um pulso de luz em `--accent` percorre a curva; a linha acende até 60% |
-| Aresta com fila | — | Chip `--queue` no meio da curva com o número de mensagens |
-| Aresta com agente trabalhando | — | Linha a 35% e fluxo lento em `--accent` |
-| **Aresta agente → nota** | Tracejada, branco a 14% | Acende em hover |
-| Hover na aresta | Linha a 45% + rótulo "A ↔ B" | Clique abre o histórico |
-| **Alças de conexão** | Invisíveis | Aparecem ao passar o mouse no tile; crescem e ganham halo `--accent` |
-| Arrastando conexão | Linha tracejada em `--accent` | — |
+| Aresta personagem ↔ personagem | Corda fina, tinta a ~20%, sólida | Uma fala atravessa: pulso da caneta; a fala aparece citada |
+| Aresta com fila | — | Chip `queue` com o número de falas |
+| Aresta personagem → nota | Tracejada | Acende em hover |
+| Alças | Invisíveis | Aparecem no hover do tile; halo da caneta |
 
-Regra: em repouso o grafo é só desenho; quem diz o que está acontecendo é o movimento.
-
-**Cordas (D18).** Toda conexão é uma corda: sai do ponto da borda voltado para o outro nó
-(qualquer lado), pende com folga leve, contorna os outros nós com 16 px de respiro em vez de
-passar por baixo deles, balança quando um nó é arrastado e para quando assenta. As alças ficam
-nos quatro lados, e uma conexão pode ser solta em qualquer borda.
-
-## Tiles
-
-- Superfície `--surface`, raio 12 px, borda `--line`, fio de identidade de 1 px no topo.
-- Cabeçalho integrado (mesma superfície, 34 px): ponto de estado, ícone do agente na cor de
-  identidade, **nome** em 12 px `--text`, papel como chip neutro. Ações (prompt, editor, fechar)
-  ficam em `--text-3` e aparecem ao passar o mouse; os indicadores de estado (fila, chat não
-  lido, Maestro) ficam sempre visíveis.
-- Corpo do terminal em `--term`, com 8 px de respiro e scrollbar discreta.
-- Estados do ponto: trabalhando = `--accent` pulsando; pronto = `--ok`; precisa de você = `--warn`
-  com anel; iniciando = `--text-3`; caiu = `--danger`.
-
-## Moldura
-
-- Barra lateral e toolbar em `--glass` (blur 24 px, saturação 160%), borda `--line`.
-- Seções da barra lateral com rótulo de 11 px em maiúsculas; item ativo com fundo `--hover` e
-  marcador `--accent` de 2 px. Atalhos ficam na paleta (`Ctrl+Space`), não na barra lateral.
-- Canvas com pontos a 6% de branco, espaçados 24 px.
-- Minimapa em vidro, nós em `--text-4`, sem borda colorida.
+As conexões são cordas (D18): saem do lado voltado para o outro nó, pendem com folga, contornam
+nós e balançam ao arrastar.
 
 ## Movimento
 
-- Hover e cor: 120 ms `ease-out`. Painéis e menus: 180 ms `cubic-bezier(0.2, 0.8, 0.2, 1)`.
-- Pulso de fala: 900 ms ao longo da aresta. Ponto "trabalhando": 1,6 s de respiração.
-- `prefers-reduced-motion`: sem pulsos nem fluxos; só mudança de cor.
+- Hover e cor: 120 ms `ease-out`.
+- Painéis: 180 ms `var(--ease)`.
+- Pulso de fala: 900 ms.
+- Ponto "trabalhando": 1,6 s de respiração.
+- Espera por você: um anel que pulsa.
+- Com `prefers-reduced-motion`, nada se move; só a cor muda.
 
-## Painel Activity
+## Uso dos agentes
 
-Painel à direita (Ctrl+J), em `--glass` como a moldura. É o histórico verificável do que os agentes
-fizeram (D21):
-- no topo, cada agente com a mesma luz de estado do tile, e clicar filtra por ele;
-- abaixo, os filtros por tipo (All, States, Asks, Messages) e o `#id` de um ask, que mostra só aquele
-  pedido;
-- na lista, o mais novo em cima, com uma linha por evento: ponto de cor, horário em `tabular-nums`,
-  quem, o quê.
+Seção **Usage** na capa: uma barra de 3–4 px por janela do plano, com a porcentagem em
+`tabular-nums`. A cor fica em `--text-3` até 60%, `--queue` até 80% e `--danger` acima. No
+personagem, um anel de contexto (D17).
 
-Cores dos pontos (cor é estado, nunca enfeite):
-- pedido na fila `--queue`; pedido entregue (a fala atravessando) `--accent`; trabalhando `--accent`;
-- pronto `--ok`; precisa de você `--warn`; falha ou saída `--danger`;
-- o que não é estado (nota, mensagem, início) fica neutro em `--text-3`;
-- filtro ativo é seleção, então usa `bg-accent/20`; o ícone do título fica neutro.
+## Verificar uma mudança de front
 
-Tipografia: título 15 px; linhas 12 px; meta (horário, duração, contadores) 11 px em `tabular-nums`,
-que é o piso da moldura. Inter no texto, e JetBrains Mono só no `#id` do ask.
-
-Pedido e resposta aparecem recolhidos em 2 linhas e desdobram no clique. Trocas de estado desfeitas em
-menos de 2 s ficam escondidas, com um contador para exibi-las. O painel entra em 180 ms com
-`--ease`, sem animação com `prefers-reduced-motion`.
-
-## Uso dos agentes (etapa V4)
-
-Implementado para o Claude (D17). Na barra lateral, a seção **Usage** mostra uma barra fina (4 px)
-por janela do plano (5 h, semanal), com porcentagem, a hora do reset e a idade do dado. No
-cabeçalho do tile, um anel de 14 px mostra o contexto usado pela sessão, e o tooltip traz modelo,
-custo e as janelas do plano. A cor fica em `--text-3` até 60%, `--queue` até 80% e `--danger`
-acima. A porcentagem usa `tabular-nums`.
+1. `npx tsc --noEmit`
+2. `npm run check:design`: nada de hex, `rgb()` numérico ou paleta do Tailwind fora dos arquivos de
+   tema; nada abaixo de 11 px; vocabulário do Narrador.
+3. `npm run ui:shot`: Dia, Noite e *the story so far*, com o backend falso `bench/ui/mock.js`.
+   Olhe as imagens.
+4. Legibilidade das TUIs reais no Dia é medição com os programas reais (D12, backlog F3), não com
+   o mock.

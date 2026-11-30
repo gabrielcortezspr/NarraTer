@@ -3,12 +3,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, Trash2, Check, Pencil } from "lucide-react";
 import { useRolesStore } from "@/stores/roles";
 import type { Role } from "@/lib/tauri";
+import { INKS, INK_LIST } from "@/lib/palette";
 
-const PRESET_COLORS = [
-  // Apple's dark system colours (docs/design.md)
-  "#8f7cff", "#0a84ff", "#30d158", "#ffd60a",
-  "#ff453a", "#ff7eb6", "#64d2ff", "#ff9f0a",
-];
+const PRESET_COLORS = INK_LIST;
 
 interface Props {
   open: boolean;
@@ -20,7 +17,7 @@ export default function RoleManager({ open, onClose }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<Partial<Role>>({});
   const [creating, setCreating] = useState(false);
-  const [newDraft, setNewDraft] = useState({ name: "", color: "#8f7cff", instructions: "", orchestrator: false });
+  const [newDraft, setNewDraft] = useState({ name: "", color: INKS.blue, instructions: "", orchestrator: false });
 
   const startEdit = (role: Role) => {
     setEditingId(role.id);
@@ -41,7 +38,7 @@ export default function RoleManager({ open, onClose }: Props) {
   const handleCreate = async () => {
     if (!newDraft.name.trim()) return;
     await addRole(newDraft);
-    setNewDraft({ name: "", color: "#8f7cff", instructions: "", orchestrator: false });
+    setNewDraft({ name: "", color: INKS.blue, instructions: "", orchestrator: false });
     setCreating(false);
   };
 
@@ -55,7 +52,7 @@ export default function RoleManager({ open, onClose }: Props) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
         >
-          <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-scrim backdrop-blur-sm" onClick={onClose} />
 
           <motion.div
             className="relative z-10 w-[520px] max-h-[85vh] bg-raised border border-line rounded-xl shadow-2xl flex flex-col"
@@ -67,7 +64,7 @@ export default function RoleManager({ open, onClose }: Props) {
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-line shrink-0">
               <div>
-                <h2 className="text-white font-semibold text-base">Agent Roles</h2>
+                <h2 className="text-ink font-semibold text-base">Agent Roles</h2>
                 <p className="text-ink-muted text-xs mt-0.5">Create reusable roles with custom instructions</p>
               </div>
               <button onClick={onClose} className="text-ink-muted hover:text-ink transition-colors p-1 rounded hover:bg-hover">
@@ -137,9 +134,9 @@ function RoleCard({ role, onEdit, onDelete }: { role: Role; onEdit: () => void; 
       <span className="w-3 h-3 rounded-full shrink-0 mt-1" style={{ background: role.color }} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
-          <span className="text-white text-sm font-medium">{role.name}</span>
+          <span className="text-ink text-sm font-medium">{role.name}</span>
           {role.orchestrator && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/15 text-accent-text border border-accent/25">
+            <span className="text-2xs px-1.5 py-0.5 rounded bg-accent/15 text-accent-text border border-accent/25">
               delegate-only
             </span>
           )}
@@ -174,11 +171,11 @@ function RoleEditCard({ draft, onChange, onSave, onCancel, isNew }: EditProps) {
         <div className="relative shrink-0">
           <div
             className="w-6 h-6 rounded-full cursor-pointer border-2 border-line-strong"
-            style={{ background: draft.color ?? "#8f7cff" }}
+            style={{ background: draft.color ?? INKS.blue }}
           />
           <select
             className="absolute inset-0 opacity-0 cursor-pointer w-full"
-            value={draft.color ?? "#8f7cff"}
+            value={draft.color ?? INKS.blue}
             onChange={(e) => onChange({ color: e.target.value })}
           >
             {PRESET_COLORS.map((c) => (
@@ -190,7 +187,7 @@ function RoleEditCard({ draft, onChange, onSave, onCancel, isNew }: EditProps) {
           value={draft.name ?? ""}
           onChange={(e) => onChange({ name: e.target.value })}
           placeholder="Role name"
-          className="flex-1 bg-surface border border-line-strong text-white text-sm rounded-lg px-3 py-1.5
+          className="flex-1 bg-surface border border-line-strong text-ink text-sm rounded-lg px-3 py-1.5
             focus:outline-none focus:border-accent"
           autoFocus={isNew}
         />
@@ -212,7 +209,7 @@ function RoleEditCard({ draft, onChange, onSave, onCancel, isNew }: EditProps) {
         onChange={(e) => onChange({ instructions: e.target.value })}
         placeholder="Instructions for the agent..."
         rows={3}
-        className="w-full bg-surface border border-line-strong text-white text-xs rounded-lg px-3 py-2
+        className="w-full bg-surface border border-line-strong text-ink text-xs rounded-lg px-3 py-2
           focus:outline-none focus:border-accent placeholder-ink-faint resize-none"
       />
       {/* Delegate-only */}
@@ -224,7 +221,7 @@ function RoleEditCard({ draft, onChange, onSave, onCancel, isNew }: EditProps) {
           className="mt-0.5 accent-accent"
         />
         <span className="text-xs text-ink-2 leading-relaxed">
-          <span className="text-white">Delegate-only (orchestrator)</span> — never executes tasks
+          <span className="text-ink">Delegate-only (orchestrator)</span> — never executes tasks
           itself and delegates to connected agents (Claude Code also spawns without its file-editing tools).
         </span>
       </label>
@@ -235,7 +232,7 @@ function RoleEditCard({ draft, onChange, onSave, onCancel, isNew }: EditProps) {
         <button
           onClick={onSave}
           disabled={!draft.name?.trim()}
-          className="px-3 py-1.5 text-xs bg-accent hover:bg-accent-dim text-white rounded transition-colors disabled:opacity-40"
+          className="px-3 py-1.5 text-xs bg-accent hover:bg-accent-dim text-on-accent rounded transition-colors disabled:opacity-40"
         >
           {isNew ? "Create" : "Save"}
         </button>

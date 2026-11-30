@@ -16,6 +16,13 @@ import RoutinesPanel from "@/components/RoutinesPanel";
 import Kbd from "@/components/ui/Kbd";
 import { UsageBar } from "@/components/UsageMeter";
 import { useUsageStore } from "@/stores/usage";
+import { useTerminalsStore } from "@/stores/terminals";
+import { liveSlices } from "@/stores/canvas";
+import type { TerminalNodeData } from "@/stores/canvas";
+import { presetOf } from "@/lib/agents";
+import { WORDS, NARRATED, sceneNumeral } from "@/lib/narrative";
+import { useThemeStore, type ThemeChoice } from "@/lib/theme";
+import StatusDot from "@/components/ui/StatusDot";
 const RoleManager = lazy(() => import("@/components/RoleManager"));
 
 interface ContextMenu {
@@ -111,16 +118,18 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
 
   return (
     <motion.aside
-      animate={{ width: collapsed ? 48 : 220 }}
+      animate={{ width: collapsed ? 52 : 264 }}
       transition={{ duration: 0.2, ease: "easeInOut" }}
-      className="glass flex flex-col shrink-0 overflow-hidden border-r border-line"
+      className="bg-side flex flex-col shrink-0 overflow-hidden border-r border-line"
     >
-      {/* Header */}
-      <div className="flex items-center h-11 px-2 shrink-0">
+      {/* Header: the pen nib and the name in the narrator's voice */}
+      <div className="flex items-center h-14 px-2.5 shrink-0">
         {!collapsed && (
-          <span className="flex-1 text-[14px] font-semibold tracking-[-0.01em] px-1.5 select-none">
-            <span className="text-ink">Narra</span>
-            <span className="text-accent-text">Ter</span>
+          <span className="flex-1 flex items-center gap-2 px-1 select-none">
+            <NibMark />
+            <span className="font-serif text-[19px] font-semibold tracking-[-0.01em] text-ink">
+              Narra<span className="italic font-normal">Ter</span>
+            </span>
           </span>
         )}
         <button
@@ -156,11 +165,13 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
 
       {!collapsed && (
         <div className="flex flex-col flex-1 overflow-hidden">
+          <WaitingSection onSwitch={switchWorkspace} />
+
           {/* Scenes section */}
           <div className="px-3 pt-3 pb-1">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-2xs text-ink-muted font-semibold uppercase tracking-[0.06em] px-1 select-none">
-                Scenes
+              <span className="text-2xs text-ink-muted font-semibold uppercase tracking-[0.08em] px-1 select-none">
+                {WORDS.scenes}
               </span>
               <button
                 onClick={() => setCreating(true)}
@@ -183,6 +194,7 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
                   <WorkspaceItem
                     key={name}
                     name={name}
+                    numeral={sceneNumeral(list.indexOf(name) + 1)}
                     dir={layout.scenes[name]?.dir ?? undefined}
                     active={name === current}
                     running={running.has(name)}
@@ -257,13 +269,15 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
             </div>
           </div>
 
+          <CastSection />
+
           {/* Roles section */}
           <div className="px-3 pt-4 pb-1">
             <button
               onClick={() => setRoleManagerOpen(true)}
               className="flex items-center justify-between w-full group px-1"
             >
-              <span className="text-2xs text-ink-muted font-semibold uppercase tracking-[0.06em] group-hover:text-ink-2 transition-colors">
+              <span className="text-2xs text-ink-muted font-semibold uppercase tracking-[0.08em] group-hover:text-ink-2 transition-colors">
                 Roles
               </span>
               <span className="text-2xs tabular-nums text-ink-muted group-hover:text-ink-2 transition-colors">{roles.length}</span>
@@ -291,8 +305,9 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
           {/* Spacer */}
           <div className="flex-1" />
 
-          {/* Shortcuts live in the palette; one quiet hint here */}
-          <div className="px-3 pb-3 pt-2">
+          {/* Day / Night, and the shortcuts hint (shortcuts live in the palette) */}
+          <div className="px-3 pb-3 pt-2 border-t border-line flex flex-col gap-2.5">
+            <ThemeSwitch />
             <div className="flex items-center justify-between px-1 text-2xs text-ink-muted select-none">
               <span className="flex items-center gap-1.5">
                 <Keyboard size={12} /> Shortcuts
@@ -347,7 +362,7 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
                   setDirValue(null);
                 }}
                 placeholder="~/Projects/app (Enter)"
-                className="w-[220px] bg-term border border-line-strong text-white text-[11px] font-mono rounded px-2 py-1 focus:outline-none focus:border-accent"
+                className="w-[220px] bg-term border border-line-strong text-ink text-[11px] font-mono rounded px-2 py-1 focus:outline-none focus:border-accent"
               />
             </div>
           )}
@@ -391,7 +406,7 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
           {contextMenu.name === "default" ? null : confirmingDelete === contextMenu.name ? (
             <button
               onClick={() => handleDelete(contextMenu.name)}
-              className="flex items-center gap-2 w-full px-3 py-1.5 text-xs font-medium text-white bg-danger/70 hover:bg-danger/80 transition-colors"
+              className="flex items-center gap-2 w-full px-3 py-1.5 text-xs font-medium text-on-accent bg-danger/70 hover:bg-danger/80 transition-colors"
             >
               <Trash2 size={12} /> Confirm delete?
             </button>
@@ -412,6 +427,8 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
 
 interface WorkspaceItemProps {
   name: string;
+  /** Chapter-style number of the scene (I, II, III…) */
+  numeral: string;
   /** Working directory (tooltip) */
   dir?: string;
   active: boolean;
@@ -430,7 +447,7 @@ interface WorkspaceItemProps {
 }
 
 function WorkspaceItem({
-  name, dir, active, running, remote, isRenaming, renameValue, renameInputRef,
+  name, numeral, dir, active, running, remote, isRenaming, renameValue, renameInputRef,
   onRenameChange, onRenameSubmit, onRenameCancel, onClick, onContextMenu,
 }: WorkspaceItemProps) {
   if (isRenaming) {
@@ -458,22 +475,20 @@ function WorkspaceItem({
       onClick={onClick}
       onContextMenu={onContextMenu}
       title={`${dir ? `${name} — ${dir}` : `${name} — no working directory (right-click to set one)`}${remote ? ` · runs on ${remote}` : ""}${running ? " · running in the background" : ""}`}
-      className={`relative flex items-center gap-2 w-full px-2 h-7 rounded-md text-[13px] transition-colors text-left
+      className={`relative flex items-baseline gap-2.5 w-full px-2 py-1.5 rounded-md transition-colors text-left
         ${active
-          ? "bg-press text-ink font-medium"
+          ? "bg-accent/10 text-ink"
           : "text-ink-2 hover:text-ink hover:bg-hover"
         }`}
     >
-      {/* Accent bar for the active item */}
-      {active && <span className="absolute left-0 top-1 bottom-1 w-0.5 rounded-full bg-accent" />}
-      <span
-        className="w-1.5 h-1.5 rounded-full shrink-0"
-        style={{
-          background: active ? "var(--accent)" : running ? "var(--ok)" : "transparent",
-          border: active || running ? "none" : "1px solid var(--line-strong)",
-        }}
-      />
-      <span className="truncate">{name}</span>
+      {/* The scene's number, like a chapter */}
+      <span className={`font-serif text-[12px] w-6 shrink-0 tabular-nums ${active ? "text-accent-text" : "text-ink-muted"}`}>
+        {numeral}
+      </span>
+      <span className={`font-serif text-[15px] truncate ${active ? "font-semibold" : ""}`}>{name}</span>
+      {running && !active && (
+        <span title="Running in the background" className="w-1.5 h-1.5 rounded-full shrink-0 bg-ok self-center" />
+      )}
       {remote && (
         <span className="ml-auto shrink-0 text-ink-muted" title={`Runs on ${remote}`}>
           {remote.startsWith("ssh") ? <Server size={10} /> : <Container size={10} />}
@@ -492,7 +507,7 @@ function UsageSection() {
   return (
     <div className="px-3 pt-4 pb-1">
       <div className="flex items-center justify-between px-1">
-        <span className="text-2xs text-ink-muted font-semibold uppercase tracking-[0.06em] select-none">Usage</span>
+        <span className="text-2xs text-ink-muted font-semibold uppercase tracking-[0.08em] select-none">Usage</span>
         {claude && age >= 1 && (
           <span className="text-2xs tabular-nums text-ink-muted" title="Updated on each Claude reply">
             {age < 60 ? `${age}m ago` : `${Math.round(age / 60)}h ago`}
@@ -510,6 +525,123 @@ function UsageSection() {
           Plan limits show up after the first reply of a Claude Pro/Max session.
         </p>
       )}
+    </div>
+  );
+}
+
+/** The narrator's pen nib: the app mark (docs/design.md, "Marca"). */
+function NibMark() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path d="M16 3 L25 14 L16 29 L7 14 Z" fill="var(--accent)" />
+      <path d="M16 12 V22" stroke="var(--side)" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="16" cy="12" r="2.2" fill="var(--side)" />
+    </svg>
+  );
+}
+
+/** Asks the canvas to bring a node into view (the canvas owns the viewport). */
+export function revealNode(id: string) {
+  window.dispatchEvent(new CustomEvent("narrater:reveal-node", { detail: { id } }));
+}
+
+/** "Waiting on the narrator": every character, in any live scene, that waits
+    for you. The first thing to answer when you come back (D27, F4). */
+function WaitingSection({ onSwitch }: { onSwitch: (name: string) => Promise<void> }) {
+  const sessions = useTerminalsStore((s) => s.sessions);
+  const current = useWorkspacesStore((s) => s.current);
+  useCanvasStore((s) => s.nodes); // re-render when the scene changes
+  const waiting = liveSlices().flatMap(([scene, sl]) =>
+    sl.nodes
+      .filter((n) => n.type === "terminal" && sessions[n.id]?.status === "attention")
+      .map((n) => ({ scene, id: n.id, data: n.data as TerminalNodeData }))
+  );
+  if (waiting.length === 0) return null;
+  return (
+    <div className="mx-3 mt-1 mb-2 px-2.5 pt-2.5 pb-1.5 rounded-xl bg-warn/10 border border-warn/25">
+      <div className="flex items-baseline justify-between px-1 pb-1.5">
+        <span className="font-serif italic text-[14px] text-warn-text">{WORDS.waiting}</span>
+        <span className="text-[12px] font-semibold tabular-nums text-warn-text">{waiting.length}</span>
+      </div>
+      {waiting.map((w) => (
+        <button
+          key={w.id}
+          onClick={async () => {
+            if (w.scene !== current) await onSwitch(w.scene);
+            requestAnimationFrame(() => revealNode(w.id));
+          }}
+          className="w-full flex flex-col gap-0.5 text-left px-1.5 py-1.5 rounded-lg hover:bg-surface transition-colors"
+        >
+          <span className="text-[13px] text-ink-2">
+            <b className="font-serif text-[14px] text-ink">{w.data.label}</b> {NARRATED.attention}
+          </span>
+          <span className="text-[12px] text-ink-muted">{w.scene}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The cast of the scene on screen: who is in it and how each one is. */
+function CastSection() {
+  const nodes = useCanvasStore((s) => s.nodes);
+  const sessions = useTerminalsStore((s) => s.sessions);
+  const cast = nodes.filter((n) => n.type === "terminal");
+  if (cast.length === 0) return null;
+  return (
+    <div className="px-3 pt-4 pb-1">
+      <span className="block text-2xs text-ink-muted font-semibold uppercase tracking-[0.08em] px-1 pb-1.5 select-none">
+        {WORDS.cast}
+      </span>
+      <div className="flex flex-col gap-0.5 max-h-48 overflow-y-auto">
+        {cast.map((n) => {
+          const d = n.data as TerminalNodeData;
+          const status = sessions[n.id]?.status ?? "spawning";
+          return (
+            <button
+              key={n.id}
+              onClick={() => revealNode(n.id)}
+              title={`${d.label} ${NARRATED[status]}`}
+              className="flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-hover text-left min-w-0"
+            >
+              <StatusDot status={status} />
+              <span className="font-serif text-[14px] font-semibold text-ink truncate shrink-0 max-w-[45%]">{d.label}</span>
+              <span className="font-serif italic text-[12.5px] text-ink-muted truncate">
+                {d.roleName ? `${d.roleName.toLowerCase()} · ` : ""}{presetOf(d.agentType).label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Day / Night / System. Day is the default (D27). */
+function ThemeSwitch() {
+  const choice = useThemeStore((s) => s.choice);
+  const setChoice = useThemeStore((s) => s.setChoice);
+  const options: Array<{ id: ThemeChoice; label: string; title: string }> = [
+    { id: "day", label: "Day", title: "Paper and ink" },
+    { id: "night", label: "Night", title: "Warm paper under a lamp" },
+    { id: "system", label: "Auto", title: "Follow the system" },
+  ];
+  return (
+    <div role="radiogroup" aria-label="Theme" className="flex p-0.5 rounded-lg bg-surface-2 border border-line">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          role="radio"
+          aria-checked={choice === o.id}
+          title={o.title}
+          onClick={() => setChoice(o.id)}
+          className={`flex-1 h-7 rounded-md text-[12px] transition-colors ${
+            choice === o.id ? "bg-surface text-ink font-medium shadow-tile" : "text-ink-muted hover:text-ink"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }

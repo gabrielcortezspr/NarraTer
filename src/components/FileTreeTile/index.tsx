@@ -14,7 +14,6 @@ import type { Node, NodeProps } from "@xyflow/react";
 type FileTreeNode = Node<FileTreeNodeData, "filetree">;
 
 // Identity of this node kind: icon and top thread only (docs/design.md)
-const ACCENT = "#7aa7ff";
 
 function FileTreeTile({ id, data, selected }: NodeProps<FileTreeNode>) {
   const updateNodeData = useCanvasStore((s) => s.updateNodeData);
@@ -86,7 +85,7 @@ function FileTreeTile({ id, data, selected }: NodeProps<FileTreeNode>) {
               {e.is_dir ? (
                 <>
                   {expanded ? <ChevronDown size={10} className="text-ink-muted shrink-0" /> : <ChevronRight size={10} className="text-ink-muted shrink-0" />}
-                  {expanded ? <FolderOpen size={11} className="shrink-0" style={{ color: ACCENT }} /> : <Folder size={11} className="shrink-0" style={{ color: ACCENT }} />}
+                  {expanded ? <FolderOpen size={11} className="shrink-0 text-ink-2" /> : <Folder size={11} className="shrink-0 text-ink-2" />}
                 </>
               ) : (
                 <FileIcon size={11} className="text-ink-muted shrink-0 ml-[10px]" />
@@ -137,7 +136,6 @@ function FileTreeTile({ id, data, selected }: NodeProps<FileTreeNode>) {
       className="flex flex-col w-full h-full rounded-xl overflow-hidden bg-surface border border-line transition-shadow duration-150"
       style={{ boxShadow: selected ? "var(--ring-accent), var(--shadow-tile)" : "var(--shadow-tile)" }}
     >
-      <div className="h-px shrink-0 opacity-80" style={{ background: `linear-gradient(90deg, transparent 4%, ${ACCENT} 50%, transparent 96%)` }} />
       <NodeResizer
         minWidth={200}
         minHeight={180}
@@ -151,15 +149,14 @@ function FileTreeTile({ id, data, selected }: NodeProps<FileTreeNode>) {
         className="flex items-center gap-2 px-3 py-2 shrink-0 cursor-grab select-none"
         
       >
-        <Folder size={12} style={{ color: ACCENT }} className="shrink-0" />
+        <Folder size={12} className="shrink-0 text-ink-2" />
         <input
           value={rootInput}
           onChange={(e) => setRootInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && applyRoot()}
           onMouseDown={(e) => e.stopPropagation()}
           spellCheck={false}
-          className="flex-1 min-w-0 bg-transparent text-[11px] outline-none nodrag"
-          style={{ color: ACCENT }}
+          className="flex-1 min-w-0 bg-transparent text-[12px] text-ink-2 outline-none nodrag"
           title="Enter reloads the root"
         />
         <button
@@ -193,7 +190,7 @@ function FileTreeTile({ id, data, selected }: NodeProps<FileTreeNode>) {
         onMouseDown={(e) => e.stopPropagation()}
       >
         {error ? (
-          <div className="text-[10px] text-danger-text px-2 py-1 break-all">{error}</div>
+          <div className="text-2xs text-danger-text px-2 py-1 break-all">{error}</div>
         ) : (
           renderDir(data.rootPath, 0)
         )}

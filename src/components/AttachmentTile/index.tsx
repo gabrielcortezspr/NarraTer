@@ -11,7 +11,6 @@ import type { Node, NodeProps } from "@xyflow/react";
 type AttachmentNode = Node<AttachmentNodeData, "attachment">;
 
 // Identity of this node kind: icon and top thread only (docs/design.md)
-const ACCENT = "#ff7eb6";
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"]);
 
 function isImage(path: string): boolean {
@@ -54,7 +53,6 @@ function AttachmentTile({ id, data, selected }: NodeProps<AttachmentNode>) {
       className="flex flex-col w-full h-full rounded-xl overflow-hidden bg-surface border border-line transition-shadow duration-150"
       style={{ boxShadow: selected ? "var(--ring-accent), var(--shadow-tile)" : "var(--shadow-tile)" }}
     >
-      <div className="h-px shrink-0 opacity-80" style={{ background: `linear-gradient(90deg, transparent 4%, ${ACCENT} 50%, transparent 96%)` }} />
       <NodeResizer
         minWidth={160}
         minHeight={120}
@@ -68,11 +66,11 @@ function AttachmentTile({ id, data, selected }: NodeProps<AttachmentNode>) {
         className="flex items-center gap-2 px-3 py-2 shrink-0 cursor-grab select-none"
         
       >
-        <Paperclip size={12} style={{ color: ACCENT }} className="shrink-0" />
-        <span className="text-[11px] truncate flex-1" style={{ color: ACCENT }} title={data.path}>
+        <Paperclip size={12} className="shrink-0 text-ink-2" />
+        <span className="text-[11px] truncate flex-1 text-ink-2" title={data.path}>
           {data.fileName}
         </span>
-        {size !== null && <span className="text-[9px] text-ink-2 shrink-0">{formatSize(size)}</span>}
+        {size !== null && <span className="text-2xs text-ink-2 shrink-0">{formatSize(size)}</span>}
         <button
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); removeNode(id); }}
@@ -93,11 +91,11 @@ function AttachmentTile({ id, data, selected }: NodeProps<AttachmentNode>) {
           <div className="flex flex-col items-center gap-2 p-3 text-center">
             <FileText size={28} className="text-ink-muted" />
             <span className="text-[11px] text-ink-2 break-all">{data.fileName}</span>
-            {error && <span className="text-[10px] text-danger-text break-all">{error}</span>}
+            {error && <span className="text-2xs text-danger-text break-all">{error}</span>}
             <div className="relative">
               <button
                 onClick={() => setEditorMenu((v) => !v)}
-                className="flex items-center gap-1 text-[10px] px-2 py-1 rounded border border-line text-ink-2 hover:text-ink hover:border-line-strong transition-colors"
+                className="flex items-center gap-1 text-2xs px-2 py-1 rounded border border-line text-ink-2 hover:text-ink hover:border-line-strong transition-colors"
               >
                 <ExternalLink size={10} /> Open in editor
               </button>

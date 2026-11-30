@@ -8,14 +8,14 @@ import {
   type ChatAttachment, type ChatEntry, type ChatThread,
 } from "@/lib/tauri";
 import { toast } from "@/stores/toasts";
+import { INKS } from "@/lib/palette";
 
 // NarraTer Chat: talk to an agent without its terminal. Messages reach the
 // agent with the chat header; it answers with `narrater say` (bubbles), which
 // lands here. Seven threads per agent, by color.
 const THREAD_COLOR: Record<ChatThread, string> = {
-  // Apple's dark system colours (docs/design.md)
-  blue: "#0a84ff", purple: "#8f7cff", pink: "#ff7eb6", red: "#ff453a",
-  orange: "#ff9f0a", yellow: "#ffd60a", green: "#30d158",
+  blue: INKS.blue, purple: INKS.violet, pink: INKS.rose, red: INKS.red,
+  orange: INKS.orange, yellow: INKS.ochre, green: INKS.green,
 };
 
 function timeOf(ts: number): string {
@@ -59,7 +59,7 @@ function Attachments({ items }: { items: ChatAttachment[] }) {
           <button
             key={a.id}
             onClick={() => openPath(a.path).catch((e) => toast.error(String(e)))}
-            className="flex items-center gap-1.5 text-[10px] px-2 py-1 rounded bg-black/30 hover:bg-black/50 text-left"
+            className="flex items-center gap-1.5 text-2xs px-2 py-1 rounded bg-scrim hover:bg-scrim text-left"
             title={a.path}
           >
             <FileText size={11} /> <span className="truncate">{a.name}</span>
@@ -141,7 +141,7 @@ export default function ChatPanel() {
         {confirmClear ? (
           <button
             onClick={() => { setConfirmClear(false); chatClear(terminalId, thread).catch((e) => toast.error(String(e))); }}
-            className="text-[9px] text-danger-text hover:text-ink px-1"
+            className="text-2xs text-danger-text hover:text-ink px-1"
           >
             clear {thread}?
           </button>
@@ -171,13 +171,13 @@ export default function ChatPanel() {
             }}
           />
         ))}
-        <span className="ml-auto text-[9px] text-ink-faint">{thread}</span>
+        <span className="ml-auto text-2xs text-ink-faint">{thread}</span>
       </div>
 
       {/* Messages */}
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-2">
         {entries.length === 0 && (
-          <div className="text-[10px] text-ink-muted text-center pt-10 leading-relaxed">
+          <div className="text-2xs text-ink-muted text-center pt-10 leading-relaxed">
             Talk to <span className="text-ink-2">{label}</span> here.
             <br />
             It answers with <code className="text-ink-muted">narrater say</code>.
@@ -185,7 +185,7 @@ export default function ChatPanel() {
         )}
         {entries.map((e) =>
           e.progress ? (
-            <div key={e.id} className="text-[10px] text-ink-muted italic px-1">
+            <div key={e.id} className="text-2xs text-ink-muted italic px-1">
               {e.text} · {timeOf(e.ts)}
             </div>
           ) : (
@@ -200,13 +200,13 @@ export default function ChatPanel() {
               >
                 {e.text && <div className="whitespace-pre-wrap break-words select-text">{e.text}</div>}
                 <Attachments items={e.attachments} />
-                <div className="text-[8px] text-ink-muted mt-1 text-right">{timeOf(e.ts)}</div>
+                <div className="text-2xs text-ink-muted mt-1 text-right">{timeOf(e.ts)}</div>
               </div>
             </div>
           )
         )}
         {working && (
-          <div className="flex items-center gap-1.5 text-[10px] text-ink-muted px-1">
+          <div className="flex items-center gap-1.5 text-2xs text-ink-muted px-1">
             <Loader2 size={10} className="animate-spin" /> {status === "attention" ? "waiting for input in its terminal" : "working…"}
           </div>
         )}
@@ -217,7 +217,7 @@ export default function ChatPanel() {
         {files.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-1.5">
             {files.map((f) => (
-              <span key={f} className="flex items-center gap-1 text-[9px] text-ink-2 bg-surface-2 rounded px-1.5 py-0.5">
+              <span key={f} className="flex items-center gap-1 text-2xs text-ink-2 bg-surface-2 rounded px-1.5 py-0.5">
                 {f.split("/").pop()}
                 <button onClick={() => setFiles(files.filter((x) => x !== f))} className="text-ink-muted hover:text-danger-text">
                   <X size={9} />
@@ -244,7 +244,7 @@ export default function ChatPanel() {
             }}
             rows={Math.min(6, Math.max(1, text.split("\n").length))}
             placeholder={`Message ${label} (${thread})…`}
-            className="flex-1 resize-none bg-term border border-line rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-ink-faint focus:outline-none"
+            className="flex-1 resize-none bg-term border border-line rounded-lg px-2.5 py-1.5 text-[11px] text-ink placeholder-ink-faint focus:outline-none"
             style={{ borderColor: text ? `color-mix(in srgb, ${THREAD_COLOR[thread]} 50%, transparent)` : undefined }}
           />
           <button

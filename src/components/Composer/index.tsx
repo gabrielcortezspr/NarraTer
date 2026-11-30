@@ -5,6 +5,7 @@ import { useComposerStore } from "@/stores/composer";
 import { toast } from "@/stores/toasts";
 import { labelOf, reachOf } from "@/lib/canvasReach";
 import { composerAttach, composerPasteImage, composerSend, linksList } from "@/lib/tauri";
+import { WORDS } from "@/lib/narrative";
 
 // The prompt composer (Maestri's floating composer): write a prompt for a
 // terminal outside it — multi-line, `@` to reference what it can reach
@@ -203,11 +204,12 @@ export default function Composer() {
 
   return (
     <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 w-[640px] max-w-[92%]" onMouseDown={(e) => e.stopPropagation()}>
-      <div className="relative rounded-xl bg-surface/95 border border-line shadow-2xl backdrop-blur">
-        <div className="flex items-center justify-between px-3 pt-2 text-[11px]">
-          <span className="text-ink-muted">
-            Prompt for <span className="text-accent-text">{data.label}</span>
-            {isShell && <span className="text-ink-muted"> · shell: sent as a command</span>}
+      <div className="relative rounded-2xl bg-surface border border-line shadow-float">
+        <div className="flex items-center justify-between px-4 pt-3">
+          <span className="flex items-baseline gap-2 text-ink-muted" title="Prompt composer">
+            <span className="font-serif italic text-[14px]">{WORDS.narrateTo}</span>
+            <span className="font-serif font-semibold text-[14px] px-2 py-0.5 rounded-md bg-accent/10 text-accent-text">{data.label}</span>
+            {isShell && <span className="text-[12px] text-ink-muted">· shell: sent as a command</span>}
           </span>
           <button onClick={close} title="Close (the draft stays)" className="text-ink-muted hover:text-ink"><X size={12} /></button>
         </div>
@@ -244,8 +246,10 @@ export default function Composer() {
               void attachFromClipboard();
             }
           }}
-          placeholder={isShell ? "A command (multi-line ok)…" : "Write a prompt… @ to reference a teammate, note or portal; paste a screenshot"}
-          className="w-full bg-transparent px-3 py-2 text-[13px] text-ink resize-none focus:outline-none font-mono leading-relaxed"
+          placeholder={isShell ? "A command (multi-line ok)…" : "what happens next… @ to bring in a character, note or portal; paste a screenshot"}
+          className={`w-full bg-transparent px-4 py-2 text-ink resize-none focus:outline-none leading-relaxed ${
+            isShell ? "font-mono text-[13px]" : "text-[14px]"
+          }`}
         />
         {popup && matches.length > 0 && (
           <div className="absolute bottom-full left-3 mb-1 w-[300px] rounded-lg bg-raised border border-line shadow-xl p-1">
@@ -253,16 +257,16 @@ export default function Composer() {
               <button
                 key={`${m.kind}-${m.name}`}
                 onMouseDown={(e) => { e.preventDefault(); insertMention(m); }}
-                className={`w-full flex items-center gap-2 px-2 py-1 rounded text-xs text-left ${i === popup.index ? "bg-accent/20 text-white" : "text-ink-2"}`}
+                className={`w-full flex items-center gap-2 px-2 py-1 rounded text-xs text-left ${i === popup.index ? "bg-accent/20 text-on-accent" : "text-ink-2"}`}
               >
                 {icon(m.kind)}
                 <span className="truncate">{m.name}</span>
-                <span className="ml-auto text-[9px] text-ink-muted">{m.kind}</span>
+                <span className="ml-auto text-2xs text-ink-muted">{m.kind}</span>
               </button>
             ))}
           </div>
         )}
-        <div className="flex items-center justify-between px-3 pb-2 text-[10px] text-ink-muted">
+        <div className="flex items-center justify-between px-3 pb-2 text-2xs text-ink-muted">
           <span className="flex items-center gap-3">
             <span className="flex items-center gap-1"><AtSign size={10} /> mention</span>
             <span className="flex items-center gap-1"><ImagePlus size={10} /> paste an image</span>
@@ -290,7 +294,7 @@ export default function Composer() {
             <button
               onClick={() => void send()}
               disabled={busy || !text.trim()}
-              className="flex items-center gap-1 px-2 py-1 rounded-md bg-accent text-white disabled:opacity-40"
+              className="flex items-center gap-1 px-2 py-1 rounded-md bg-accent text-on-accent disabled:opacity-40"
             >
               <Send size={11} /> Send <span className="text-accent-text">Ctrl+↵</span>
             </button>

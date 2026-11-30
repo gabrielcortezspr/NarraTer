@@ -67,13 +67,13 @@ function NoteTile({ id, data, selected }: NodeProps<NoteNode>) {
 
   return (
     <div
-      className="flex flex-col w-full h-full rounded-xl overflow-hidden transition-shadow duration-150"
+      className="flex flex-col w-full h-full overflow-hidden transition-shadow duration-150 bg-note border border-note-line"
       style={{
-        // Sticky note: warm paper (the one tinted surface — a metaphor everyone reads)
-        background: "color-mix(in srgb, var(--queue) 6%, var(--surface))",
-        border: "1px solid rgb(var(--queue-rgb) / 0.16)",
+        // A note in the margin: ruled notepaper, a folded top-left corner
+        // (docs/design.md, "Nota na margem")
+        borderRadius: "4px 14px 14px 14px",
         boxShadow: isLive
-          ? "0 0 0 1.5px rgb(var(--queue-rgb) / 0.8), 0 0 0 5px rgb(var(--queue-rgb) / 0.15), var(--shadow-tile)"
+          ? "var(--ring-accent), var(--shadow-tile)"
           : selected
           ? "var(--ring-accent), var(--shadow-tile)"
           : "var(--shadow-tile)",
@@ -90,9 +90,9 @@ lineStyle={{ borderColor: "transparent" }}
       {/* Header */}
       <div
         className="flex items-center gap-2 px-3 py-2 shrink-0 cursor-grab select-none"
-        style={{ borderBottom: "1px solid rgb(var(--queue-rgb) / 0.12)" }}
+        style={{ borderBottom: "1px solid var(--note-line)" }}
       >
-        <StickyNote size={12} className="text-queue shrink-0" />
+        <StickyNote size={13} className="text-note-text shrink-0" />
         {editingTitle ? (
           <input
             autoFocus
@@ -104,12 +104,12 @@ lineStyle={{ borderColor: "transparent" }}
               if (e.key === "Escape") { setTitleValue(data.label ?? "Note"); setEditingTitle(false); }
             }}
             onMouseDown={(e) => e.stopPropagation()}
-            className="flex-1 min-w-0 bg-transparent text-queue text-xs outline-none border-b border-queue/30 nodrag"
+            className="flex-1 min-w-0 bg-transparent text-note-text text-2xs font-semibold uppercase tracking-[0.08em] outline-none border-b border-note-line nodrag"
             aria-label="Note title"
           />
         ) : (
           <span
-            className="text-queue text-xs flex-1 truncate"
+            className="text-note-text text-2xs font-semibold uppercase tracking-[0.08em] flex-1 truncate"
             title="Double-click to rename"
             onDoubleClick={(e) => { e.stopPropagation(); setEditingTitle(true); }}
           >
@@ -119,8 +119,8 @@ lineStyle={{ borderColor: "transparent" }}
 
         {/* Live indicator — pulsing when agent is writing */}
         {isLive && (
-          <span className="flex items-center gap-1 text-[9px] text-queue animate-pulse">
-            <Radio size={9} /> live
+          <span className="flex items-center gap-1 font-serif italic text-[12px] text-accent-text animate-pulse">
+            <Radio size={11} /> being written
           </span>
         )}
 
@@ -129,7 +129,7 @@ lineStyle={{ borderColor: "transparent" }}
           onClick={(e) => { e.stopPropagation(); handleCopy(); }}
           title="Copy content"
           aria-label="Copy content"
-          className="text-ink-muted hover:text-queue transition-colors p-0.5 rounded nodrag"
+          className="text-ink-muted hover:text-note-text transition-colors p-0.5 rounded nodrag"
         >
           {copied ? <Check size={12} className="text-ok" /> : <Copy size={12} />}
         </button>
@@ -150,10 +150,17 @@ lineStyle={{ borderColor: "transparent" }}
         ref={textareaRef}
         value={content}
         onChange={(e) => handleChange(e.target.value)}
-        placeholder="Write here..."
-        className="flex-1 resize-none bg-transparent text-ink-2 text-sm p-3 outline-none
+        placeholder="Write in the margin…"
+        className="flex-1 resize-none bg-transparent text-ink font-serif text-[14.5px] px-4 pt-1 pb-3 outline-none
           placeholder-ink-faint nodrag nowheel"
-        style={{ fontFamily: "inherit", lineHeight: 1.6 }}
+        style={{
+          // Ruled lines under the text, one per 24px line
+          lineHeight: "24px",
+          backgroundImage: "linear-gradient(var(--note-rule) 1px, transparent 1px)",
+          backgroundSize: "100% 24px",
+          backgroundPosition: "0 23px",
+          backgroundAttachment: "local",
+        }}
         onMouseDown={(e) => e.stopPropagation()}
       />
 

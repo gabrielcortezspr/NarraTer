@@ -6,12 +6,16 @@ import { useActivityStore, visibleEvents, type ActivityKind } from "@/stores/act
 import { useCanvasStore } from "@/stores/canvas";
 import { useTerminalsStore } from "@/stores/terminals";
 import StatusDot, { STATUS_DOT } from "@/components/ui/StatusDot";
+import { NARRATED, WORDS } from "@/lib/narrative";
 
 // Activity panel (Ctrl+J): the log the backend writes as things happen
 // (activity.rs) — every turn state, every ask from request to answer, direct
 // messages, starts and exits. Nothing here is written by an agent.
 //
-// docs/design.md ("Palco"): colour is state, never decoration — an ask waiting
+// "The story so far" (CLAUDE.md, the Narrator's vocabulary): the same log told
+// in prose, in the narrator's voice (serif); names in bold, lines in italics.
+//
+// docs/design.md: colour is state, never decoration — an ask waiting
 // in the queue = --queue, a delivered ask (a line crossing) = --accent,
 // working = --accent, ready = --ok, needs you = --warn, failure = --danger;
 // what isn't a state (notes, messages, starts) stays neutral (--text-3).
@@ -21,12 +25,17 @@ import StatusDot, { STATUS_DOT } from "@/components/ui/StatusDot";
 const KINDS: { id: ActivityKind; label: string }[] = [
   { id: "all", label: "All" },
   { id: "state", label: "States" },
-  { id: "ask", label: "Asks" },
+  { id: "ask", label: "Lines" },
   { id: "message", label: "Messages" },
 ];
 
-// The backend's turn states (TurnState::as_str) in the panel's words
-const STATE_WORD: Record<string, string> = { running: "working", idle: "ready", attention: "needs you" };
+// The backend's turn states (TurnState::as_str), narrated
+const STATE_WORD: Record<string, string> = { running: NARRATED.running, idle: NARRATED.idle, attention: NARRATED.attention };
+// How an ask ended, narrated (the status word stays in the tooltip)
+const ANSWER_WORD: Record<string, string> = {
+  done: "answered", answered: "answered", attention: "stopped to ask for help",
+  timeout: "took too long", cancelled: "was cut off", failed: "failed the check", exited: "left before answering",
+};
 
 const ANSWER_COLOR: Record<string, string> = {
   done: "var(--ok)",
@@ -79,7 +88,7 @@ const Row = memo(function Row({ e, onAsk, onAgent }: { e: ActivityEvent; onAsk: 
   const [open, setOpen] = useState(false);
   const color = colorOf(e);
   const who = (id: string, label: string) => (
-    <button onClick={() => onAgent(id)} className="font-medium text-ink hover:text-accent-text transition-colors">
+    <button onClick={() => onAgent(id)} className="font-semibold text-ink hover:text-accent-text transition-colors">
       {label}
     </button>
   );
@@ -96,19 +105,25 @@ const Row = memo(function Row({ e, onAsk, onAgent }: { e: ActivityEvent; onAsk: 
   let line: React.ReactNode;
   switch (e.kind) {
     case "state":
-      line = <>{who(e.terminal, e.label)} <span className="text-ink-2">{STATE_WORD[e.status ?? ""] ?? e.status}</span></>;
+      line = <>{who(e.terminal, e.label)} <span className="text-ink-2">{STATE_WORD[e.status ?? ""] ?? e.status}.</span></>;
       break;
     case "ask":
-      line = <>{who(e.terminal, e.label)} <span className="text-ink-muted">asked</span> {who(e.peer ?? "", e.peer_label ?? "?")} {askChip}</>;
+      line = <>{who(e.terminal, e.label)} <span className="text-ink-2">turned to</span> {who(e.peer ?? "", e.peer_label ?? "?")} {askChip}</>;
       break;
     case "delivered":
-      line = <>{who(e.terminal, e.label)} <span className="text-ink-muted">received the ask</span> {askChip}</>;
+      line = <>{who(e.terminal, e.label)} <span className="text-ink-2">heard the line.</span> {askChip}</>;
       break;
     case "answer":
       line = (
         <>
-          {who(e.terminal, e.label)} <span className="text-ink-muted">→</span> {who(e.peer ?? "", e.peer_label ?? "?")}{" "}
-          <span style={{ color }}>{e.status}</span> {askChip}
+          {who(e.terminal, e.label)}{" "}
+          <span style={{ color }} title={e.status}>{ANSWER_WORD[e.status ?? ""] ?? e.status}</span>{" "}
+          {e.status === "done" || e.status === "answered" ? (
+            who(e.peer ?? "", e.peer_label ?? "?")
+          ) : (
+            <span className="text-ink-muted">(asked by {who(e.peer ?? "", e.peer_label ?? "?")})</span>
+          )}{" "}
+          {askChip}
         </>
       );
       break;
@@ -116,30 +131,30 @@ const Row = memo(function Row({ e, onAsk, onAgent }: { e: ActivityEvent; onAsk: 
       line = <>{who(e.terminal, e.label)} {askChip}</>;
       break;
     case "message":
-      line = <>{who(e.terminal, e.label)} <span className="text-ink-muted">→</span> {who(e.peer ?? "", e.peer_label ?? "?")} <span className="text-ink-muted">{e.status}</span></>;
+      line = <>{who(e.terminal, e.label)} <span className="text-ink-2">wrote to</span> {who(e.peer ?? "", e.peer_label ?? "?")} <span className="text-ink-muted">({e.status})</span></>;
       break;
     case "spawn":
-      line = <>{who(e.terminal, e.label)} <span className="text-ink-muted">started</span></>;
+      line = <>{who(e.terminal, e.label)} <span className="text-ink-2">{NARRATED.spawning}.</span></>;
       break;
     case "exit":
-      line = <>{who(e.terminal, e.label)} <span style={{ color }}>exited</span> <span className="text-ink-muted">code {e.status}</span></>;
+      line = <>{who(e.terminal, e.label)} <span style={{ color }}>{NARRATED.exited}</span> <span className="text-ink-muted">(code {e.status})</span></>;
       break;
   }
 
   const hasText = !!e.text;
   return (
-    <div className="group px-3 py-1.5 hover:bg-hover transition-colors">
-      <div className="flex items-baseline gap-2 text-xs leading-snug">
-        <span className="shrink-0 mt-[5px] w-1.5 h-1.5 rounded-full self-start" style={{ background: color }} />
-        <span className="shrink-0 text-2xs text-ink-muted tabular-nums">{timeOf(e.ts)}</span>
-        <span className="min-w-0 flex-1 truncate">{line}</span>
+    <div className="group px-4 py-2 hover:bg-hover transition-colors">
+      <div className="flex items-baseline gap-2 font-serif text-[14px] leading-relaxed">
+        <span className="shrink-0 mt-[8px] w-1.5 h-1.5 rounded-full self-start" style={{ background: color }} />
+        <span className="shrink-0 font-sans text-2xs text-ink-muted tabular-nums">{timeOf(e.ts)}</span>
+        <span className="min-w-0 flex-1">{line}</span>
       </div>
       {(e.detail || hasText) && (
         <div className="pl-[22px] mt-0.5">
           {e.detail && <div className="text-2xs text-ink-muted tabular-nums">{e.detail}</div>}
           {hasText && (
             <button onClick={() => setOpen((v) => !v)} className="block w-full text-left" title={open ? "Fold" : "Unfold"}>
-              <div className="text-xs text-ink-2 whitespace-pre-wrap break-words">
+              <div className="font-serif italic text-[13.5px] text-ink-2 whitespace-pre-wrap break-words">
                 {open ? e.text : preview(e.text!)}
               </div>
             </button>
@@ -184,12 +199,12 @@ export default function ActivityPanel() {
           animate={{ x: 0, opacity: 1 }}
           exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { x: 24, opacity: 0 }}
           transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
-          className="absolute top-0 right-0 h-full w-[360px] z-30 flex flex-col glass border-l border-line shadow-2xl"
+          className="absolute top-0 right-0 h-full w-[380px] z-30 flex flex-col bg-surface border-l border-line shadow-float"
         >
           {/* Header */}
-          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-line shrink-0">
+          <div className="flex items-center gap-2 px-4 pt-4 pb-3 border-b border-line shrink-0">
             <Activity size={15} className="text-ink-2 shrink-0" />
-            <span className="text-[15px] text-ink font-semibold flex-1">Activity</span>
+            <span className="font-serif text-[20px] text-ink font-semibold flex-1" title="Activity log">{WORDS.storySoFar}</span>
             <span className="text-2xs text-ink-muted tabular-nums">{shown.length}</span>
             <button
               onClick={() => {
@@ -211,7 +226,7 @@ export default function ActivityPanel() {
 
           {/* Agents now: state light + filter */}
           <div className="px-3 py-2 border-b border-line shrink-0 flex flex-wrap gap-1.5">
-            {agents.length === 0 && <span className="text-2xs text-ink-muted">No terminals on this canvas</span>}
+            {agents.length === 0 && <span className="text-2xs text-ink-muted">No characters in this scene yet</span>}
             {agents.map((a) => {
               const status = sessions[a.id]?.status ?? "spawning";
               const active = terminal === a.id;
@@ -271,8 +286,8 @@ export default function ActivityPanel() {
           {/* Log, newest first */}
           <div className="flex-1 overflow-y-auto py-1">
             {shown.length === 0 ? (
-              <div className="px-4 py-8 text-center text-xs text-ink-muted">
-                Nothing yet. States, asks and messages show up here as they happen.
+              <div className="px-6 py-10 text-center font-serif italic text-[15px] text-ink-muted">
+                The story hasn't started yet. Every state, line and answer is written here as it happens.
               </div>
             ) : (
               shown.map((e) => (

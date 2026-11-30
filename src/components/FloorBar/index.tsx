@@ -177,7 +177,7 @@ export default function FloorBar() {
           setMenu({ id, x: e.clientX, y: e.clientY, stage: "menu" });
         }}
         title={tip}
-        className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] border transition-colors shrink-0 whitespace-nowrap ${
+        className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs border transition-colors shrink-0 whitespace-nowrap ${
           active ? "border-accent text-accent-text bg-accent/10" : "border-line text-ink-muted hover:text-ink-2 hover:border-line-strong"
         }`}
       >
@@ -221,9 +221,9 @@ export default function FloorBar() {
               if (e.key === "Escape") { setCreating(false); setName(""); }
             }}
             placeholder="name, or #PR / PR link…"
-            className="w-28 bg-surface border border-line-strong text-white text-[10px] rounded px-2 py-0.5 focus:outline-none focus:border-accent"
+            className="w-28 bg-surface border border-line-strong text-ink text-2xs rounded px-2 py-0.5 focus:outline-none focus:border-accent"
           />
-          <label className="flex items-center gap-1 text-[9px] text-ink-muted select-none" title="Start the floor with a copy of the ground floor's layout">
+          <label className="flex items-center gap-1 text-2xs text-ink-muted select-none" title="Start the floor with a copy of the ground floor's layout">
             <input type="checkbox" checked={copyGround} onChange={(e) => setCopyGround(e.target.checked)} className="accent-accent" />
             copy ground
           </label>
@@ -234,7 +234,7 @@ export default function FloorBar() {
         <button
           onClick={() => setCreating(true)}
           title={sceneDir ? "New floor — a git worktree on its own branch when the directory is a repository" : "New floor"}
-          className="flex items-center gap-0.5 text-[10px] text-ink-faint hover:text-accent-text shrink-0"
+          className="flex items-center gap-0.5 text-2xs text-ink-faint hover:text-accent-text shrink-0"
         >
           <Plus size={11} /> {floors.length === 0 && "floor"}
         </button>
@@ -248,11 +248,11 @@ export default function FloorBar() {
         >
           {menu.stage === "menu" && (
             <>
-              <div className="px-3 py-1 text-[9px] text-ink-muted break-all">
+              <div className="px-3 py-1 text-2xs text-ink-muted break-all">
                 {menuFloor.branch ? `branch ${menuFloor.branch} · ${menuFloor.dir}` : "plain floor (shares the scene's directory)"}
               </div>
               {menuFloor.pull_request && (
-                <div className="px-3 pb-1 flex flex-col gap-1 text-[10px]">
+                <div className="px-3 pb-1 flex flex-col gap-1 text-2xs">
                   <div className="text-ink break-words">
                     #{menuFloor.pull_request.number} {menuFloor.pull_request.title}
                     {!menuFloor.pull_request.same_repo && <span className="text-ink-muted"> · from a fork (commits here can't reach it)</span>}
@@ -276,7 +276,7 @@ export default function FloorBar() {
                 </div>
               )}
               {menuFloor.status && (
-                <div className="px-3 pb-1 text-[10px] break-words" style={{ color: STATE_COLOR[menuFloor.status.state] }}>
+                <div className="px-3 pb-1 text-2xs break-words" style={{ color: STATE_COLOR[menuFloor.status.state] }}>
                   {describeStatus(menuFloor.status)}
                 </div>
               )}
@@ -319,7 +319,7 @@ export default function FloorBar() {
             </button>
           )}
           {menu.stage === "land" && land && (
-            <div className="px-3 py-2 flex flex-col gap-2 text-[10px] text-ink-2">
+            <div className="px-3 py-2 flex flex-col gap-2 text-2xs text-ink-2">
               <label className="flex flex-col gap-1">
                 Bring '{menuFloor.branch}' into
                 <select
@@ -342,7 +342,7 @@ export default function FloorBar() {
                   delete '{menuFloor.branch}' after merging
                 </label>
               )}
-              <div className="text-[9px] text-ink-muted">
+              <div className="text-2xs text-ink-muted">
                 The floor and its worktree go; uncommitted work or a conflict stops it with nothing changed.
               </div>
               <button

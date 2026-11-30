@@ -122,6 +122,21 @@ function CanvasInner() {
   const undoSketch = useSketchStore((s) => s.undo);
   const { screenToFlowPosition, fitView, getViewport, setViewport } = useReactFlow();
 
+  // The sidebar ("waiting on the narrator", the cast) asks to bring a character
+  // into view; the canvas owns the viewport, so it listens here.
+  useEffect(() => {
+    const onReveal = (e: Event) => {
+      const id = (e as CustomEvent<{ id: string }>).detail?.id;
+      if (!id) return;
+      const { onNodesChange, nodes: all } = useCanvasStore.getState();
+      if (!all.some((n) => n.id === id)) return;
+      onNodesChange(all.map((n) => ({ id: n.id, type: "select" as const, selected: n.id === id })));
+      fitView({ nodes: [{ id }], maxZoom: 1.1, duration: 250 });
+    };
+    window.addEventListener("narrater:reveal-node", onReveal);
+    return () => window.removeEventListener("narrater:reveal-node", onReveal);
+  }, [fitView]);
+
   const drawMode = activeTool === "draw";
   const placementMode = PLACEMENT_TOOLS.has(activeTool);
 
@@ -361,19 +376,19 @@ function CanvasInner() {
         className="bg-canvas-bg"
         proOptions={{ hideAttribution: true }}
       >
-        {/* The stage: faint dots, 6% white */}
-        <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} color="rgb(255 255 255 / 0.07)" />
+        {/* The narrator's desk: notebook dots on paper (--dot follows Day/Night) */}
+        <Background variant={BackgroundVariant.Dots} gap={22} size={1.3} color="var(--dot)" />
         <Controls showInteractive={false} style={{ left: 16, bottom: 16 }} />
         {/* Minimap: nodes as quiet shapes; agents keep a hint of their identity */}
         <MiniMap
           nodeColor={(node) =>
             node.type === "terminal" || !node.type
-              ? `color-mix(in srgb, ${presetOf((node.data as { agentType?: string })?.agentType).color} 28%, rgb(44 44 46))`
-              : "rgb(44 44 46)"
+              ? `color-mix(in srgb, ${presetOf((node.data as { agentType?: string })?.agentType).color} 28%, var(--line-strong))`
+              : "var(--line-strong)"
           }
           nodeBorderRadius={6}
           nodeStrokeWidth={0}
-          maskColor="rgb(0 0 0 / 0.45)"
+          maskColor="var(--scrim)"
           pannable
           zoomable
           style={{ right: 16, bottom: 16, width: 180, height: 120 }}

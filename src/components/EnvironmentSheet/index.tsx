@@ -22,9 +22,9 @@ const input =
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wider text-ink-muted">{label}</span>
+      <span className="text-2xs uppercase tracking-wider text-ink-muted">{label}</span>
       {children}
-      {hint && <span className="text-[10px] text-ink-muted">{hint}</span>}
+      {hint && <span className="text-2xs text-ink-muted">{hint}</span>}
     </label>
   );
 }
@@ -131,7 +131,7 @@ export default function EnvironmentSheet({ scene, onClose }: { scene: string; on
     <button
       onClick={() => { setKind(k); setResult(null); }}
       className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs ${
-        kind === k ? "bg-accent/20 text-white" : "text-ink-muted hover:text-ink"
+        kind === k ? "bg-accent/20 text-on-accent" : "text-ink-muted hover:text-ink"
       }`}
     >
       {icon} {label}
@@ -139,13 +139,13 @@ export default function EnvironmentSheet({ scene, onClose }: { scene: string; on
   );
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-scrim" onMouseDown={onClose}>
       <div
         className="w-[440px] max-w-[92vw] rounded-xl bg-surface border border-line shadow-2xl p-4 flex flex-col gap-3"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <div className="text-sm text-white">Where “{scene}” runs</div>
+          <div className="text-sm text-ink">Where “{scene}” runs</div>
           <button onClick={onClose} className="text-ink-muted hover:text-ink"><X size={14} /></button>
         </div>
 
@@ -196,7 +196,7 @@ export default function EnvironmentSheet({ scene, onClose }: { scene: string; on
               <Field label="User"><input value={dockerUser} onChange={(e) => setDockerUser(e.target.value)} placeholder="(image default)" className={input} /></Field>
               <Field label="Shell"><input value={shell} onChange={(e) => setShell(e.target.value)} placeholder="/bin/sh" className={input} /></Field>
             </div>
-            <div className="text-[10px] text-ink-muted">
+            <div className="text-2xs text-ink-muted">
               NarraTer never creates, starts or stops the container, and adds no mounts — the project must already be inside it.
             </div>
           </>
@@ -211,7 +211,7 @@ export default function EnvironmentSheet({ scene, onClose }: { scene: string; on
               <input type="checkbox" checked={persistent} onChange={(e) => setPersistent(e.target.checked)} className="mt-0.5 accent-accent" />
               <span>
                 Persistent session
-                <span className="block text-[10px] text-ink-muted">Agents keep running in tmux when NarraTer quits or the connection drops; reconnecting reattaches.</span>
+                <span className="block text-2xs text-ink-muted">Agents keep running in tmux when NarraTer quits or the connection drops; reconnecting reattaches.</span>
               </span>
             </label>
           </>
@@ -230,7 +230,7 @@ export default function EnvironmentSheet({ scene, onClose }: { scene: string; on
 
         {savedRemote?.persistent && sessions && sessions.length > 0 && (
           <div className="flex flex-col gap-1">
-            <div className="text-[10px] uppercase tracking-wider text-ink-muted">Persistent sessions running there</div>
+            <div className="text-2xs uppercase tracking-wider text-ink-muted">Persistent sessions running there</div>
             {sessions.map((s) => (
               <div key={s} className="flex items-center justify-between text-[11px] text-ink-2">
                 <span className="font-mono">{s}</span>
@@ -251,7 +251,7 @@ export default function EnvironmentSheet({ scene, onClose }: { scene: string; on
               {testing && <Loader2 size={11} className="animate-spin" />} Test
             </button>
           )}
-          <button onClick={save} disabled={saving} className="px-3 py-1 rounded-md text-xs text-white bg-accent hover:bg-accent-dim disabled:opacity-50">
+          <button onClick={save} disabled={saving} className="px-3 py-1 rounded-md text-xs text-on-accent bg-accent hover:bg-accent-dim disabled:opacity-50">
             Save
           </button>
         </div>

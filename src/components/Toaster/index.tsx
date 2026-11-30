@@ -4,9 +4,9 @@ import { useToastsStore } from "@/stores/toasts";
 import type { ToastKind } from "@/stores/toasts";
 
 const KIND_STYLE: Record<ToastKind, { color: string; icon: React.ReactNode }> = {
-  error: { color: "var(--status-exited)", icon: <XCircle size={13} /> },
-  warning: { color: "var(--status-spawning)", icon: <AlertTriangle size={13} /> },
-  success: { color: "var(--status-running)", icon: <CheckCircle2 size={13} /> },
+  error: { color: "var(--danger)", icon: <XCircle size={13} /> },
+  warning: { color: "var(--warn)", icon: <AlertTriangle size={13} /> },
+  success: { color: "var(--ok)", icon: <CheckCircle2 size={13} /> },
 };
 
 /** Discreet toasts in the bottom-right corner, in the app's dark theme. */

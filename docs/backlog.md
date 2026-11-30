@@ -172,8 +172,12 @@ paralelas entre o mesmo par não podem se sobrepor.
 
 Origem: [`pesquisa/ades.md`](pesquisa/ades.md) §3 e §4 · decisões D26, D27.
 
-> 2026-11-30: estudo comparativo feito. O protótipo v1 (claro e neutro) foi recusado como genérico. O v2, "a mesa do
-> narrador" (D28), está em aprovação: https://claude.ai/artifact/S9DdE1jSCBbhJaHU8WCJK2.
+> 2026-11-30: estudo comparativo feito. O protótipo v1 (claro e neutro) foi recusado como genérico; o v2, "a mesa do
+> narrador" (D28), foi aprovado e implementado (D29), com verificação pelo `ui:shot` (Dia e Noite).
+> - Feitos: F0, F2, F7, e F4 em parte (a seção *Waiting on the narrator* lista quem está em `attention`).
+> - Já existia: F5, o cartão do tile abaixo de 0,35 de zoom, agora com nome em serifa e estado narrado.
+> - Falta: F3 (medir TUIs reais no Dia); F4 com asks `failed` e pedidos de aprovação; F6 (painel do agente);
+>   o *The narrator decides* do portal (U1).
 
 **F0 · Vocabulário do Narrador.** Trocar os textos da interface pelo vocabulário do `CLAUDE.md` (personagem, cena,
 elenco, *the story so far*, *narrate to*, estados narrados), mantendo o termo técnico em tooltips e na CLI.

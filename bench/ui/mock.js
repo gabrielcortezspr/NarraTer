@@ -1,0 +1,61 @@
+// Backend Tauri falso: renderiza o frontend REAL no navegador, sem o app, para
+// conferir o visual (docs/design.md). Injetado antes da página pelo shot.cjs.
+// Cena fixa: Narrador (Claude, Maestro), Dev (Codex, trabalhando), Reviewer
+// (Claude, esperando por você), uma nota e um portal. Para outra cena, edite
+// `scene` e `out` abaixo. Comandos desconhecidos devolvem [] (listas) ou null.
+(() => {
+  const cbs = new Map(); let next = 1;
+  const listeners = {}; // event -> [handlerId]
+  const W = "/home/gabriel/projetos/loja";
+  const scene = {
+    nodes: [
+      { id: "Narrador", node_type: "terminal", x: 0, y: 0, width: 560, height: 360, agent_type: "claude", label: "Narrador", cwd: W, maestro: true },
+      { id: "Dev", node_type: "terminal", x: 660, y: -40, width: 560, height: 360, agent_type: "codex", label: "Dev", cwd: W, role_name: "Developer" },
+      { id: "Reviewer", node_type: "terminal", x: 660, y: 400, width: 560, height: 300, agent_type: "claude", label: "Reviewer", cwd: W, role_name: "Reviewer" },
+      { id: "n1", node_type: "note", x: 0, y: 430, width: 300, height: 200, content: "## Equipe\nMotivo: revisor com contexto limpo.\n- Dev implementa\n- Reviewer revisa" },
+      { id: "p1", node_type: "portal", x: 1320, y: -40, width: 520, height: 420, url: "http://localhost:5173", label: "App" },
+    ],
+    edges: [
+      { id: "e1", source: "Narrador", target: "Dev", edge_type: "agent-pipe" },
+      { id: "e2", source: "Dev", target: "Reviewer", edge_type: "agent-pipe" },
+      { id: "e3", source: "Narrador", target: "n1", edge_type: "agent-note" },
+      { id: "e4", source: "Dev", target: "p1", edge_type: "agent-pipe" },
+    ],
+  };
+  const out = {
+    "Narrador": "\x1b[1m✻ Claude Code\x1b[0m  opus · ~/projetos/loja\r\n\r\n> Adicione um carrinho com cupom de desconto\r\n\r\n● Vou delegar ao Dev e pedir revisão.\r\n  \x1b[2mnarrater ask Dev \"Implemente o carrinho...\" --check \"npm test\"\x1b[0m\r\n  ⎿ queued #12 → Dev\r\n",
+    "Dev": "\x1b[1m>_ OpenAI Codex\x1b[0m (gpt-5)\r\n\r\n› [from Narrador] Implemente o carrinho com cupom\r\n\r\n• Editing src/cart.ts (+84 -3)\r\n• Running npm test\r\n  \x1b[32m✓ 18 passed\x1b[0m\r\n\r\n\x1b[2m◦ Working (42s • esc to interrupt)\x1b[0m\r\n",
+    "Reviewer": "\x1b[1m✻ Claude Code\x1b[0m  sonnet\r\n\r\n> \x1b[2m(aguardando)\x1b[0m\r\n",
+  };
+  const resp = (cmd, args) => {
+    switch (cmd) {
+      case "plugin:event|listen": (listeners[args.event] ||= []).push(args.handler); return next++;
+      case "plugin:event|unlisten": return null;
+      case "load_scene": return JSON.parse(JSON.stringify(scene));
+      case "list_scenes": return ["default"];
+      case "workspaces_layout": return { groups: [], folders: [], scenes: { default: { dir: W } } };
+      case "usage_snapshot": return { providers: [{ provider: "claude", windows: [{ label: "5h", used_percent: 34, resets_at: Date.now()/1000+7200 }, { label: "7d", used_percent: 61, resets_at: Date.now()/1000+86400*3 }] }], sessions: [] };
+      case "preferences_get": return { persistent_sessions: true, auto_teams: false };
+      case "pty_spawn": setTimeout(() => window.__emit("pty_output", { id: args.id, data: out[args.id] || "$ " }), 400);
+        setTimeout(() => window.__emit("pty_status", { id: args.id, status: args.id === "Dev" ? "running" : args.id === "Reviewer" ? "attention" : "idle" }), 600);
+        return args.id;
+    }
+    if (cmd === "activity_list") { const t = Date.now(); return [
+  { ts: t - 9000, kind: "state", terminal: "Reviewer", label: "Reviewer", status: "attention" },
+  { ts: t - 20000, kind: "answer", terminal: "Dev", label: "Dev", peer: "Narrador", peer_label: "Narrador", status: "failed", ask: "ask-21", text: "2 of 18 tests failed: cart.test.ts › coupon applies twice" },
+  { ts: t - 60000, kind: "delivered", terminal: "Dev", label: "Dev", ask: "ask-21" },
+  { ts: t - 61000, kind: "ask", terminal: "Narrador", label: "Narrador", peer: "Dev", peer_label: "Dev", ask: "ask-21", text: "Implemente o carrinho com cupom de desconto" },
+  { ts: t - 90000, kind: "spawn", terminal: "Dev", label: "Dev" } ]; }
+    if (/^(list_|load_|get_|routines_|links_|activity_)/.test(cmd)) return [];
+    return null;
+  };
+  window.__TAURI_INTERNALS__ = {
+    metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },
+    transformCallback(cb, once) { const id = next++; cbs.set(id, (d) => { if (once) cbs.delete(id); return cb(d); }); return id; },
+    unregisterCallback(id) { cbs.delete(id); },
+    async invoke(cmd, args) { (window.__calls ||= []).push(cmd); return resp(cmd, args || {}); },
+    convertFileSrc: (p) => p,
+  };
+  window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
+  window.__emit = (event, payload) => (listeners[event] || []).forEach((h) => cbs.get(h)?.({ event, id: 0, payload }));
+})();

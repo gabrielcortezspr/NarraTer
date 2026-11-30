@@ -110,7 +110,7 @@ export default function CommandPalette({ open, onClose, onNewTerminal }: Props) 
 
   return (
     <div
-      className="absolute inset-0 z-50 flex items-start justify-center pt-[18vh] bg-black/40"
+      className="absolute inset-0 z-50 flex items-start justify-center pt-[18vh] bg-scrim"
       onMouseDown={onClose}
     >
       <div
@@ -138,7 +138,7 @@ export default function CommandPalette({ open, onClose, onNewTerminal }: Props) 
 
         <div className="max-h-[300px] overflow-y-auto py-1">
           {items.length === 0 && (
-            <div className="px-3 py-4 text-center text-[10px] text-ink-faint">Nothing found.</div>
+            <div className="px-3 py-4 text-center text-2xs text-ink-faint">Nothing found.</div>
           )}
           {items.map((item, i) => (
             <button
@@ -151,7 +151,7 @@ export default function CommandPalette({ open, onClose, onNewTerminal }: Props) 
             >
               <span className={i === index ? "text-accent" : "text-ink-faint"}>{item.icon}</span>
               <span className="text-xs truncate flex-1">{item.label}</span>
-              {item.sub && <span className="text-[9px] text-ink-faint uppercase tracking-wide shrink-0">{item.sub}</span>}
+              {item.sub && <span className="text-2xs text-ink-faint uppercase tracking-wide shrink-0">{item.sub}</span>}
             </button>
           ))}
         </div>

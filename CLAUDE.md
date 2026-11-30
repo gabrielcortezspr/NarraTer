@@ -34,9 +34,19 @@ feature nova passa por esta pergunta: *isso conta a história?* O vocabulário n
 | nota | nota na margem |
 | fila de atenção / aprovação | *waiting on the narrator* / *the narrator decides* |
 
-Visual (proposta em aprovação, D27/D28): papel e tinta, com Literata (a voz do narrador), Inter (a mesa)
-e JetBrains Mono (o que os personagens digitam). Estados são narrados (*is at work*, *waits for you*),
-e a cor continua sendo só sinal. Identidade é tom, não enfeite: nunca à custa de legibilidade (D13).
+Visual (aprovado e implementado, D27–D29): "a mesa do narrador", papel e tinta, Dia por padrão e
+Noite como opção, com Literata (a voz do narrador), Inter (a mesa) e JetBrains Mono (o que os
+personagens digitam). Estados são narrados (*is at work*, *waits for you*), e a cor continua sendo
+só sinal. Identidade é tom, não enfeite: nunca à custa de legibilidade.
+
+**Todo trabalho de front parte desta base** (D29):
+- carregue a skill `front` antes de mexer em `src/` (ou delegue ao agente `front-narrador`);
+- as palavras vêm de `src/lib/narrative.ts`;
+- as cores de usuário vêm de `src/lib/palette.ts`;
+- termine com `npm run check:design` e `npm run ui:shot`.
+
+O verificador também roda sozinho num hook a cada edição em `src/`; se ele reclamar, corrija, não
+contorne.
 
 ## Stack e comandos
 
@@ -47,6 +57,8 @@ React Flow para o canvas, xterm.js para os terminais, Zustand para o estado.
 npm install && npm run tauri dev          # app em desenvolvimento
 cd src-tauri && cargo test                # testes do backend
 npx tsc --noEmit                          # typecheck do frontend
+npm run check:design                      # base de design do front (cor, tamanho, vocabulário)
+npm run ui:shot                           # capturas do front real (Dia, Noite), backend falso
 cd src-tauri && cargo run --example turn_probe -- 'Reply with PONG' claude   # heurística de turno contra um programa real
 cd src-tauri && cargo run --release --example turn_eval -- --reps 5 --claude # leitor de estado medido contra um oráculo
 cd src-tauri && cargo run --example turn_replay -- FILE.cast --at 8          # reproduz uma gravação no emulador
@@ -84,9 +96,10 @@ frontend por `canvas_request`.
 acrescente a transcrição em `src-tauri/tests/transcripts/`, que o teste `turn_transcripts`
 reproduz. Nunca escreva a regra contra uma tela lembrada.
 
-**A interface segue `docs/design.md` (D13).** Cores só pelos tokens de `src/index.css` (classes
-`bg-surface`, `text-ink-muted`, `bg-accent/15`…), nunca hex nos componentes; cor é estado, não
-decoração; texto com informação ≥ 4,5:1 de contraste.
+**A interface segue `docs/design.md` (D13, D27–D29).** Cores só pelos tokens de `src/index.css`
+(classes `bg-surface`, `text-ink-muted`, `bg-accent/10`…), nunca hex, `rgb()` numérico ou paleta do
+Tailwind nos componentes. Os dois temas usam os mesmos nomes de token. Cor é estado, não decoração.
+Texto com informação tem contraste de 4,5:1 ou mais nos dois temas, e nada abaixo de 11 px.
 
 **Toda decisão é justificada (D09).** O projeto precisa de margem para explicação científica.
 Decisão com alternativa real vai para `docs/decisoes.md` com as alternativas recusadas e por quê,

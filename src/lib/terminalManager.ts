@@ -10,6 +10,7 @@ import { useTerminalsStore } from "@/stores/terminals";
 import { useRolesStore } from "@/stores/roles";
 import { toast } from "@/stores/toasts";
 import type { TerminalNodeData } from "@/stores/canvas";
+import { useThemeStore, xtermTheme } from "@/lib/theme";
 
 // xterm+PTY lifecycle outside React (item 1.2 of the frontend plan).
 // The session belongs to the canvas, not to the tile: scenes start every
@@ -77,31 +78,13 @@ function openInDom(mt: ManagedTerminal): void {
   }
 }
 
-// Terminal palette of the "Palco" profile (docs/design.md): Apple's dark system
-// colours, background = --term so the body sits inset in the tile.
-const XTERM_THEME = {
-  background: "#121214",
-  foreground: "#e8e8ed",
-  cursor: "#8f7cff",
-  cursorAccent: "#121214",
-  selectionBackground: "rgba(143,124,255,0.28)",
-  black: "#1c1c1e",
-  red: "#ff6961",
-  green: "#30d158",
-  yellow: "#ffd60a",
-  blue: "#409cff",
-  magenta: "#da8fff",
-  cyan: "#64d2ff",
-  white: "#d1d1d6",
-  brightBlack: "#636366",
-  brightRed: "#ff8a80",
-  brightGreen: "#5ee07c",
-  brightYellow: "#ffe066",
-  brightBlue: "#70b5ff",
-  brightMagenta: "#e6b0ff",
-  brightCyan: "#8fdcff",
-  brightWhite: "#f5f5f7",
-};
+// Terminal palette: Day or Night of "the narrator's desk" (src/lib/theme.ts).
+// Every terminal follows the theme live.
+useThemeStore.subscribe((st, prev) => {
+  if (st.name === prev.name) return;
+  const theme = xtermTheme(st.name);
+  for (const t of terminals.values()) t.term.options.theme = theme;
+});
 
 const terminals = new Map<string, ManagedTerminal>();
 
@@ -204,7 +187,7 @@ export function ensureTerminal(id: string, opts: SpawnOpts): ManagedTerminal {
   if (existing) return existing;
 
   const term = new XTerm({
-    theme: XTERM_THEME,
+    theme: xtermTheme(),
     fontFamily: '"JetBrains Mono", "Cascadia Code", "Fira Code", monospace',
     fontSize: BASE_FONT_SIZE * currentZoom,
     lineHeight: 1.4,
@@ -213,7 +196,8 @@ export function ensureTerminal(id: string, opts: SpawnOpts): ManagedTerminal {
     scrollback: 5000,
     cols: DEFAULT_COLS,
     rows: DEFAULT_ROWS,
-    allowTransparency: true,
+    // Opaque: with transparency the WebGL glyphs wash out on the Day paper
+    allowTransparency: false,
   });
   const fit = new FitAddon();
   term.loadAddon(fit);

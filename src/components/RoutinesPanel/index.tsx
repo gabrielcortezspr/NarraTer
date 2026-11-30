@@ -51,7 +51,7 @@ export default function RoutinesPanel() {
             >
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: STATUS_COLOR[r.status] }} />
-                <span className={`text-[10px] truncate flex-1 ${r.status === "enabled" ? "text-ink" : "text-ink-muted"}`}>
+                <span className={`text-2xs truncate flex-1 ${r.status === "enabled" ? "text-ink" : "text-ink-muted"}`}>
                   {r.name}
                 </span>
                 <div className="hidden group-hover:flex items-center gap-0.5 shrink-0">
@@ -72,7 +72,7 @@ export default function RoutinesPanel() {
                       onClick={() => { setConfirming(null); act(() => routineDelete(r.id)); }}
                       onMouseLeave={() => setConfirming(null)}
                       title="Click again to delete"
-                      className="px-1 text-[9px] text-danger-text hover:text-ink"
+                      className="px-1 text-2xs text-danger-text hover:text-ink"
                     >
                       delete?
                     </button>
@@ -83,7 +83,7 @@ export default function RoutinesPanel() {
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-1 mt-0.5 text-[9px] text-ink-faint">
+              <div className="flex items-center gap-1 mt-0.5 text-2xs text-ink-faint">
                 {r.target_id ? null : <Bell size={8} />}
                 <span className="truncate">
                   {r.schedule} → {targetName(r)}

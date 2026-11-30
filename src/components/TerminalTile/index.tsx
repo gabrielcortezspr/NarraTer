@@ -105,7 +105,14 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
   return (
     <div
       className="group relative flex flex-col w-full h-full rounded-xl overflow-hidden bg-surface border border-line transition-shadow duration-150"
-      style={{ boxShadow: selected ? "var(--ring-accent), var(--shadow-tile)" : "var(--shadow-tile)" }}
+      style={{
+        // Selected: the narrator's pen; waiting on you: the bookmark
+        boxShadow: selected
+          ? "var(--ring-accent), var(--shadow-tile)"
+          : sessionStatus === "attention"
+            ? "var(--ring-warn), var(--shadow-tile)"
+            : "var(--shadow-tile)",
+      }}
     >
       <NodeResizer
         minWidth={360}
@@ -115,36 +122,53 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
         handleStyle={{ width: 8, height: 8, borderRadius: 2, border: "1.5px solid var(--accent)", background: "var(--surface)" }}
       />
 
-      {/* Identity thread: 1px in the agent's colour, to scan the canvas */}
-      <div
-        className="h-px shrink-0 opacity-80"
-        style={{ background: `linear-gradient(90deg, transparent 4%, ${accentColor} 50%, transparent 96%)` }}
-      />
-
-      {/* Header — integrated with the tile; state always visible, actions on hover */}
-      <div className="flex items-center gap-2 h-[34px] pl-3 pr-2 shrink-0 cursor-grab active:cursor-grabbing select-none border-b border-line">
-        <StatusDot status={sessionStatus} />
-
-        <span title={preset.label} className="shrink-0 flex" style={{ color: accentColor }}>
-          <preset.Icon size={13} />
-        </span>
-
-        <span className="text-[12px] font-medium text-ink truncate min-w-0" title={`${data.label} · ${preset.label}${data.model ? ` · ${data.model}` : ""}`}>
-          {data.label}
-        </span>
-
-        {/* Model (an id: mono, neutral — not a state) */}
-        {data.model && <span className="shrink-0 font-mono text-2xs text-ink-muted">{data.model}</span>}
-
-        {/* Role: neutral chip with the role's colour as a dot */}
-        {data.roleName && (
-          <span className="shrink-0 flex items-center gap-1 h-[18px] px-1.5 rounded-full bg-hover text-2xs text-ink-2">
-            <span className="w-1.5 h-1.5 rounded-full" style={{ background: data.roleColor ?? "var(--text-3)" }} />
-            {data.roleName}
+      {/* Header: the character. Name in the narrator's voice (serif), the role
+          and the program in italics below, the state narrated on the right;
+          actions only on hover (docs/design.md, "Personagens") */}
+      <div className="flex items-center gap-2.5 h-[46px] pl-3 pr-2 shrink-0 cursor-grab active:cursor-grabbing select-none border-b border-line">
+        <span
+          title={preset.label}
+          className="relative shrink-0 flex items-center justify-center w-7 h-7 rounded-full"
+          style={{ color: accentColor, background: `color-mix(in srgb, ${accentColor} 13%, transparent)` }}
+        >
+          <preset.Icon size={14} />
+          <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-surface p-[2px] flex">
+            <StatusDot status={sessionStatus} />
           </span>
-        )}
+        </span>
+
+        <span className="flex flex-col min-w-0 leading-tight">
+          <span
+            className="font-serif text-[15px] font-semibold text-ink truncate"
+            title={`${data.label} · ${preset.label}${data.model ? ` · ${data.model}` : ""}`}
+          >
+            {data.label}
+          </span>
+          <span className="font-serif italic text-[12.5px] text-ink-muted truncate">
+            {data.roleName && (
+              <span
+                className="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle"
+                style={{ background: data.roleColor ?? "var(--text-3)" }}
+              />
+            )}
+            {data.roleName ? `${data.roleName.toLowerCase()} · ` : ""}
+            {preset.label}
+            {data.model ? ` · ${data.model}` : ""}
+          </span>
+        </span>
 
         <span className="flex-1" />
+
+        {/* The state, narrated (the dot on the avatar is the signal) */}
+        {(sessionStatus === "running" || sessionStatus === "attention") && (
+          <span
+            className={`shrink-0 font-serif italic text-[13px] group-hover:hidden ${
+              sessionStatus === "attention" ? "text-warn-text" : "text-accent-text"
+            }`}
+          >
+            {statusDot.label}
+          </span>
+        )}
 
         {/* Maestro mode: this agent may recruit/dismiss teammates and manage roles */}
         {agentType !== "shell" && (
@@ -156,7 +180,7 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
               : "Turn on Maestro mode (lets this agent recruit teammates)"}
             className={`nodrag shrink-0 flex items-center gap-1 h-[18px] px-1.5 rounded-full text-2xs font-medium transition-all duration-150 ${
               data.maestro
-                ? "text-queue bg-queue/10 border border-queue/25"
+                ? "text-queue-text bg-queue/10 border border-queue/25"
                 : "text-ink-muted hover:text-ink border border-transparent opacity-0 group-hover:opacity-100"
             }`}
           >
@@ -172,7 +196,7 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
               onMouseDown={(e) => e.stopPropagation()}
               onClick={(e) => { e.stopPropagation(); setShowQueueMenu((v) => !v); }}
               title={`${queuePending} message${queuePending > 1 ? "s" : ""} awaiting delivery — click to view`}
-              className="flex items-center gap-1 h-[18px] px-1.5 rounded-full text-2xs font-medium tabular-nums text-queue bg-queue/10 border border-queue/25"
+              className="flex items-center gap-1 h-[18px] px-1.5 rounded-full text-2xs font-medium tabular-nums text-queue-text bg-queue/10 border border-queue/25"
             >
               <Clock size={10} />
               {queuePending}
@@ -183,7 +207,7 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
                 onMouseDown={(e) => e.stopPropagation()}
               >
                 <div className="px-3 pt-1 pb-1.5 text-2xs uppercase tracking-[0.06em] text-ink-muted select-none">
-                  Message queue
+                  Lines waiting to be delivered
                 </div>
                 {queueItems.map((item, i) => (
                   <div
@@ -252,7 +276,7 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
           >
             <MessageSquare size={13} />
             {chatUnread > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-accent text-[10px] leading-[14px] font-medium text-white text-center tabular-nums">
+              <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-accent text-2xs leading-[15px] font-medium text-on-accent text-center tabular-nums">
                 {chatUnread}
               </span>
             )}
@@ -322,17 +346,22 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
           <span style={{ color: accentColor }}>
             <preset.Icon size={56} />
           </span>
-          <span className="text-3xl font-semibold tracking-tight text-ink truncate max-w-[90%]">{data.label}</span>
-          <span className="flex items-center gap-2 text-xl" style={{ color: statusDot.color }}>
-            <span className="w-3 h-3 rounded-full" style={{ background: statusDot.color }} />
+          <span className="font-serif text-5xl font-semibold tracking-tight text-ink truncate max-w-[90%]">{data.label}</span>
+          {data.roleName && (
+            <span className="font-serif italic text-2xl text-ink-muted truncate max-w-[90%]">{data.roleName.toLowerCase()}</span>
+          )}
+          <span className="flex items-center gap-3 font-serif italic text-3xl" style={{ color: statusDot.color }}>
+            <span className="w-4 h-4 rounded-full" style={{ background: statusDot.color }} />
             {statusDot.label}
+            {queuePending > 0 && <span className="not-italic font-sans text-2xl text-queue-text">· {queuePending} queued</span>}
           </span>
         </div>
       )}
 
       {/* Process exited: elegant overlay with in-place restart */}
       {sessionStatus === "exited" && (
-        <div className="absolute inset-x-0 top-[35px] bottom-0 z-10 flex flex-col items-center justify-center gap-3 bg-bg/70 backdrop-blur-sm nodrag">
+        <div className="absolute inset-x-0 top-[47px] bottom-0 z-10 flex flex-col items-center justify-center gap-3 bg-bg/70 backdrop-blur-sm nodrag">
+          <span className="font-serif italic text-[15px] text-ink-2">{data.label} has left the scene</span>
           <span className="text-xs text-ink-muted">
             Process exited{typeof exitCode === "number" ? ` · code ${exitCode}` : ""}
           </span>
@@ -341,7 +370,7 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
             onClick={(e) => { e.stopPropagation(); respawnTerminal(id); }}
             className="flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-[13px] font-medium bg-surface-2 border border-line text-ink hover:bg-raised hover:border-line-strong transition-colors"
           >
-            <RotateCcw size={12} /> Restart
+            <RotateCcw size={12} /> Bring back
           </button>
         </div>
       )}

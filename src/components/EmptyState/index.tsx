@@ -14,28 +14,27 @@ export default function EmptyState({ onTerminal }: { onTerminal: () => void }) {
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none select-none">
       <div className="flex flex-col items-center gap-5 -mt-10">
-        <div className="text-2xl font-semibold tracking-tight">
-          <span className="text-ink">Narra</span>
-          <span className="text-accent">Ter</span>
+        <div className="font-serif text-4xl font-semibold tracking-tight text-ink">
+          Narra<span className="italic font-normal">Ter</span>
         </div>
-        <p className="text-xs text-ink-muted">Your agent canvas is empty.</p>
+        <p className="font-serif italic text-[17px] text-ink-2">Every story starts with a character.</p>
 
         <div className="flex gap-3 pointer-events-auto">
           <button
             onClick={onTerminal}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium text-white bg-accent-dim hover:bg-accent transition-colors"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium text-on-accent bg-accent hover:bg-accent-dim transition-colors"
           >
-            <TerminalSquare size={14} /> New terminal
+            <TerminalSquare size={14} /> Place a character
           </button>
           <button
             onClick={() => setTool("note")}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium text-ink-muted bg-canvas-tile border border-canvas-border hover:text-ink hover:border-canvas-hover transition-colors"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium text-ink-2 bg-surface border border-line hover:text-ink hover:border-line-strong transition-colors"
           >
-            <StickyNote size={14} /> New note
+            <StickyNote size={14} /> Note in the margin
           </button>
         </div>
 
-        <div className="flex items-center gap-4 text-[10px] text-ink-faint">
+        <div className="flex items-center gap-4 text-2xs text-ink-muted">
           <span className="flex items-center gap-1.5"><Kbd>T</Kbd> terminal</span>
           <span className="flex items-center gap-1.5"><Kbd>N</Kbd> note</span>
           <span className="flex items-center gap-1.5"><Kbd>D</Kbd> draw</span>

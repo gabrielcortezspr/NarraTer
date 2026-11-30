@@ -2,87 +2,154 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tokens de design — perfil "Palco" (docs/design.md). Única fonte das cores do
-   app: o tailwind.config.js referencia estas variáveis; componentes usam as
-   classes (bg-surface, text-ink-muted, bg-accent/15…), nunca hex. Cores que
-   aceitam opacidade no Tailwind têm a versão em canais (-rgb). */
+/* Tokens de design — "A mesa do narrador" (docs/design.md, D27/D28). Única fonte
+   das cores do app: o tailwind.config.js referencia estas variáveis; componentes
+   usam as classes (bg-surface, text-ink-muted, bg-accent/15…), nunca hex.
+   Dois temas com os MESMOS nomes: Dia (padrão, :root) e Noite
+   ([data-theme="night"]). Quem escolhe é src/lib/theme.ts. Cores que aceitam
+   opacidade no Tailwind têm a versão em canais (-rgb). */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Superfícies, do fundo para a frente (base → elevado → flutuante) */
-  --bg-rgb: 11 11 12;
-  --term-rgb: 18 18 20;
-  --surface-rgb: 28 28 30;
-  --surface-2-rgb: 36 36 38;
-  --raised-rgb: 44 44 46;
-  --bg: rgb(var(--bg-rgb));
-  --term: rgb(var(--term-rgb));
-  --surface: rgb(var(--surface-rgb));
-  --surface-2: rgb(var(--surface-2-rgb));
-  --raised: rgb(var(--raised-rgb));
-  --glass: rgb(28 28 30 / 0.72);
-  --glass-blur: blur(24px) saturate(160%);
-  --hover: rgb(255 255 255 / 0.06);
-  --press: rgb(255 255 255 / 0.10);
-  --line: rgb(255 255 255 / 0.08);
-  --line-strong: rgb(255 255 255 / 0.14);
+  /* Papel: do fundo para a frente (mesa → página → flutuante) */
+  --bg-rgb: 244 239 228;        /* a mesa (canvas) */
+  --side-rgb: 236 229 213;      /* barra lateral: a capa */
+  --term-rgb: 251 248 241;      /* corpo do terminal */
+  --surface-rgb: 255 253 248;   /* páginas: personagens, painéis */
+  --surface-2-rgb: 243 238 227; /* campos, cabeçalhos de seção */
+  --raised-rgb: 255 254 251;    /* menus, popovers */
+  --glass: rgb(255 253 248 / 0.86);
+  --glass-blur: blur(20px) saturate(140%);
+  --hover: rgb(90 65 25 / 0.06);
+  --press: rgb(90 65 25 / 0.11);
+  --line: rgb(110 85 40 / 0.18);
+  --line-strong: rgb(110 85 40 / 0.32);
+  --dot: rgb(140 115 70 / 0.30);   /* pontos do caderno no canvas */
+  --scrim: rgb(40 30 15 / 0.32);
 
-  /* Texto (contrastes em docs/design.md) */
-  --text-rgb: 245 245 247;
+  /* Tinta (contrastes medidos em docs/design.md) */
+  --text-rgb: 30 36 51;
+  --text-2-rgb: 69 75 89;
+  --text-3-rgb: 104 95 82;
   --text: rgb(var(--text-rgb));
-  --text-2: rgb(235 235 245 / 0.72);
-  --text-3: rgb(235 235 245 / 0.55);
-  --text-4: rgb(235 235 245 / 0.30);
+  --text-2: rgb(var(--text-2-rgb));
+  --text-3: rgb(var(--text-3-rgb));
+  --text-4: rgb(var(--text-3-rgb) / 0.45);
 
-  /* Acento (o narrador) e estados */
-  --accent-rgb: 143 124 255;
-  --accent: rgb(var(--accent-rgb));
-  --accent-text: #b0a4ff;
-  --ok-rgb: 48 209 88;
-  --warn-rgb: 255 159 10;
-  --queue-rgb: 255 214 10;
-  --danger-rgb: 255 69 58;
-  --info-rgb: 100 210 255;
-  --ok: rgb(var(--ok-rgb));
-  --warn: rgb(var(--warn-rgb));
-  --queue: rgb(var(--queue-rgb));
-  --danger: rgb(var(--danger-rgb));
-  --danger-text: #ff6961;
-  --info: rgb(var(--info-rgb));
+  /* A caneta do narrador e os sinais de estado */
+  --accent-rgb: 47 74 138;
+  --accent-text: #2f4a8a;
+  --accent-dim: #22386b;
+  --on-accent: #ffffff;
+  --ok-rgb: 47 107 58;
+  --warn-rgb: 217 72 15;         /* o marcador: espera por você */
+  --queue-rgb: 183 121 31;
+  --danger-rgb: 180 35 24;
+  --info-rgb: 31 111 168;
+  --ok-text: #2f6b3a;
+  --warn-text: #9a3412;
+  --queue-text: #7a5300;
+  --danger-text: #b42318;
+  --highlight: #fff1a8;          /* marca-texto: o que mudou */
+
+  /* Nota na margem */
+  --note-bg: #fdf6d6;
+  --note-line: #eadb9e;
+  --note-rule: #efe2ad;
+  --note-text: #7a5d00;
+
+  /* Identidade dos agentes (só ícone e inicial; nunca fundo grande) */
+  --agent-shell: #6b6458;
+  --agent-claude: #b8572f;
+  --agent-codex: #1e2433;
+  --agent-gemini: #2f62c9;
+  --agent-opencode: #1f7a5c;
+  --agent-custom: #a8326e;
 
   /* Forma e movimento */
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 12px;
-  --shadow-tile: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px rgb(0 0 0 / 0.32);
-  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.45);
-  --ring-accent: 0 0 0 1.5px rgb(var(--accent-rgb)), 0 0 0 5px rgb(var(--accent-rgb) / 0.2);
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --radius-lg: 14px;
+  --shadow-tile: 0 1px 2px rgb(60 40 20 / 0.06), 0 4px 14px rgb(60 40 20 / 0.06);
+  --shadow-float: 0 2px 6px rgb(60 40 20 / 0.08), 0 12px 32px rgb(60 40 20 / 0.14);
+  --scroll-thumb: rgb(var(--text-rgb) / 0.18);
+  --scroll-thumb-hover: rgb(var(--text-rgb) / 0.30);
 
-  /* Nomes antigos → valores novos (componentes ainda não migrados) */
-  --canvas-bg: var(--bg);
-  --canvas-panel: var(--surface);
-  --canvas-tile: var(--surface);
-  --canvas-header: var(--surface-2);
-  --canvas-border: var(--line);
-  --canvas-hover: var(--hover);
-  --accent-dim: #7461e8;
-  --text-muted: var(--text-3);
-  --text-faint: var(--text-4);
-  --status-running: var(--accent);
-  --status-spawning: var(--text-3);
-  --status-idle: var(--ok);
-  --status-exited: var(--danger);
-  --agent-shell: #8e8e93;
-  --agent-claude: #d97757;
-  --agent-codex: #e5e5ea;
-  --agent-custom: #64d2ff;
-  --narrater-bg: var(--bg);
-  --narrater-tile: var(--surface);
-  --narrater-border: var(--line);
-  --narrater-accent: var(--accent);
-  --narrater-text: var(--text);
-  --narrater-muted: var(--text-3);
+  /* Fontes: as três vozes */
+  --font-serif: "Literata Variable", Georgia, serif;   /* o narrador */
+  --font-sans: "Inter Variable", -apple-system, "Segoe UI", sans-serif; /* a mesa */
+  --font-mono: "JetBrains Mono", "Cascadia Code", monospace; /* os personagens */
+}
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+
+  --bg-rgb: 28 27 24;
+  --side-rgb: 33 31 27;
+  --term-rgb: 34 32 28;
+  --surface-rgb: 39 37 32;
+  --surface-2-rgb: 48 45 39;
+  --raised-rgb: 52 49 43;
+  --glass: rgb(39 37 32 / 0.86);
+  --hover: rgb(255 240 210 / 0.06);
+  --press: rgb(255 240 210 / 0.10);
+  --line: rgb(255 240 210 / 0.11);
+  --line-strong: rgb(255 240 210 / 0.20);
+  --dot: rgb(255 240 210 / 0.10);
+  --scrim: rgb(0 0 0 / 0.5);
+
+  --text-rgb: 238 231 216;
+  --text-2-rgb: 207 198 179;
+  --text-3-rgb: 168 158 139;
+
+  --accent-rgb: 157 180 238;
+  --accent-text: #aec2f2;
+  --accent-dim: #8aa3e0;
+  --on-accent: #14182a;
+  --ok-rgb: 111 191 127;
+  --warn-rgb: 240 140 74;
+  --queue-rgb: 224 184 74;
+  --danger-rgb: 240 68 56;
+  --info-rgb: 124 192 234;
+  --ok-text: #8fd19c;
+  --warn-text: #f7b27f;
+  --queue-text: #ecc96a;
+  --danger-text: #ff8a80;
+  --highlight: #4a4320;
+
+  --note-bg: #302b1c;
+  --note-line: #4a4229;
+  --note-rule: #3e3824;
+  --note-text: #e5cb7a;
+
+  --agent-shell: #a89e8b;
+  --agent-claude: #e0896a;
+  --agent-codex: #eee7d8;
+  --agent-gemini: #8fb0f5;
+  --agent-opencode: #7fd1b0;
+  --agent-custom: #f0a0c8;
+
+  --shadow-tile: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 14px rgb(0 0 0 / 0.25);
+  --shadow-float: 0 2px 6px rgb(0 0 0 / 0.35), 0 12px 32px rgb(0 0 0 / 0.4);
+}
+
+/* Derivados (iguais nos dois temas) */
+:root {
+  --bg: rgb(var(--bg-rgb));
+  --side: rgb(var(--side-rgb));
+  --term: rgb(var(--term-rgb));
+  --surface: rgb(var(--surface-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --raised: rgb(var(--raised-rgb));
+  --accent: rgb(var(--accent-rgb));
+  --ok: rgb(var(--ok-rgb));
+  --warn: rgb(var(--warn-rgb));
+  --queue: rgb(var(--queue-rgb));
+  --danger: rgb(var(--danger-rgb));
+  --info: rgb(var(--info-rgb));
+  --ring-accent: 0 0 0 1.5px rgb(var(--accent-rgb)), 0 0 0 5px rgb(var(--accent-rgb) / 0.16);
+  --ring-warn: 0 0 0 1.5px rgb(var(--warn-rgb)), 0 0 0 5px rgb(var(--warn-rgb) / 0.14);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -93,7 +160,7 @@
   }
 }
 
-/* Camada de controle: vidro sobre o palco (docs/design.md, "Moldura") */
+/* Camada de controle: vidro sobre a mesa (docs/design.md, "Moldura") */
 .glass {
   background: var(--glass);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -117,15 +184,15 @@ html, body, #root {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--narrater-bg);
-  color: var(--narrater-text);
-  font-family: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
   font-size: 13px;
   letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased;
 }
 
-/* ── O palco (React Flow) ─────────────────────────────────────────────── */
+/* ── A mesa (React Flow) ─────────────────────────────────────────────── */
 .react-flow__background {
   background-color: var(--bg) !important;
 }
@@ -151,7 +218,7 @@ html, body, #root {
   opacity: 1;
 }
 
-/* Agente trabalhando: fluxo lento; fala atravessando: cometa */
+/* Personagem trabalhando: fluxo lento; fala atravessando: cometa */
 .narrater-pipe-flow {
   animation: narrater-flow 2.4s linear infinite;
 }
@@ -219,7 +286,7 @@ html, body, #root {
   overflow: hidden;
 }
 .react-flow__minimap-mask {
-  fill: rgb(0 0 0 / 0.45) !important;
+  fill: var(--press) !important;
 }
 
 .react-flow__controls {
@@ -296,14 +363,14 @@ html, body, #root {
 
 /* Scrollbar discreta: polegar fino com borda transparente (estilo macOS) */
 ::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.12);
+  background: var(--scroll-thumb);
   border: 3px solid transparent;
   background-clip: padding-box;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(255 255 255 / 0.22);
+  background: var(--scroll-thumb-hover);
   background-clip: padding-box;
 }
 

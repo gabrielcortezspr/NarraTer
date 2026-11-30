@@ -11,7 +11,6 @@ import type { Node, NodeProps } from "@xyflow/react";
 type PortalNode = Node<PortalNodeData, "portal">;
 
 // Identity of this node kind: icon and top thread only (docs/design.md)
-const ACCENT = "#64d2ff";
 const MOVE_THROTTLE_MS = 40;
 
 // A real browser tab (headless Chrome driven over CDP by the backend): the
@@ -132,7 +131,6 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
       className="flex flex-col w-full h-full rounded-xl overflow-hidden bg-surface border border-line transition-shadow duration-150"
       style={{ boxShadow: selected ? "var(--ring-accent), var(--shadow-tile)" : "var(--shadow-tile)" }}
     >
-      <div className="h-px shrink-0 opacity-80" style={{ background: `linear-gradient(90deg, transparent 4%, ${ACCENT} 50%, transparent 96%)` }} />
       <NodeResizer
         minWidth={320}
         minHeight={240}
@@ -148,11 +146,11 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
         title={data.title}
       >
         {loading ? (
-          <Loader2 size={12} style={{ color: ACCENT }} className="shrink-0 animate-spin" />
+          <Loader2 size={12} className="shrink-0 animate-spin text-ink-2" />
         ) : (
-          <Globe size={12} style={{ color: ACCENT }} className="shrink-0" />
+          <Globe size={12} className="shrink-0 text-ink-2" />
         )}
-        <span className="text-[10px] font-medium shrink-0 max-w-[90px] truncate" style={{ color: ACCENT }}>
+        <span className="font-serif text-[14px] font-semibold shrink-0 max-w-[110px] truncate text-ink">
           {data.label}
         </span>
         {[
@@ -241,7 +239,7 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
                 {data.url && (
                   <button
                     onClick={() => openUrl(data.url).catch(console.error)}
-                    className="text-[10px] text-ink-muted hover:text-ink underline"
+                    className="text-2xs text-ink-muted hover:text-ink underline"
                   >
                     Open in the external browser
                   </button>
