@@ -199,3 +199,33 @@ direto. Um `turn_eval --claude` com a versão atual responde isso e é a próxim
 Nas rodadas gravadas, o leitor ainda acertou o fim do turno: o rodapé ou o silêncio da tela (`SETTLE`) bastaram.
 A falha que motivou o estudo (backlog E5) **não era do leitor**: o app ainda não tinha visto o Claude pronto depois
 do boot (o primeiro `idle` chegou 8,7 s depois do Enter), e o relato ignorava o turno do boot (D32).
+
+## 8. `turn_eval` com o Claude Code 2.1.332, no PTY direto e no tmux (2026-11-30)
+
+**Método.**
+- `turn_eval --reps 3 --claude`, com o modelo haiku, no container Linux da sessão (Claude Code na web).
+- Duas mudanças no próprio `turn_eval`:
+  - o ambiente é limpo com a mesma regra do app (`is_inherited_session_var`); antes só 3 variáveis saíam;
+  - há quatro cenários `claude-tmux-*`. Na primeira rodada o tmux usava `-f /dev/null` (barra de status ligada).
+    Depois passou a usar o `TMUX_CONF` do app, e `NARRATER_EVAL_NO_TITLES=1` mede sem o repasse de título.
+- Os dados ficaram em `src-tauri/target/turn-eval-2.1.332`, `target/e6-antes` e `target/e6-depois` (efêmeros). As
+  duas gravações que viraram teste estão em `tests/transcripts/claude-2.1.332-tmux-*`.
+
+`[medido]` Acerto (3 repetições cada) e latência mediana (detecção − oráculo):
+
+| Cenário | PTY direto | tmux, `-f /dev/null` | tmux, conf do app | tmux, conf do app + títulos |
+|---|---|---|---|---|
+| claude short | 3/3 · 599 ms | 3/3 · 1375 ms | 3/3 · 1388 ms | 3/3 · 591 ms |
+| claude silent-tool | 3/3 · 574 ms | 3/3 · 1301 ms | 3/3 · 1332 ms | 3/3 · 540 ms |
+| claude long-answer | 3/3 · 577 ms | 3/3 · 1373 ms | 3/3 · 1766 ms | 3/3 · 584 ms |
+| claude permission | 3/3 · 160 ms | **0/3** (nunca) | 3/3 · 1372 ms | 3/3 · 160 ms |
+
+**Leitura.**
+- O 0/3 da permissão com `-f /dev/null` é um **artefato do método**, não do app. A barra de status do tmux ocupa a
+  última linha e o leitor não chega à regra de atenção. Com o conf do app (`status off`), a permissão é vista,
+  mas só depois de a tela assentar (~1,4 s).
+- Sem `set-titles`, o tmux não repassa o título do agente. O leitor perde o sinal da D11 (título de repouso + menu
+  = atenção, sem esperar a tela parar) e cai no `SETTLE`, ~0,8 s mais lento em todo fim de turno.
+- Com `set-titles on` e `set-titles-string '#{pane_title}'` (D33), o Claude no tmux volta à latência do PTY direto.
+- Consequência medida no app real: com o leitor mais rápido, os turnos medidos encurtaram, e uma tarefa de 6,6 s
+  ficou abaixo do `FINISH_MIN` de 8 s da D30, que caiu para 4 s (D33).
