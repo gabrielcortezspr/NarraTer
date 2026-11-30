@@ -123,6 +123,9 @@ trabalhava, e o relato se perdeu. Gravar a sessão (`.cast`), reproduzir com `tu
 **E6 · `turn_eval` com o Claude Code atual.** O 2.1.332 no tmux não anima mais o glifo do título
 (`pesquisa/leitor-de-estado.md` §7). Medir o leitor contra o oráculo com a versão atual, no PTY direto e no tmux,
 antes que um turno sem "esc to interrupt" no rodapé e com a tela parada vire um idle falso.
+> 2026-11-30: concluído (D33). Claude 2.1.332: 12/12 no PTY direto. No tmux, 12/12 mas ~0,8 s mais lento, porque o
+> tmux do app não repassava o título. Agora repassa, e a latência é igual à do PTY direto. O `FINISH_MIN` caiu
+> para 4 s, com 8 de 8 relatos no app real. O "0/3 na permissão" era artefato do conf vazio do turn_eval.
 
 ---
 
@@ -167,7 +170,7 @@ modelo `usedPercent`/`windowMinutes`/`resetsAt`; o front mostra uma barra fina p
 Feito para o Claude (D17). Pendente: Codex (`codex app-server`, `account/rateLimits/read`) e
 Gemini (`retrieveUserQuota`).
 
-**E · turn_eval vaza marcadores de sessão.** O `turn_eval` remove só 3 variáveis do ambiente do
+**E · turn_eval vaza marcadores de sessão.** (Resolvido em 2026-11-30, b14e536: usa `is_inherited_session_var`.) O `turn_eval` remove só 3 variáveis do ambiente do
 filho. O Claude medido herdou o id de sessão da sessão que o disparou (o `session_id` da statusline
 era o da sessão pai). Usar a mesma lista de `pty.rs` (`is_inherited_session_var`) e medir de novo.
 

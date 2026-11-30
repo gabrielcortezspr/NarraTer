@@ -1,0 +1,9 @@
+
+scenario                   runs  correct  premature  median lat.     max lat.
+tmux-silent                   3        3          0       604 ms       606 ms
+tmux-ticking                  3        3          0       780 ms       781 ms
+tmux-burst-then-silent        3        3          0       801 ms       801 ms
+claude-tmux-short             3        3          0       591 ms       595 ms
+claude-tmux-silent-tool       3        3          0       540 ms       600 ms
+claude-tmux-long-answer       3        3          0       584 ms       618 ms
+claude-tmux-permission        3        3          0       160 ms       198 ms

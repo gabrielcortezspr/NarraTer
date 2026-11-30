@@ -1,0 +1,8 @@
+rodada 1 espera=3 finished=1 "detail":"took 7 s" limite=0 finished depois de 9 s
+rodada 2 espera=0 finished=1 "detail":"took 7 s" limite=0 finished depois de 8 s
+rodada 3 espera=3 finished=1 "detail":"took 7 s" limite=0 finished depois de 8 s
+rodada 4 espera=0 finished=1 "detail":"took 6 s" limite=0 finished depois de 7 s
+rodada 5 espera=3 finished=1 "detail":"took 6 s" limite=0 finished depois de 8 s
+rodada 6 espera=0 finished=1 "detail":"took 9 s" limite=0 finished depois de 7 s
+rodada 7 espera=3 finished=1 "detail":"took 6 s" limite=0 finished depois de 8 s
+rodada 8 espera=0 finished=1 "detail":"took 10 s" limite=0 finished depois de 8 s

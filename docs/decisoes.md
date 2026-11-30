@@ -1305,3 +1305,53 @@ O turno do boot sem nenhum dos dois sinais continua sem relato.
 **Revisar se:** aparecer relato de "tarefa" que foi só a abertura do programa (Enter sem conteúdo durante o boot);
 um agente sem transcript perder relatos por prompt vindo de fora; ou o boot lento (12–14 s até o primeiro idle) se
 mostrar um problema do leitor de estado (E6).
+
+## D33 · O tmux repassa o título do agente; o relato conta tarefas a partir de 4 s
+
+`2026-11-30` · leitor de estado · `src-tauri/src/environments.rs` (`TMUX_CONF`, `tmux_title_args`), `src-tauri/src/pty.rs` (`FINISH_MIN`), `src-tauri/examples/turn_eval.rs`, `docs/pesquisa/leitor-de-estado.md` §7–§8, `docs/pesquisa/dados/e6/`
+
+**Contexto.** O Claude Code 2.1.332 não anima mais o glifo do título enquanto trabalha (`leitor-de-estado.md` §7).
+O `turn_eval` só media o Claude num PTY direto, mas o app roda os agentes dentro do tmux, porque os terminais
+persistentes vêm ligados por padrão. Faltava medir esse arranjo.
+
+**Decisão.**
+1. O tmux do app repassa o título do pane ao terminal do app: `set-titles on` e `set-titles-string
+   '#{pane_title}'`. Isso vale no `TMUX_CONF` e também encadeado no `new-session` (local) e no lançamento remoto,
+   porque um servidor de tmux já rodando ignora `-f`.
+2. O `turn_eval` mede com o `TMUX_CONF` do app e com o ambiente limpo pela regra do app.
+3. O `FINISH_MIN` do relato (D30) cai de 8 s para 4 s.
+
+**Alternativas consideradas.**
+- *Regra nova no `screen.rs` para o Claude sem glifo* (por exemplo, menu de permissão + tela piscando = atenção):
+  o sinal existe e só não chegava. Repassá-lo devolve a regra medida da D11 sem regra nova (D12).
+- *Ler o título direto do tmux* (`display -p '#{pane_title}'` a cada tick): custaria um processo por tick por
+  terminal; o `set-titles` entrega o título no mesmo fluxo que a tela.
+- *Manter o `FINISH_MIN` de 8 s*: com o leitor mais rápido, perdeu uma tarefa real de 6,6 s.
+- *`FINISH_MIN` de 2 s*: os piscados medidos chegam a 2,6 s; geraria relatos falsos.
+
+**Evidência.**
+- `[medido]` `turn_eval --reps 3 --claude`, Claude Code 2.1.332, haiku, container da sessão (tabela completa em
+  `leitor-de-estado.md` §8):
+  - Claude no tmux com o conf do app, sem títulos: 12/12 corretos, latência mediana de 1332 a 1766 ms;
+  - com títulos: 12/12, de 160 a 591 ms, igual ao PTY direto;
+  - permissão: de 1372 para 160 ms.
+- `[medido]` O "0/3 na permissão" da primeira medição veio do `-f /dev/null` do `turn_eval` (barra de status), não
+  do app. Foi corrigido no método, e o resultado está registrado como artefato.
+- `[medido]` `bench/e2e/relato.sh`, app real, com títulos. Os eventos `state` de 12+3 rodadas mostram:
+  - 34 piscados (running → idle sem tarefa) de até 2,6 s;
+  - tarefas reais de 6,6 a 12,2 s;
+  - com o limite de 8 s, 2 de 3 rodadas tiveram relato; a perdida mediu 6,6 s.
+- `[medido]` Com o limite de 4 s, 8 rodadas (4 com a corrida do boot forçada): 8 de 8 com relato e texto, nenhum
+  relato falso, `took` de 6 a 10 s, relato 7 a 9 s depois do Enter (antes, 9 a 12 s). Dados em `dados/e6/`.
+- `[medido]` `tests/transcripts/claude-2.1.332-tmux-{permission,silent-tool}` entram no `turn_transcripts`, que
+  passa.
+
+**Consequência.**
+- O título que o agente escreve agora chega ao app nos terminais persistentes, e o `TerminalTile` pode mostrá-lo.
+- Sessões antigas ganham o repasse na próxima vez que um terminal abre (comando encadeado), sem reiniciar o
+  servidor.
+- Tarefas de 4 a 8 s passam a ter relato.
+
+**Revisar se:** um agente usar o título de um jeito que o repasse atrapalhe (título piscando como trabalho); surgir
+relato falso de piscado acima de 4 s; ou uma versão do Claude voltar a animar o glifo (aí o tmux também repassa a
+animação, sem mudança).
