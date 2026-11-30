@@ -7,8 +7,13 @@ o estado vivo está em `docs/estado.md` e o índice da documentação em `docs/R
 
 NarraTer: um canvas infinito para terminais e agentes de IA no Linux (Tauri 2). Cada terminal é
 um nó; as arestas dizem quem pode falar com quem; os agentes conversam pela CLI `narrater`.
-Nasceu como o equivalente Linux do [Maestri](https://www.themaestri.app/en) (macOS) e hoje
-estuda também o [Orca](https://github.com/stablyai/orca) para a orquestração de agentes.
+Nasceu como o equivalente Linux do [Maestri](https://www.themaestri.app/en) (macOS).
+
+**Foco (D25): como desenvolver uma ADE (Agentic Development Environment)**, um ambiente de
+desenvolvimento cada vez mais sólido para agentes, sozinhos ou orquestrados. O método é comparativo:
+estudar várias ADEs (Maestri, [Orca](https://github.com/stablyai/orca) e outras), registrar cada uma
+em `docs/pesquisa/`, pegar o melhor de cada e medir no NarraTer. Orquestração é uma das capacidades
+da ADE, não a tese inteira: o padrão medido é um agente só (D22).
 
 ## Stack e comandos
 

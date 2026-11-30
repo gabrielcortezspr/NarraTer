@@ -21,7 +21,8 @@ Leia X quando Y. Cada fato mora num lugar só; regras permanentes estão no
 
 ## Pesquisa
 
-Estudos de outros projetos (skill `pesquisa`). Um arquivo por assunto.
+Estudos de outras ADEs e abordagens (skill `pesquisa`), com o que o NarraTer adota, adapta ou
+recusa de cada uma (D25). Um arquivo por assunto.
 
 | Arquivo | Assunto | Data |
 |---|---|---|

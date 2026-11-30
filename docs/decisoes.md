@@ -926,3 +926,47 @@ novo, porque os agentes já têm shell, mas o comando roda com o ambiente do app
 
 **Revisar se:** algum agente usar `--check` para rodar coisas que não são verificação; ou um projeto precisar do
 ambiente do terminal do alvo (virtualenv ativado, variáveis) para o check passar.
+
+## D25 · O projeto passa a ser sobre como construir uma ADE (Agentic Development Environment)
+
+`2026-11-30` · escopo · `CLAUDE.md`, `docs/README.md`
+
+**Contexto.** O NarraTer nasceu como "o Maestri no Linux" e depois virou também um estudo de orquestração
+multiagente (D19, D22). Os dois enquadramentos ficaram estreitos. O primeiro amarra o projeto a um produto só. O
+segundo põe a equipe de agentes no centro, mas o nosso próprio benchmark mostrou que um agente sozinho venceu a
+equipe nas duas tarefas (D22). O que o código de fato contém é mais amplo: terminais como API universal, leitor de
+estado pela tela, fila e `ask` duráveis, verificação pelo ambiente (`ask --check`), portais de navegador, andares
+com `git worktree`, rotinas, chat. Ou seja, um ambiente de desenvolvimento para agentes.
+
+**Decisão.** O título e o foco do projeto passam a ser **como desenvolver uma ADE**: um ambiente de
+desenvolvimento sólido para o trabalho de agentes de IA, sozinhos ou orquestrados. O método é comparativo: estudar
+várias ADEs (Maestri, Orca e outras), registrar cada uma em `docs/pesquisa/`, pegar o melhor de cada uma e medir no
+NarraTer. A orquestração continua sendo uma linha central, mas como uma das capacidades da ADE, não a tese inteira.
+
+**Alternativas consideradas.**
+- *Manter "Maestri para Linux"*: prende a agenda ao que um produto já tem e não dá margem para comparação nem para
+  contribuição própria.
+- *Manter "orquestração multiagente" como tese*: o resultado medido (D22) enfraquece uma tese centrada em equipe;
+  como capacidade dentro da ADE, o mesmo resultado vira uma regra de projeto ("um agente por padrão") em vez de uma
+  conclusão contra o próprio trabalho.
+- *Um "terminal infinito" ou canvas genérico*: descreve a interface, não o problema que o projeto resolve.
+
+**Evidência.**
+- `[citado]` Inventário das capacidades já implementadas: `docs/narrater-cli.md` e `docs/pesquisa/maestri.md`
+  (itens 1–7 da paridade).
+- `[medido]` D22: agente sozinho contra equipe, `relatorios/quando-orquestrar.pdf` e
+  `relatorios/equipe-ou-sozinho.pdf`.
+- `[inferido]` "ADE" é o termo que outros produtos do mesmo espaço usam para se descrever; a lista e as fontes
+  ficam para o estudo comparativo, e esta entrada não depende delas.
+
+**Consequência.**
+- As decisões futuras se justificam pelo que deixam o ambiente mais sólido para agentes (confiabilidade do `ask`,
+  verificação, isolamento, observabilidade), não só pelo que melhora a equipe.
+- A pesquisa ganha um eixo comparativo: cada ADE estudada entra em `docs/pesquisa/` com o que o NarraTer adota,
+  adapta ou recusa, e por quê.
+- Os princípios não mudam: D01 (terminal como API universal), aresta como permissão, D12 (regra medida contra o
+  programa real).
+
+**Revisar se:** o trabalho voltar a se concentrar numa única capacidade (por exemplo, só orquestração) a ponto de o
+enquadramento de ADE deixar de descrever o projeto; ou a comparação entre ADEs se mostrar inviável (produtos
+fechados demais para estudar).
