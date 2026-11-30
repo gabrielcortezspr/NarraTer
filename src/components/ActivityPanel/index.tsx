@@ -7,7 +7,7 @@ import { useActivityStore, visibleEvents, type ActivityKind } from "@/stores/act
 import { useCanvasStore } from "@/stores/canvas";
 import { useTerminalsStore } from "@/stores/terminals";
 import StatusDot, { STATUS_DOT } from "@/components/ui/StatusDot";
-import { FINISHED, NARRATED, WORDS } from "@/lib/narrative";
+import { FAILED_CHECK, FINISHED, NARRATED, WORDS } from "@/lib/narrative";
 
 // Activity panel (Ctrl+J): the log the backend writes as things happen
 // (activity.rs) — every turn state, every ask from request to answer, direct
@@ -35,7 +35,7 @@ const STATE_WORD: Record<string, string> = { running: NARRATED.running, idle: NA
 // How an ask ended, narrated (the status word stays in the tooltip)
 const ANSWER_WORD: Record<string, string> = {
   done: "answered", answered: "answered", attention: "stopped to ask for help",
-  timeout: "took too long", cancelled: "was cut off", failed: "failed the check", exited: "left before answering",
+  timeout: "took too long", cancelled: "was cut off", failed: FAILED_CHECK, exited: "left before answering",
 };
 
 const ANSWER_COLOR: Record<string, string> = {

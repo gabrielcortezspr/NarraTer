@@ -28,6 +28,9 @@ export const NARRATED: Record<SessionStatus, string> = {
   exited: "has left the scene",
 };
 
+/** An acceptance check (`ask --check`, D24) that failed: also waits on the narrator (F4). */
+export const FAILED_CHECK = "failed the check";
+
 /** A character finished a task you gave it and reports back (D30). */
 export const FINISHED = "finished";
 

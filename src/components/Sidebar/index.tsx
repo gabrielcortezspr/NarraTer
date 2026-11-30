@@ -20,7 +20,9 @@ import { useTerminalsStore } from "@/stores/terminals";
 import { liveSlices } from "@/stores/canvas";
 import type { TerminalNodeData } from "@/stores/canvas";
 import { presetOf } from "@/lib/agents";
-import { WORDS, NARRATED, sceneNumeral } from "@/lib/narrative";
+import { WORDS, NARRATED, FAILED_CHECK, sceneNumeral } from "@/lib/narrative";
+import { useActivityStore } from "@/stores/activity";
+import type { ActivityEvent } from "@/lib/tauri";
 import { useThemeStore, type ThemeChoice } from "@/lib/theme";
 import StatusDot from "@/components/ui/StatusDot";
 import { useAgentPanelStore } from "@/stores/agentPanel";
@@ -557,12 +559,25 @@ function WaitingSection({ onSwitch }: { onSwitch: (name: string) => Promise<void
       .filter((n) => n.type === "terminal" && sessions[n.id]?.status === "attention")
       .map((n) => ({ scene, id: n.id, data: n.data as TerminalNodeData }))
   );
-  if (waiting.length === 0) return null;
+  // Failed acceptance checks of the last FAILED_WINDOW_MS not yet looked at (F4):
+  // an agent may retry on its own, but the narrator should know
+  const events = useActivityStore((s) => s.events);
+  const [seen, setSeen] = useState<Set<string>>(readSeen);
+  const failures = events.filter(
+    (e) => e.kind === "answer" && e.status === "failed" && Date.now() - e.ts < FAILED_WINDOW_MS && !seen.has(failureKey(e))
+  );
+  const markSeen = (key: string) => {
+    const next = new Set(seen).add(key);
+    setSeen(next);
+    writeSeen(next);
+  };
+  const total = waiting.length + failures.length;
+  if (total === 0) return null;
   return (
     <div className="mx-3 mt-1 mb-2 px-2.5 pt-2.5 pb-1.5 rounded-xl bg-warn/10 border border-warn/25">
       <div className="flex items-baseline justify-between px-1 pb-1.5">
         <span className="font-serif italic text-[14px] text-warn-text">{WORDS.waiting}</span>
-        <span className="text-[12px] font-semibold tabular-nums text-warn-text">{waiting.length}</span>
+        <span className="text-[12px] font-semibold tabular-nums text-warn-text">{total}</span>
       </div>
       {waiting.map((w) => (
         <button
@@ -579,8 +594,57 @@ function WaitingSection({ onSwitch }: { onSwitch: (name: string) => Promise<void
           <span className="text-[12px] text-ink-muted">{w.scene}</span>
         </button>
       ))}
+      {failures.map((e) => (
+        <button
+          key={failureKey(e)}
+          title="Open its checks — the line will leave this list"
+          onClick={() => {
+            markSeen(failureKey(e));
+            revealNode(e.terminal);
+            useAgentPanelStore.getState().open(e.terminal, "checks");
+          }}
+          className="w-full flex flex-col gap-0.5 text-left px-1.5 py-1.5 rounded-lg hover:bg-surface transition-colors"
+        >
+          <span className="text-[13px] text-ink-2">
+            <b className="font-serif text-[14px] text-ink">{e.label}</b>{" "}
+            <span className="text-danger-text">{FAILED_CHECK}</span>
+          </span>
+          <span className="text-[12px] text-ink-muted">
+            asked by {e.peer_label ?? "?"} · {timeAgo(e.ts)}
+          </span>
+        </button>
+      ))}
     </div>
   );
+}
+
+/** Failed checks older than this leave the list on their own. */
+const FAILED_WINDOW_MS = 2 * 60 * 60 * 1000;
+const SEEN_KEY = "narrater.seen-failures";
+const failureKey = (e: ActivityEvent) => `${e.ts}-${e.ask ?? e.terminal}`;
+
+/** Which failures the narrator already opened: a per-viewer convenience, so
+    browser storage is enough; without it the list just shows them again. */
+function readSeen(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+function writeSeen(seen: Set<string>) {
+  try {
+    // Keep it small: only keys still inside the window matter
+    const cut = Date.now() - FAILED_WINDOW_MS;
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].filter((k) => Number(k.split("-")[0]) > cut)));
+  } catch {
+    /* only this session remembers */
+  }
+}
+
+function timeAgo(ts: number): string {
+  const m = Math.round((Date.now() - ts) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
 }
 
 /** The cast of the scene on screen: who is in it and how each one is. */

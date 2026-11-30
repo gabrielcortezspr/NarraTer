@@ -19,8 +19,8 @@ relato ao terminar (D30); página do personagem (D31); relato na corrida do boot
 
 ## Próximo passo
 
-F4: completar "Waiting on the narrator" com os asks que falharam no check (`failed`) e ainda não foram vistos;
-começar por `WaitingSection` em `src/components/Sidebar/index.tsx` (carregue a skill `front`).
+Relato com o Codex (U1): rodar `bench/e2e/relato.sh` com um personagem Codex (sem transcript: o relato diz só
+que terminou) e conferir o leitor de estado com ele; se o Codex não estiver instalado aqui, instalar com npm.
 
 ## Decisões pendentes
 

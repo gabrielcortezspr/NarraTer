@@ -214,6 +214,8 @@ moldura clara.
 
 **F4 · Caixa "Precisa de você".** Topo da barra lateral: agentes em `attention`, asks `failed`, pedidos de
 permissão; um clique centraliza o tile.
+> 2026-11-30: concluído. *Waiting on the narrator* lista quem está em `attention` (pedido de permissão incluído) e
+> os checks `failed` das últimas 2 h ainda não abertos.
 
 **F5 · Zoom semântico.** Abaixo de um zoom em que o texto do terminal fique menor que ~9 px, o tile vira
 cartão: nome, estado, última linha útil, fila.

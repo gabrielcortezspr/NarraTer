@@ -171,8 +171,12 @@ written* e o anel da caneta.
 
 **A capa (`Sidebar`, 264 px, `bg-side`).** De cima para baixo:
 1. a marca (pena + *Narra*Ter);
-2. **Waiting on the narrator**, que só aparece quando há alguém esperando, em todas as cenas
-   vivas, e leva ao personagem com um clique;
+2. **Waiting on the narrator**, que só aparece quando há algo esperando, em todas as cenas
+   vivas:
+   - personagens que *wait for you*; um clique leva até ele;
+   - checks de aceite que falharam nas últimas 2 h e ainda não foram abertos (*Dev failed the check*, em
+     `danger-text`); um clique abre a página dele na aba *Checks* e tira a linha da lista (o "visto" fica no
+     `localStorage`);
 3. **Scenes**, numeradas;
 4. **Cast of this scene**;
 5. Roles;
