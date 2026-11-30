@@ -37,7 +37,10 @@ cd $W && env HOME=$R/home DISPLAY=:77 TMUX_TMPDIR=$R/tmux IS_SANDBOX=1 TERM=xter
   "$BIN" > $R/app.log 2>&1 &
 APP=$!
 S=narrater-terminal_redator
-for i in $(seq 60); do TMUX_TMPDIR=$R/tmux tmux -L narrater-local has-session -t $S 2>/dev/null && break; sleep 1; done
+for i in $(seq 600); do TMUX_TMPDIR=$R/tmux tmux -L narrater-local has-session -t $S 2>/dev/null && break; sleep 0.1; done
+# Grava o terminal do personagem desde o começo (para o turn_replay, backlog E5)
+read PW PH < <(TMUX_TMPDIR=$R/tmux tmux -L narrater-local display -p -t $S '#{pane_width} #{pane_height}')
+TMUX_TMPDIR=$R/tmux tmux -L narrater-local pipe-pane -t $S "python3 -u $ROOT/bench/e2e/stamp.py $PW $PH > $R/out/pane.cast"
 # O Claude abre e fica pronto
 for i in $(seq 60); do
   TMUX_TMPDIR=$R/tmux tmux -L narrater-local capture-pane -p -t $S 2>/dev/null | grep -q "for shortcuts\|? for\|bypass permissions" && break
@@ -52,8 +55,10 @@ TMUX_TMPDIR=$R/tmux tmux -L narrater-local send-keys -t $S -l "Melhore o arquivo
 sleep 1
 TMUX_TMPDIR=$R/tmux tmux -L narrater-local send-keys -t $S Enter
 T0=$(date +%s)
+# Quando o prompt foi enviado, no relógio da gravação (meta para o turn_replay)
+python3 -c "import time; t0=float(open('$R/out/pane.cast.t0').read()); print('{\"enter_s\": %.3f}' % (time.time()-t0))" > $R/out/pane.meta.json 2>/dev/null
 LOG=$R/home/.config/narrater/activity.jsonl
-for i in $(seq 240); do
+for i in $(seq ${FINISH_WAIT:-240}); do
   grep -q '"kind":"finished"' $LOG 2>/dev/null && break
   [ $i -eq 20 ] && DISPLAY=:77 import -window root $R/out/2-trabalhando.png
   sleep 1
