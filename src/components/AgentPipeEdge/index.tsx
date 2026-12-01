@@ -4,6 +4,8 @@ import { useRope } from "@/lib/useRope";
 import { useTerminalsStore } from "@/stores/terminals";
 import { useCanvasStore } from "@/stores/canvas";
 import { pairKey, useLedgerStore } from "@/stores/ledger";
+import { useEdgeStyle } from "@/lib/edgeStyle";
+import EdgeBody from "@/components/EdgeBody";
 
 // A "line of dialogue" between two agents (docs/design.md, "O grafo"), drawn
 // as a rope (src/lib/rope.ts, D18): anchored on the sides that face each
@@ -15,7 +17,8 @@ import { pairKey, useLedgerStore } from "@/stores/ledger";
 // - messages queued: a yellow chip with the count at the middle;
 // - hover: the names of both ends ("A ↔ B").
 function AgentPipeEdge({ id, source, target, selected }: EdgeProps) {
-  const { ready, d: edgePath, mid, pathRef, midRef } = useRope(source, target);
+  const { ready, d: edgePath, mid, ink, a, b, pathRef, midRef, inkRef, endARef, endBRef } = useRope(source, target);
+  const style = useEdgeStyle((s) => s.style);
 
   const pending = useTerminalsStore((s) => (s.queues[target] ?? []).length);
   const targetStatus = useTerminalsStore((s) => s.sessions[target]?.status);
@@ -64,17 +67,20 @@ function AgentPipeEdge({ id, source, target, selected }: EdgeProps) {
       {/* Wide invisible path: easy to hover and click */}
       <path ref={pathRef} d={edgePath} stroke="transparent" strokeWidth={16} fill="none" />
 
-      {/* The line itself */}
-      <path
-        ref={pathRef}
+      {/* The line itself, in the chosen style (rope, ink or string) */}
+      <EdgeBody
+        style={style}
         id={id}
-        className="narrater-edge-line"
         d={edgePath}
-        stroke={selected ? "var(--accent)" : "rgb(var(--text-rgb))"}
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        fill="none"
-        style={{ opacity: baseOpacity, transition: "opacity 300ms var(--ease), stroke 150ms" }}
+        ink={ink}
+        a={a}
+        b={b}
+        selected={selected}
+        emphasis={baseOpacity}
+        pathRef={pathRef}
+        inkRef={inkRef}
+        endARef={endARef}
+        endBRef={endBRef}
       />
 
       {/* An endpoint is working: slow accent flow */}

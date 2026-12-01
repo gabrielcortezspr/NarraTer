@@ -51,6 +51,8 @@
   --queue-text: #7a5300;
   --danger-text: #b42318;
   --highlight: #fff1a8;          /* marca-texto: o que mudou */
+  --string-rgb: 168 52 40;       /* PROTÓTIPO: barbante vermelho (edgeStyle "string") */
+  --pin-rgb: 120 30 24;
 
   /* Nota na margem */
   --note-bg: #fdf6d6;
@@ -116,6 +118,8 @@
   --queue-text: #ecc96a;
   --danger-text: #ff8a80;
   --highlight: #4a4320;
+  --string-rgb: 214 98 80;
+  --pin-rgb: 236 130 110;
 
   --note-bg: #302b1c;
   --note-line: #4a4229;

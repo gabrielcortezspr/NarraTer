@@ -13,6 +13,7 @@ import {
   type Rope,
   type Vec,
 } from "@/lib/rope";
+import { inkOutline, seedOf } from "@/lib/edgeStyle";
 
 // Drives the rope of one connection (src/lib/rope.ts, D18): reads both nodes'
 // boxes and every other node as an obstacle, simulates only while something
@@ -64,6 +65,11 @@ export function useRope(source: string, target: string) {
   const rope = useRef<Rope | null>(null);
   const paths = useRef(new Set<SVGPathElement>());
   const mids = useRef(new Set<SVGGElement>());
+  // Edge styles (src/lib/edgeStyle.ts): filled ink outlines and the two ends
+  const inks = useRef(new Set<SVGPathElement>());
+  const endsA = useRef(new Set<SVGGElement>());
+  const endsB = useRef(new Set<SVGGElement>());
+  const seed = useMemo(() => seedOf(`${source}|${target}`), [source, target]);
   const raf = useRef<number | null>(null);
   const inputs = useRef<{ a: Vec; b: Vec; obstacles: Rect[] } | null>(null);
 
@@ -76,7 +82,17 @@ export function useRope(source: string, target: string) {
     mids.current.forEach((el) =>
       el.isConnected ? el.setAttribute("transform", `translate(${m.x.toFixed(1)},${m.y.toFixed(1)})`) : mids.current.delete(el)
     );
-  }, []);
+    if (inks.current.size) {
+      const outline = inkOutline(r.pts, seed);
+      inks.current.forEach((el) => (el.isConnected ? el.setAttribute("d", outline) : inks.current.delete(el)));
+    }
+    const place = (set: Set<SVGGElement>, p: Vec) =>
+      set.forEach((el) =>
+        el.isConnected ? el.setAttribute("transform", `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`) : set.delete(el)
+      );
+    place(endsA.current, r.pts[0]);
+    place(endsB.current, r.pts[r.pts.length - 1]);
+  }, [seed]);
 
   // Anchors and obstacles for this render; (re)start the simulation on change
   if (src && tgt) {
@@ -127,7 +143,21 @@ export function useRope(source: string, target: string) {
     if (el) mids.current.add(el);
   }, []);
 
-  const d = rope.current ? ropePath(rope.current.pts) : "";
-  const mid = rope.current ? midpoint(rope.current.pts) : { x: 0, y: 0 };
-  return { ready: !!(src && tgt), d, mid, pathRef, midRef };
+  const inkRef = useCallback((el: SVGPathElement | null) => {
+    if (el) inks.current.add(el);
+  }, []);
+  const endARef = useCallback((el: SVGGElement | null) => {
+    if (el) endsA.current.add(el);
+  }, []);
+  const endBRef = useCallback((el: SVGGElement | null) => {
+    if (el) endsB.current.add(el);
+  }, []);
+
+  const pts = rope.current?.pts;
+  const d = pts ? ropePath(pts) : "";
+  const mid = pts ? midpoint(pts) : { x: 0, y: 0 };
+  const ink = pts ? inkOutline(pts, seed) : "";
+  const a = pts ? pts[0] : { x: 0, y: 0 };
+  const b = pts ? pts[pts.length - 1] : { x: 0, y: 0 };
+  return { ready: !!(src && tgt), d, mid, ink, a, b, pathRef, midRef, inkRef, endARef, endBRef };
 }
