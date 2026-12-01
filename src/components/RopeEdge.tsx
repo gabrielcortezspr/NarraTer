@@ -1,32 +1,18 @@
 import { memo } from "react";
 import type { EdgeProps } from "@xyflow/react";
 import { useRope } from "@/lib/useRope";
-import { useEdgeStyle } from "@/lib/edgeStyle";
-import EdgeBody from "@/components/EdgeBody";
+import { NIB } from "@/lib/ink";
+import InkLine from "@/components/InkLine";
 
-// Plain connection (terminal ↔ portal, files, attachment…): the same rope
-// physics as the agent edges (D18), never animated, drawn in the chosen style.
+// Plain connection (character ↔ portal, files, attachment…): a fine nib, lighter
+// than a line of dialogue (D36), on the same rope physics (D18), never animated.
 function RopeEdge({ id, source, target, selected }: EdgeProps) {
-  const { ready, d, ink, a, b, pathRef, inkRef, endARef, endBRef } = useRope(source, target);
-  const style = useEdgeStyle((s) => s.style);
+  const { ready, d, ink, pathRef, inkRef } = useRope(source, target, NIB.fine);
   if (!ready) return null;
   return (
     <g>
       <path ref={pathRef} d={d} stroke="transparent" strokeWidth={14} fill="none" />
-      <EdgeBody
-        style={style}
-        id={id}
-        d={d}
-        ink={ink}
-        a={a}
-        b={b}
-        selected={selected}
-        emphasis={selected ? 0.7 : 0.16}
-        pathRef={pathRef}
-        inkRef={inkRef}
-        endARef={endARef}
-        endBRef={endBRef}
-      />
+      <InkLine id={id} ink={ink} selected={selected} strength={0.42} inkRef={inkRef} />
     </g>
   );
 }

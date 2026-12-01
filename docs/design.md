@@ -246,21 +246,28 @@ Sem Diretor, a página mostra o formulário do vazio.
 
 ## O grafo
 
+As conexões são **traços de tinta de caneta-tinteiro** (D36), desenhados sobre a física de corda
+(D18): saem do lado voltado para o outro nó, pendem com folga, contornam nós e balançam ao arrastar.
+O traço é um contorno preenchido de espessura variável (`src/lib/ink.ts`, `perfect-freehand`): cheio
+onde a pena pousa, mais fino no meio, com uma leve variação de pressão própria de cada fio e uma
+ponta afilada onde ela sai. Uma sombra suave por baixo é a tinta sangrando no papel. A tinta é
+`--text`: azul-escura de Dia, clara de Noite.
+
 | Elemento | Repouso | Ativo |
 |---|---|---|
-| Aresta personagem ↔ personagem | Corda fina, tinta a ~20%, sólida | Uma fala atravessa: pulso da caneta; a fala aparece citada |
-| Aresta com fila | — | Chip `queue` com o número de falas |
-| Aresta personagem → nota | Tracejada | Acende em hover |
+| Fala (personagem ↔ personagem) | Pena média (`NIB.dialogue`, 4,6), tinta a 80% | Trabalhando: a tinta "molhada", com a cor da caneta respirando sobre o traço (2,4 s). Uma fala: a caneta escreve o fio de uma ponta à outra (traço da caneta com halo e uma gota na ponta, ~0,7 s) e a tinta seca (~0,6 s) |
+| Ligação simples (personagem ↔ portal, arquivos, anexo) | Pena fina (`NIB.fine`, 2,8), tinta a 42% | Nunca anima |
+| Personagem → nota | Pontilhado de tinta (pontos a cada 6 px), 45% | Escurece em hover |
+| Selecionado | Tinta da caneta (`--accent`) | — |
+| Fio com fila | — | Chip `queue` com o número de falas |
+| Hover | A tinta escurece até 100% e aparece "A ↔ B" | — |
 | Alças | Invisíveis | Aparecem no hover do tile; halo da caneta |
-
-As conexões são cordas (D18): saem do lado voltado para o outro nó, pendem com folga, contornam
-nós e balançam ao arrastar.
 
 ## Movimento
 
 - Hover e cor: 120 ms `ease-out`.
 - Painéis: 180 ms `var(--ease)`.
-- Pulso de fala: 900 ms.
+- Uma fala: a caneta escreve o fio em ~0,7 s e a tinta seca em ~0,6 s (1,3 s ao todo).
 - Ponto "trabalhando": 1,6 s de respiração.
 - Espera por você: um anel que pulsa.
 - Com `prefers-reduced-motion`, nada se move; só a cor muda.

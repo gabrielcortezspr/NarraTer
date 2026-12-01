@@ -4,21 +4,20 @@ import { useRope } from "@/lib/useRope";
 import { useTerminalsStore } from "@/stores/terminals";
 import { useCanvasStore } from "@/stores/canvas";
 import { pairKey, useLedgerStore } from "@/stores/ledger";
-import { useEdgeStyle } from "@/lib/edgeStyle";
-import EdgeBody from "@/components/EdgeBody";
+import InkLine from "@/components/InkLine";
 
-// A "line of dialogue" between two agents (docs/design.md, "O grafo"), drawn
-// as a rope (src/lib/rope.ts, D18): anchored on the sides that face each
-// other, hanging with a little slack, swaying when a node moves and going
-// around other nodes instead of under them.
-// - at rest: a thin, calm curve with no label;
-// - an endpoint working: the curve brightens and a slow accent flow runs on it;
-// - a message travels: a comet of light crosses the curve;
+// A "line of dialogue" between two characters (docs/design.md, "O grafo"),
+// drawn in fountain-pen ink (D36) along a rope (src/lib/rope.ts, D18):
+// anchored on the sides that face each other, hanging with a little slack,
+// swaying when a node moves and going around other nodes.
+// - at rest: a hand-drawn ink line, no label;
+// - an endpoint working: the ink is still wet (the pen colour breathes on it);
+// - a line is spoken: the pen writes it from one end to the other, in its
+//   colour, and the ink dries;
 // - messages queued: a yellow chip with the count at the middle;
 // - hover: the names of both ends ("A ↔ B").
 function AgentPipeEdge({ id, source, target, selected }: EdgeProps) {
-  const { ready, d: edgePath, mid, ink, a, b, pathRef, midRef, inkRef, endARef, endBRef } = useRope(source, target);
-  const style = useEdgeStyle((s) => s.style);
+  const { ready, d: edgePath, mid, ink, pathRef, midRef, inkRef } = useRope(source, target);
 
   const pending = useTerminalsStore((s) => (s.queues[target] ?? []).length);
   const targetStatus = useTerminalsStore((s) => s.sessions[target]?.status);
@@ -43,77 +42,54 @@ function AgentPipeEdge({ id, source, target, selected }: EdgeProps) {
   useEffect(() => {
     if (!pulse) return;
     setPulsing(true);
-    const t = setTimeout(() => setPulsing(false), 1100);
+    const t = setTimeout(() => setPulsing(false), 1400); // the write animation (index.css)
     return () => clearTimeout(t);
   }, [pulse]);
 
-  const glowId = `pipe-glow-${id}`;
   if (!ready) return null;
-  const baseOpacity = selected ? 0.7 : pulsing ? 0.6 : working ? 0.35 : 0.18;
   const chipW = 26 + String(pending).length * 7;
 
   return (
     <g className="narrater-pipe">
-      <defs>
-        <filter id={glowId} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2.5" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-
       {/* Wide invisible path: easy to hover and click */}
       <path ref={pathRef} d={edgePath} stroke="transparent" strokeWidth={16} fill="none" />
 
-      {/* The line itself, in the chosen style (rope, ink or string) */}
-      <EdgeBody
-        style={style}
-        id={id}
-        d={edgePath}
-        ink={ink}
-        a={a}
-        b={b}
-        selected={selected}
-        emphasis={baseOpacity}
-        pathRef={pathRef}
-        inkRef={inkRef}
-        endARef={endARef}
-        endBRef={endBRef}
-      />
+      {/* The line itself, in ink */}
+      <InkLine id={id} ink={ink} selected={selected} strength={0.8} wet={working && !pulsing} inkRef={inkRef} />
 
-      {/* An endpoint is working: slow accent flow */}
-      {working && !pulsing && (
-        <path
-          ref={pathRef}
-          d={edgePath}
-          pathLength={1}
-          stroke="var(--accent)"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          strokeDasharray="0.02 0.06"
-          fill="none"
-          className="narrater-pipe-flow"
-          style={{ opacity: 0.7 }}
-        />
-      )}
-
-      {/* A message travels: comet of light along the curve */}
+      {/* A line is spoken: the pen writes it end to end, then the ink dries */}
       {pulsing && (
-        <path
-          key={pulse}
-          ref={pathRef}
-          d={edgePath}
-          pathLength={1}
-          stroke="var(--accent)"
-          strokeWidth={3}
-          strokeLinecap="round"
-          strokeDasharray="0.18 1"
-          fill="none"
-          filter={`url(#${glowId})`}
-          className="narrater-pipe-comet"
-        />
+        <g key={pulse} className="narrater-ink-write-group">
+          {/* A soft halo of the pen's colour, so the writing reads over dark ink */}
+          <path
+            ref={pathRef}
+            d={edgePath}
+            pathLength={1}
+            stroke="var(--accent)"
+            strokeWidth={9}
+            strokeLinecap="round"
+            fill="none"
+            className="narrater-ink-write"
+            style={{ filter: "blur(3px)", opacity: 0.35 }}
+          />
+          <path
+            ref={pathRef}
+            id={`${id}-write`}
+            d={edgePath}
+            pathLength={1}
+            stroke="var(--accent)"
+            strokeWidth={4.6}
+            strokeLinecap="round"
+            fill="none"
+            className="narrater-ink-write"
+          />
+          {/* The nib: a drop of ink running from one character to the other */}
+          <circle r={4.5} fill="var(--accent)" className="narrater-ink-nib">
+            <animateMotion dur="715ms" fill="freeze" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.2 0.8 0.2 1">
+              <mpath href={`#${id}-write`} />
+            </animateMotion>
+          </circle>
+        </g>
       )}
 
       {/* Queued messages: count chip at the middle */}

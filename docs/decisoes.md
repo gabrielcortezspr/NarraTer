@@ -1504,3 +1504,54 @@ O pedido dele: ao criar uma cena, dizer para que ela serve e já receber a orque
 - Diretores montarem equipe sem motivo, contra a D22, em mais de uma rodada;
 - usuários preferirem que a cena espere confirmação antes do primeiro passo;
 - o Claude deixar de aceitar os aliases de família.
+
+## D36 · Os fios entre personagens são traços de tinta de caneta-tinteiro
+
+`2026-12-01` · design · `src/lib/ink.ts`, `src/components/InkLine.tsx`, `src/components/{AgentPipeEdge,RopeEdge,AgentNoteEdge}`, `src/index.css` (`narrater-ink-*`), `docs/design.md` "O grafo"
+
+**Contexto.** O usuário achou a corda que liga os personagens "sem cor, sem vida": um traço de 1,25–1,5 px com 16–18%
+de opacidade, que quase some no papel (`RopeEdge.tsx` antes desta mudança). Ele propôs duas direções, barbante
+vermelho de quadro ou rastro de tinta de caneta-tinteiro, e pediu protótipos das duas para comparar.
+
+**Decisão.** Os fios são traços de tinta, desenhados sobre a física de corda da D18, que não muda.
+- **O traço:** contorno preenchido de espessura variável, cheio onde a pena pousa, mais fino no meio, com uma
+  pressão própria por fio (semente estável do par de nós) e uma ponta afilada onde a pena sai. A queda no meio e o
+  afilamento acompanham o comprimento, para o fio curto não virar agulha. Uma cópia desfocada por baixo faz a
+  tinta sangrar no papel.
+- **Três penas:** a fala entre personagens (4,6, tinta a 80%), a ligação simples com portal ou arquivo (2,8, a
+  42%) e a ligação com nota, em pontilhado de tinta (45%).
+- **Estado:** com um personagem trabalhando, a cor da caneta respira sobre o traço ("tinta molhada"). Numa fala,
+  a caneta escreve o fio de uma ponta à outra (traço com halo e uma gota de tinta na ponta) e a tinta seca.
+
+**Alternativas consideradas.**
+- *Barbante vermelho com alfinetes* (protótipo no commit 5ead4a6, `docs/pesquisa/img/fios-prototipo-*.png`):
+  mais lúdico, mas é a metáfora do quadro de investigação, não a da mesa do narrador (D28). Além disso o vermelho
+  já significa "falhou" ou "saiu de cena" na base (D13): com várias ligações, a mesa ficaria em alerta. Recusado
+  pelo usuário depois de ver os dois.
+- *Manter a corda e só aumentar espessura e opacidade*: resolve o "apagado", mas não dá personalidade, que era o
+  pedido.
+- *Traço de tinta com largura fixa* (`stroke` simples): mais barato, mas sem a variação de pressão a linha não lê
+  como feita à mão.
+- *Pulso de luz da fala, como antes* (cometa com brilho): de Dia, a caneta azul-tinta sobre a tinta azul-escura
+  quase não aparecia (primeira versão, observado nas capturas). A escrita com halo e gota resolve.
+
+**Evidência.**
+- `[observado]` Capturas do front real com o backend falso, de Dia e de Noite (cena com fios longos, um vertical
+  curto, um personagem trabalhando e uma fala disparada pelo evento `narrater_msg`): `docs/pesquisa/img/
+  fios-prototipo-close.png` (corda, tinta e barbante) e `fios-tinta-close.png`, `fios-tinta-fala-dia.png` (a
+  versão final). Na fala de Dia, quadros a 180, 420, 700 e 1200 ms mostram o fio azul com halo e, depois, a tinta
+  seca.
+- `[observado]` A primeira versão afilava as duas pontas, e o fio vertical curto virava "agulha". Sem afilar a
+  largada e com a queda do meio proporcional ao comprimento, ele passou a ler como traço de pena.
+- `[observado]` Escolha do usuário entre os dois protótipos: a tinta.
+- `[inferido]` Custo: um `getStroke` por fio por quadro da física, só enquanto a corda se mexe (ela para ao
+  assentar, `ROPE.settleFrames`); não foi medido com dezenas de fios.
+
+**Consequência.**
+- Os fios passam a ser o elemento mais visível da mesa depois dos personagens, e a escrita da fala vira o momento
+  de movimento mais marcante.
+- O protótipo do barbante (seletor no `localStorage`, tokens `--string`/`--pin`, `EdgeBody`, `edgeStyle.ts`) saiu do
+  código.
+
+**Revisar se:** uma cena com dezenas de fios ficar pesada (medir o custo do `getStroke` por quadro); a tinta escura
+competir com o texto dos personagens na vista geral; ou o usuário quiser a cor do fio ligada ao papel dos personagens.

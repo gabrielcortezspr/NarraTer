@@ -2,8 +2,9 @@ import { memo } from "react";
 import type { EdgeProps } from "@xyflow/react";
 import { useRope } from "@/lib/useRope";
 
-// Agent → note: a quiet dashed thread (docs/design.md, "O grafo"). It is a
-// reference, not a conversation, so it never animates; it brightens on hover.
+// Agent → note: a dotted line of ink (D36, docs/design.md "O grafo"), the way
+// one points from the text to a note in the margin. A reference, not a
+// conversation: it never animates; it darkens on hover.
 function AgentNoteEdge({ id, source, target, selected }: EdgeProps) {
   // A rope too (D18): anchored on the facing sides, around other nodes
   const { ready, d: edgePath, pathRef } = useRope(source, target);
@@ -15,14 +16,14 @@ function AgentNoteEdge({ id, source, target, selected }: EdgeProps) {
       <path
         ref={pathRef}
         id={id}
-        className="narrater-edge-line"
+        className="narrater-ink"
         d={edgePath}
         stroke={selected ? "var(--accent)" : "rgb(var(--text-rgb))"}
-        strokeWidth={1.25}
-        strokeDasharray="3 5"
+        strokeWidth={2.2}
+        strokeDasharray="0.1 6"
         strokeLinecap="round"
         fill="none"
-        style={{ opacity: selected ? 0.7 : 0.14, transition: "opacity 200ms var(--ease)" }}
+        style={{ opacity: selected ? 1 : 0.45, transition: "opacity 200ms var(--ease)" }}
       />
     </g>
   );

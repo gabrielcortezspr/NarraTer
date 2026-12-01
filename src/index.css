@@ -51,8 +51,6 @@
   --queue-text: #7a5300;
   --danger-text: #b42318;
   --highlight: #fff1a8;          /* marca-texto: o que mudou */
-  --string-rgb: 168 52 40;       /* PROTÓTIPO: barbante vermelho (edgeStyle "string") */
-  --pin-rgb: 120 30 24;
 
   /* Nota na margem */
   --note-bg: #fdf6d6;
@@ -118,8 +116,6 @@
   --queue-text: #ecc96a;
   --danger-text: #ff8a80;
   --highlight: #4a4320;
-  --string-rgb: 214 98 80;
-  --pin-rgb: 236 130 110;
 
   --note-bg: #302b1c;
   --note-line: #4a4229;
@@ -228,6 +224,35 @@ html, body, #root {
 }
 @keyframes narrater-flow {
   to { stroke-dashoffset: -0.08; }
+}
+/* Os fios de tinta (D36): passar o mouse escurece a tinta; um personagem
+   trabalhando deixa a tinta "molhada" (um brilho da caneta que respira); uma
+   fala é a caneta escrevendo o fio de uma ponta à outra, que depois seca. */
+.react-flow__edge:hover .narrater-ink {
+  opacity: 1 !important;
+}
+.narrater-ink-wet {
+  animation: narrater-ink-wet 2.4s ease-in-out infinite;
+}
+@keyframes narrater-ink-wet {
+  0%, 100% { opacity: 0.12; }
+  50% { opacity: 0.5; }
+}
+.narrater-ink-write {
+  stroke-dasharray: 1 1;
+  animation: narrater-ink-write 1300ms var(--ease) forwards;
+}
+.narrater-ink-nib {
+  animation: narrater-ink-nib 1300ms var(--ease) forwards;
+}
+@keyframes narrater-ink-nib {
+  0%, 50% { opacity: 1; }
+  70%, 100% { opacity: 0; }
+}
+@keyframes narrater-ink-write {
+  0% { stroke-dashoffset: 1; opacity: 0.95; }
+  55% { stroke-dashoffset: 0; opacity: 0.95; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
 }
 .narrater-pipe-comet {
   animation: narrater-comet 900ms var(--ease) forwards;
