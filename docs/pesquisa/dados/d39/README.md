@@ -22,3 +22,7 @@ opção alcança isso.
 
 No app real, a tela do Claude Code 2.1.332 (tema "light") tem todas as linhas com 5,8:1 ou mais (máximo 19,8):
 ele não usa "dim" nessas telas.
+
+**Verificação final** (`app-real-1x-dia-peso500.png`): app compilado com o peso 500, Xvfb 1600×960 (1x), Claude
+Code 2.1.332 (tema "light") depois de uma tarefa real. As 12 linhas de texto do terminal medem de 5,3 a 19,8:1,
+com mediana de 11,4:1. Todas passam de 4,5:1.
