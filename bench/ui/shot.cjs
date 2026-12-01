@@ -1,6 +1,6 @@
 // Capturas do front real com o backend falso (mock.js), de Dia e de Noite.
 //
-//   npm run ui:shot                 # → /tmp/narrater-ui/{dia,noite,historia,personagem,mudancas}.png
+//   npm run ui:shot                 # → /tmp/narrater-ui/{dia,noite,historia,personagem,cena-vazia,premissa,mudancas}.png
 //   npm run ui:shot -- ./saida      # outro diretório
 //
 // Sobe o Vite numa porta livre, abre o Chromium do Playwright em 1600×960,
@@ -48,6 +48,7 @@ const freePort = () =>
     const page = await browser.newPage({ viewport: { width: 1600, height: 960 } });
     page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
     await page.addInitScript((t) => { try { localStorage.setItem("narrater.theme", t); } catch {} }, theme);
+    if (act === "empty") await page.addInitScript(() => { window.__MOCK_EMPTY = true; });
     await page.addInitScript({ path: path.join(__dirname, "mock.js") });
     await page.goto(url);
     await page.waitForTimeout(3000);
@@ -63,11 +64,15 @@ const freePort = () =>
     // The character's page (F6): Dev's story, then what it changed
     const openDev = (p) => p.getByRole("button", { name: "Open Dev's page" }).click();
     await shoot("personagem", "day", openDev);
+    // Setting the scene from a premise (D35): the empty scene, and the premise page
+    await shoot("cena-vazia", "day", "empty");
+    await shoot("cena-vazia-noite", "night", "empty");
+    await shoot("premissa", "day", (p) => p.getByRole("button", { name: /The premise/ }).first().click());
     await shoot("mudancas", "night", async (p) => { await openDev(p); await p.getByRole("tab", { name: "What changed" }).click(); });
   } finally {
     await browser.close();
     try { process.kill(-vite.pid); } catch { vite.kill(); }
   }
-  console.log(`Capturas em ${out}: dia.png, noite.png, historia.png, personagem.png, mudancas.png`);
+  console.log(`Capturas em ${out}: dia.png, noite.png, historia.png, personagem.png, cena-vazia.png, cena-vazia-noite.png, premissa.png, mudancas.png`);
   if (errors.length) { console.log("Erros na página:\n" + errors.join("\n")); process.exitCode = 1; }
 })();

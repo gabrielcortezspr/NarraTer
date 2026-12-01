@@ -33,6 +33,19 @@ fn expand_tilde(path: &str) -> PathBuf {
     PathBuf::from(path)
 }
 
+/// Creates a directory (and its parents) for a scene that has none yet and
+/// returns its absolute path. A scene set from a premise works in its own
+/// folder, so a personal task (D26) never lands inside some repository.
+#[tauri::command]
+pub fn fs_make_dir(path: String) -> Result<String, String> {
+    let dir = expand_tilde(path.trim());
+    if !dir.is_absolute() {
+        return Err(format!("{}: not an absolute path", dir.display()));
+    }
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {}", dir.display(), e))?;
+    Ok(dir.to_string_lossy().to_string())
+}
+
 #[tauri::command]
 pub fn fs_list_dir(path: String) -> Result<Vec<FsEntry>, String> {
     let dir = expand_tilde(&path);

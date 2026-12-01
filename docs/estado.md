@@ -5,34 +5,31 @@ Máximo de ~30 linhas: se passar disso, algo aqui deveria estar num commit ou nu
 
 ## Última sessão
 
-2026-11-30, Gabriel com Claude Code, branch `ccr-eb01a411-gzayfm`. O projeto virou "como construir uma ADE" para
-agentes em geral, inclusive uso pessoal (D25, D26); estudo de ADEs; front novo "a mesa do narrador" (D27–D29);
-relato ao terminar (D30); página do personagem (D31); relato na corrida do boot (D32); tmux repassa o título, Claude 2.1.332 medido (D33); terminal de Dia legível com qualquer tema (D34).
+2026-11-30, Gabriel com Claude Code, `main`, no notebook do Gabriel. Feitos: o `iniciar.sh` (abre o app, compila
+só quando o código muda) e o atalho no menu; a instalação antiga (cópia em `~/Projects/NarraTer`) foi desinstalada.
+Depois, a cena a partir da premissa (D35, etapa C do backlog).
 
 ## Onde parou
 
-- O front inteiro está na base "a mesa do narrador" (Dia/Noite, Literata, vocabulário do Narrador), protegida
-  pela skill `front`, pelo agente `front-narrador`, por `npm run check:design` (também como hook) e por `npm run ui:shot`.
-- Relato ao terminar e página do personagem funcionam no app real (`bench/e2e/relato.sh`, Claude Code de verdade):
-  12 de 12 depois da corrida do boot (D32) e 8 de 8 depois do repasse de título e do `FINISH_MIN` de 4 s (D33);
-  o leitor de estado está medido com o Claude Code 2.1.332 no PTY e no tmux (`leitor-de-estado.md` §8).
+- A cena vazia pergunta a premissa. *Set the scene* põe um Diretor (Maestro, papel gerado) que recebe a deixa
+  quando fica pronto, monta o elenco (D22), abre portais e começa. A aba *The premise* fica na capa, acima do elenco.
+- O modelo agora se escolhe em chips (aliases do CLI); "opus 5.5" gravado é corrigido para `opus`.
+- As skills dizem que há navegador (portal) para qualquer site.
+- No app real, `bench/e2e/premissa.sh` passou nas 2 rodadas: LinkedIn (sozinho, portal no login, nota, notificação)
+  e elenco (3 portais, Reviewer por `--spec`, revisão feita). Dados em `pesquisa/dados/premissa/`.
 
 ## Próximo passo
 
-Relato com o Codex (U1): rodar `bench/e2e/relato.sh` com um personagem Codex (sem transcript: o relato diz só
-que terminou) e conferir o leitor de estado com ele. Precisa de uma chave da OpenAI no ambiente (`@openai/codex`
-0.172.0 instala por npm; sem chave, não autentica). Sem a chave, o próximo é O8 do backlog (tirar o líder entre as fases).
+C7 do backlog: o login no portal vira item de *Waiting on the narrator*. Depois, C5 (Diretor Codex/Gemini) e C6
+(*Give a new direction* medido no app real). O Codex ainda depende de uma chave da OpenAI (U1).
 
 ## Decisões pendentes
 
-- Relato também como notificação do sistema quando a janela está sem foco? (U1)
-- Herdadas: chave Automatic teams (liga/desliga ou "propor e confirmar"); O3 (tela ociosa × `narrater done`).
+- Herdadas: relato como notificação do sistema (U1); Automatic teams; O3.
 
 ## Lembrar
 
-- App real aqui: `npx tauri build --no-bundle` (com `cargo build --release` o binário procura o servidor do Vite);
-  precisa de `libwebkit2gtk-4.1-dev` e `xdotool` (apt), de `Xvfb :77` e `IS_SANDBOX=1`. O Claude autentica pelo ambiente.
-- A cota do Claude neste ambiente acaba (limite de 5 h): rodadas com "You've hit your limit" na tela não valem.
-- O disco do contêiner enche com `target/` e rodadas: apague `target/debug/incremental` e `/tmp/nt*` antigos.
-- O socket do tmux não aceita caminhos longos: rode testes de ponta a ponta em `/tmp/<curto>`.
-- Não usar `pkill -f` com padrão que aparece na própria linha de comando.
+- Neste notebook não há Xvfb, xdotool nem tmux. O E2E roda na tela do usuário com HOME separado (as credenciais do
+  Claude entram por link). O Playwright do `ui:shot` não é global: use `NODE_PATH` com um `npm i playwright@1.49.1`.
+- A cena "Linkedin" antiga do usuário aponta para `~/Projects/NarraTer/Area de Teste` (cópia velha do repositório).
+- App real: `npx tauri build --no-bundle`; ou `./iniciar.sh`. Não usar `pkill -f` com padrão da própria linha.

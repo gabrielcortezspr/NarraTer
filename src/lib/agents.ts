@@ -19,6 +19,16 @@ export interface AgentPreset {
   skipPermissionsArgs?: string[];
   /** Flag that picks the model (`--model sonnet`), when the CLI has one. */
   modelFlag?: string;
+  /** Models offered as choices (the CLI's own aliases, so they follow its latest version).
+   * Anything else is typed under "Other". */
+  models?: ModelChoice[];
+}
+
+export interface ModelChoice {
+  /** Value passed to the model flag. */
+  id: string;
+  label: string;
+  hint: string;
 }
 
 export const AGENT_PRESETS: Record<AgentType, AgentPreset> = {
@@ -36,6 +46,13 @@ export const AGENT_PRESETS: Record<AgentType, AgentPreset> = {
     command: "claude",
     skipPermissionsArgs: ["--dangerously-skip-permissions"],
     modelFlag: "--model",
+    // Claude Code's aliases always point at the latest model of each family (`claude --help`)
+    models: [
+      { id: "opus", label: "Opus", hint: "most capable" },
+      { id: "sonnet", label: "Sonnet", hint: "balanced" },
+      { id: "haiku", label: "Haiku", hint: "fastest, cheapest" },
+      { id: "fable", label: "Fable", hint: "Claude's newest family" },
+    ],
   },
   codex: {
     label: "Codex",
@@ -109,6 +126,25 @@ export function getSpawnSpec(
   }
   if (skipPermissions && preset.skipPermissionsArgs) args.push(...preset.skipPermissionsArgs);
   // The model is launch configuration, like the permission flag — not protocol (D01)
-  if (model?.trim() && preset.modelFlag) args.push(preset.modelFlag, model.trim());
+  const chosen = normalizeModel(agentType, model);
+  if (chosen && preset.modelFlag) args.push(preset.modelFlag, chosen);
   return { command: preset.command ?? agentType, args };
+}
+
+/**
+ * The model as the CLI expects it. A model typed by hand like "Opus 5.5" became
+ * `--model Opus 5.5`, which the CLI rejects: a known family name followed by a
+ * version maps to that family's alias (the alias already means the latest).
+ * Anything else passes through untouched — the CLI is the judge of full names.
+ */
+export function normalizeModel(agentType: AgentType, model?: string): string | undefined {
+  const raw = model?.trim();
+  if (!raw) return undefined;
+  const choices = AGENT_PRESETS[agentType]?.models ?? [];
+  const lower = raw.toLowerCase();
+  const exact = choices.find((c) => c.id === lower || c.label.toLowerCase() === lower);
+  if (exact) return exact.id;
+  const family = choices.find((c) => new RegExp(`^(claude[- ])?${c.id}[- ]?v?[0-9][0-9.\\-]*$`).test(lower));
+  if (family && /\s/.test(raw)) return family.id;
+  return raw;
 }

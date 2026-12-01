@@ -3,6 +3,8 @@ import { initActivity } from "@/stores/activity";
 import { usePreferencesStore } from "@/stores/preferences";
 import ActivityPanel from "@/components/ActivityPanel";
 import AgentPanel from "@/components/AgentPanel";
+import PremisePanel from "@/components/PremisePanel";
+import { watchCues } from "@/lib/staging";
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import Canvas from "@/components/Canvas";
@@ -29,6 +31,8 @@ export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   useAutoSave();
+  // Staged Directors get their premise once they are ready (D35)
+  useEffect(() => watchCues(), []);
 
   useEffect(() => {
     const init = async () => {
@@ -114,6 +118,7 @@ export default function App() {
         <Canvas />
         <ActivityPanel />
         <AgentPanel />
+        <PremisePanel />
       </div>
       <Toaster />
     </div>

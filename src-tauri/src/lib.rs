@@ -121,6 +121,7 @@ pub fn run() {
             scene::rename_scene,
             scene::open_in_editor,
             fsops::fs_list_dir,
+            fsops::fs_make_dir,
             fsops::fs_read_file_base64,
             fsops::pick_file,
             fsops::open_url,

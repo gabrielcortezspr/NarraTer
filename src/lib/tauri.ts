@@ -57,6 +57,10 @@ export interface SceneNode {
   url?: string;
   // filetree
   expanded_paths?: string[];
+  /** The scene's premise, kept by its Director. */
+  premise?: string;
+  /** First prompt still to deliver once the agent is ready. */
+  cue?: string;
 }
 
 export interface SceneEdge {
@@ -227,6 +231,8 @@ export const fsReadFileBase64 = (path: string) =>
   invoke<FileBlob>("fs_read_file_base64", { path });
 
 // Native file picker (via the Rust-side dialog plugin); null if cancelled
+export const fsMakeDir = (path: string) => invoke<string>("fs_make_dir", { path });
+
 export const pickFile = () => invoke<string | null>("pick_file");
 
 export const openUrl = (url: string) => invoke<void>("open_url", { url });

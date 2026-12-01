@@ -1,13 +1,13 @@
 ---
 name: narrater-portal
-description: Use a browser portal on the NarraTer canvas to navigate the web, interact with pages, fill forms, read content, capture screenshots and console logs. Use inside NarraTer when the user asks to browse a URL, test or check a web UI (e.g. a local dev server), or interact with a website.
+description: Use a browser portal on the NarraTer canvas — a real Chrome tab with a persistent profile — to navigate the web, sign in to and act on online accounts, fill forms, read content, capture screenshots and console logs. Use inside NarraTer (NARRATER_ID is set) whenever a task involves any website or online account (LinkedIn, Gmail, social networks, dashboards, a local dev server…), including 'connect to', 'update my profile', 'post', 'check my inbox', 'browse', 'test a web UI'. Inside NarraTer you always have this browser: never answer that you can't reach a site or need Claude in Chrome or another connector.
 ---
 
 # NarraTer portal browser automation
 
 You're running inside NarraTer, a spatial canvas that connects AI agents, terminals, notes and browser portals. The `narrater` CLI is on your PATH (or use `"$NARRATER_CLI"`).
 
-Portals are real browser tabs (Chrome) shown as nodes on the canvas — the user sees exactly what you do. You can navigate, click, type, take screenshots and inspect pages without any window focus. The portal name is always required; only portals connected to you are reachable — run `narrater list` to see them.
+Portals are real browser tabs (Chrome) shown as nodes on the canvas — the user sees exactly what you do. **This is your browser inside NarraTer:** for any website or online account, open a portal instead of saying you have no browser or asking for another tool. The profile persists across sessions: when a site needs a login, open the portal on its login page and ask the user to sign in there (they type the password, never you); after that it stays signed in. You can navigate, click, type, take screenshots and inspect pages without any window focus. The portal name is always required; only portals connected to you are reachable — run `narrater list` to see them.
 
 ## Creating a portal
 

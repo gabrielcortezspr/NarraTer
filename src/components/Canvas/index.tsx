@@ -408,7 +408,7 @@ function CanvasInner() {
       <Composer />
 
       {/* Welcome screen when the canvas is empty */}
-      <EmptyState onTerminal={openTerminalPicker} />
+      <EmptyState onTerminal={openTerminalPicker} center={viewportCenter} />
 
       {/* Scene + floors */}
       <FloorBar />

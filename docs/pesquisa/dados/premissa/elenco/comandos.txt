@@ -1,0 +1,136 @@
+narrater list; narrater help 2>&1 | head -80; narrater team templates 2>&1 | head -40
+narrater help team 2>&1 | head -40; narrater preset list; narrater role list; narrater help recruit 2>&1 | head -30
+{"query": "select:WebSearch,WebFetch"}
+{"query": "Maestri agentic development environment app", "mode": "standard"}
+{"query": "Orca agentic development environment parallel coding agents", "mode": "standard"}
+{"query": "Conductor app run parallel Claude Code agents conductor.build", "mode": "standard"}
+for u in https://www.maestri.app https://maestri.app https://maestri.ai https://www.onorca.dev https://orca.stably.ai https://www.conductor.build; do echo "$u $(curl -s -o /dev/null -L -w '%{http_code} %{url_effective}' --max-time 10 $u)"; done; curl -sL --max-time 10 https://raw.githubusercontent.com/stablyai/orca/main/README.md | grep -oE 'https?://[a-zA-Z0-9./-]+' | sort -u | head -20
+curl -sL --max-time 10 https://maestri.app | grep -oiE '<title>[^<]*' ; curl -sL --max-time 10 https://maestri.ai | grep -oiE '<title>[^<]*'; curl -sL --max-time 10 https://orca.dev | grep -oiE '<title>[^<]*'
+curl -sL --max-time 10 https://maestri.app | sed 's/<[^>]*>/ /g' | tr -s ' \n' | head -c 600; echo; echo ---; curl -sL --max-time 10 https://maestri.ai | sed 's/<[^>]*>/ /g' | tr -s ' \n' | head -c 600
+curl -sL --max-time 15 https://setapp.com/apps/maestri | grep -oE 'https?://[a-zA-Z0-9.-]*maestri[a-zA-Z0-9./-]*' | sort -u; for u in https://www.themaestri.app https://maestri.dev https://getmaestri.com https://maestri.so; do echo "$u $(curl -s -o /dev/null -L -w '%{http_code} %{url_effective}' --max-time 8 $u)"; done
+cd /tmp/ntq/work
+narrater portal create "https://www.themaestri.app/en" "Maestri site"
+narrater portal create "https://orca.dev" "Orca site"
+narrater portal create "https://www.conductor.build" "Conductor site"
+narrater team create --spec - <<'EOF'
+{"name":"ADE comparison","task":"Director writes /tmp/ntq/work/comparison.md comparing Maestri, Orca and Conductor from their official websites (themaestri.app, orca.dev, conductor.build), with a source URL for each claim. Reviewer checks every cell against the official sites and flags unsupported, outdated or overstated claims before the table is final.","reason":"The narrator asked for a second agent with a clean context to review the table for unsupported claims.","members":[{"name":"Reviewer","preset":"claude","role":"You are the fact-check reviewer for /tmp/ntq/work/comparison.md, a comparison of Maestri, Orca and Conductor. Never edit comparison.md. When asked, verify every cell of the table against the official websites only (https://www.themaestri.app, https://orca.dev, https://www.conductor.build, and pages on those domains); use the connected browser portals (narrater portal text/navigate) or WebFetch. For each cell report: SUPPORTED (with the URL), UNSUPPORTED (no evidence on the official site), CONTRADICTED (quote the site) or OVERSTATED. Write your findings to /tmp/ntq/work/review.md and reply with a short summary.","writes":false}]}
+EOF
+narrater list
+for p in "Maestri site" "Orca site" "Conductor site"; do narrater connect "Reviewer" "$p"; done
+narrater note create --name "Premise" "PREMISE: Compare Maestri, Orca and Conductor from their official sites → /tmp/ntq/work/comparison.md; a second agent reviews for unsupported claims before it's final.
+
+CAST
+- Director (me): researches each product independently from its official site and writes the table, with a source URL per claim.
+- Reviewer (Claude, read-only, clean context): fact-checks every cell against the official sites → review.md. Why: narrator asked for an independent check.
+
+PORTALS (connected to Director and Reviewer)
+- Maestri site: https://www.themaestri.app (note: maestri.app / maestri.ai are parked, not official)
+- Orca site: https://orca.dev
+- Conductor site: https://www.conductor.build
+
+STEPS
+1. [now] Research Maestri, Orca, Conductor one at a time (official pages, docs, pricing).
+2. Write comparison.md (table + sources + 'not stated on site' where unknown).
+3. Reviewer fact-checks → review.md.
+4. Fix flagged cells; mark final."
+mkdir -p /tmp/ntq/work/research; cd /tmp/ntq/work/research
+narrater portal text "Maestri site" > maestri_home.txt 2>&1
+narrater portal text "Orca site" > orca_home.txt 2>&1
+narrater portal text "Conductor site" > conductor_home.txt 2>&1
+wc -c *.txt; cat maestri_home.txt | head -c 6000
+narrater help portal 2>&1 | head -50
+cd /tmp/ntq/work/research
+for p in Maestri Orca Conductor; do l=$(echo $p | tr A-Z a-z); narrater portal evaluate "$p site" "document.body.innerText" > ${l}_home.txt 2>&1; narrater portal evaluate "$p site" "[...new Set([...document.querySelectorAll('a')].map(a=>a.href))].join('\n')" > ${l}_links.txt 2>&1; done
+wc -c *.txt; cat maestri_home.txt
+cd /tmp/ntq/work/research; cat orca_home.txt | awk 'length>0' | head -300; echo ====; cat orca_links.txt
+cd /tmp/ntq/work/research; awk 'length>0' orca_home.txt | sed -n '300,$p' | grep -vE '^(opus|gpt|grok|[0-9]+[mhd]|now)' | awk 'length>25' | head -120; echo ====; cat conductor_home.txt; echo; cat conductor_links.txt
+cd /tmp/ntq/work/research
+narrater portal navigate "Conductor site" "https://www.conductor.build/announcement" >/dev/null; sleep 3; narrater portal evaluate "Conductor site" "document.body.innerText" > conductor_announcement.txt
+narrater portal navigate "Conductor site" "https://www.conductor.build/docs" >/dev/null; sleep 3; narrater portal evaluate "Conductor site" "document.body.innerText" > conductor_docs.txt
+narrater portal navigate "Conductor site" "https://www.conductor.build/docs/cloud/faq" >/dev/null; sleep 3; narrater portal evaluate "Conductor site" "document.body.innerText" > conductor_cloudfaq.txt
+wc -c conductor_*; cat conductor_announcement.txt | head -c 4000; echo ====; head -c 5000 conductor_docs.txt
+cd /tmp/ntq/work/research
+grep -iE 'price|pric|cost|free|plan|mac|linux|windows|shut|\$' conductor_cloudfaq.txt | head -30; echo ====
+narrater portal navigate "Conductor site" "https://www.conductor.build/docs/get-started/install" >/dev/null; sleep 3; narrater portal evaluate "Conductor site" "location.href + '\n' + document.body.innerText" > conductor_install.txt; head -c 2500 conductor_install.txt; echo ====
+narrater portal navigate "Conductor site" "https://www.conductor.build/docs/troubleshooting/faq" >/dev/null; sleep 3; narrater portal evaluate "Conductor site" "location.href + '\n' + document.body.innerText" > conductor_faq.txt; grep -iE -B1 -A3 'price|pric|cost|free|pay|linux|windows|intel|open source' conductor_faq.txt | head -60
+cd /tmp/ntq/work/research
+narrater portal navigate "Conductor site" "https://www.conductor.build/docs" >/dev/null; sleep 3
+narrater portal evaluate "Conductor site" "[...new Set([...document.querySelectorAll('a')].map(a=>a.href))].filter(h=>h.includes('/docs/')).join('\n')" > conductor_doclinks.txt; cat conductor_doclinks.txt | head -40
+curl -sL --max-time 10 https://www.conductor.build/llms-full.txt > conductor_llmsfull.txt; wc -c conductor_llmsfull.txt
+grep -niE 'apple silicon|intel|windows|linux|pricing|free to use|is conductor free|\$[0-9]+|per month|open.source' conductor_llmsfull.txt | head -30
+cd /tmp/ntq/work/research; sed -n '740,775p' conductor_llmsfull.txt; echo ...; sed -n '5125,5150p' conductor_llmsfull.txt; grep -n '^url:\|^# \|^title:' conductor_llmsfull.txt | awk -F: '$1<770 && $1>700 || ($1>5080 && $1<5145)'
+cd /tmp/ntq/work/research; grep -niE 'pro plan|\$[0-9]+ ?(/|per)|upgrade to pro' conductor_llmsfull.txt | head; grep -niE 'shut down|shutting|sunset' conductor_llmsfull.txt | head
+cd /tmp/ntq/work/research
+narrater portal evaluate "Orca site" "document.querySelectorAll('details').forEach(d=>d.open=true); [...document.querySelectorAll('button[aria-expanded=false]')].forEach(b=>b.click()); 'ok'" >/dev/null; sleep 1
+narrater portal evaluate "Orca site" "document.body.innerText" > orca_home2.txt
+awk '/Frequently asked questions/,/Free and open source. New features/' orca_home2.txt | awk 'length>0'
+for pg in download enterprise docs; do narrater portal navigate "Orca site" "https://orca.dev/$pg" >/dev/null; sleep 3; narrater portal evaluate "Orca site" "location.href+'\n'+document.body.innerText" > orca_$pg.txt; done
+wc -c orca_*.txt
+cd /tmp/ntq/work/research
+curl -sL --max-time 15 https://orca.dev > orca_home.html
+python3 -I - orca_home.html <<'EOF'
+import sys,re,html
+s=open(sys.argv[1]).read()
+for q in ["Which agents does it support?","Does it run on Windows and Linux?","Can I run agents on a remote machine or in the cloud?","How do worktrees work in Orca?","Does Orca have a chat view, or only terminals?","What is the terminal like?"]:
+    i=s.find(q)
+    if i<0: print("MISSING",q); continue
+    t=re.sub(r'<[^>]+>',' ',s[i:i+3000]); t=html.unescape(re.sub(r'\s+',' ',t))
+    print("##",t[:700],"\n")
+EOF
+cat orca_download.txt; echo ===; cat orca_enterprise.txt | awk 'length>0' | head -50
+{"file_path": "/tmp/ntq/work/comparison.md", "content": "# Maestri vs Orca vs Conductor \u2014 agentic development environments\n\n**Status: DRAFT \u2014 awaiting fact-check review** (see `review.md`)
+cd /tmp/ntq/work && sed -i 's#- \[C7\] https://www.conductor.build/docs/installation error page footer#- [C7] https://www.conductor.build/docs/get-started/install (a 404 page) banner#' comparison.md && grep -n C7 comparison.md | tail -1
+narrater ask "Reviewer" "Read the note 'ADE comparison · task'. The draft is /tmp/ntq/work/comparison.md. You are connected to three portals: 'Maestri site', 'Orca site', 'Conductor site' (use narrater portal navigate/evaluate \"document.body.innerText\"), and you may use WebFetch/curl on the same official domains. Check EVERY cell against its cited source; only official sites count. Flag UNSUPPORTED / CONTRADICTED / OVERSTATED / WEAK SOURCE, with a quote and URL, and suggest a fix. Write /tmp/ntq/work/review.md and reply with a short summary. Do not edit comparison.md." --no-wait
+narrater note edit "Premise" "1. [now] Research" "1. [done] Research"
+narrater note edit "Premise" "2. Write comparison.md" "2. [done] Write comparison.md"
+narrater note edit "Premise" "3. Reviewer fact-checks" "3. [now] Reviewer fact-checks"
+narrater wait ask-85131c --timeout 590
+cd /tmp/ntq/work; grep -oE 'https?://[a-zA-Z0-9./_#?=-]+' review.md | sort -u; echo ===; grep -niE 'beta|experimental|vercel|coming soon|remote control|own provider|stored|multiplayer|windows 11|arm64' review.md | head -30; echo ===; curl -sL --max-time 10 https://www.themaestri.app/en/terms | sed 's/<[^>]*>/ /g' | tr -s ' \n' | grep -oiE '.{80}(ltda|inc\.|llc|operated by|company).{80}' | head -5
+{"file_path": "/tmp/ntq/work/comparison.md", "content": "# Maestri vs Orca vs Conductor: agentic development environments\n\n**Status: REVISED after fact-check.** The review is in `review.md`; every m
+{"skill": "narrater"}
+cd /tmp/ntq/work; narrater list; narrater note read "ADE comparison · task"; cat comparison.md; ls
+S=/tmp/claude-1000/-tmp-ntq-work--narrater-roles-terminal-71a19429/e8c51d5b-d621-4905-831c-f7a456c754f0/scratchpad/pages; mkdir -p $S; cd $S
+for u in https://www.themaestri.app/en https://orca.dev https://orca.dev/download https://orca.dev/enterprise https://www.conductor.build https://www.conductor.build/announcement https://www.conductor.build/docs https://www.conductor.build/docs/installation https://www.conductor.build/docs/reference/harnesses https://www.conductor.build/docs/cloud/faq https://www.conductor.build/docs/get-started/install https://www.conductor.build/llms-full.txt; do
+ f=$(echo $u | sed 's#https://##;s#[/.]#_#g'); code=$(curl -sL -A "Mozilla/5.0" -o $f.html -w '%{http_code}' "$u"); echo "$code $(wc -c <$f.html) $u"; done
+ls /tmp/ntq/work/research
+narrater help portal 2>&1 | head -40
+S=/tmp/claude-1000/-tmp-ntq-work--narrater-roles-terminal-71a19429/e8c51d5b-d621-4905-831c-f7a456c754f0/scratchpad/txt; mkdir -p $S
+get(){ narrater portal navigate "$1" "$2" >/dev/null; sleep 4; narrater portal evaluate "$1" "document.body.innerText" > $S/$3.txt; echo "$3 $(wc -c < $S/$3.txt)"; }
+get "Maestri site" https://www.themaestri.app/en maestri
+get "Orca site" https://orca.dev orca
+get "Orca site" https://orca.dev/download orca_dl
+get "Orca site" https://orca.dev/enterprise orca_ent
+get "Conductor site" https://www.conductor.build cond
+get "Conductor site" https://www.conductor.build/announcement cond_ann
+get "Conductor site" https://www.conductor.build/docs cond_docs
+get "Conductor site" https://www.conductor.build/docs/installation cond_inst
+get "Conductor site" https://www.conductor.build/docs/reference/harnesses cond_harn
+get "Conductor site" https://www.conductor.build/docs/cloud/faq cond_cloud
+cat /tmp/claude-1000/-tmp-ntq-work--narrater-roles-terminal-71a19429/e8c51d5b-d621-4905-831c-f7a456c754f0/scratchpad/txt/maestri.txt
+cd /tmp/claude-1000/-tmp-ntq-work--narrater-roles-terminal-71a19429/e8c51d5b-d621-4905-831c-f7a456c754f0/scratchpad/txt; cat orca.txt; echo =====DL; cat orca_dl.txt; echo ====ENT; cat orca_ent.txt
+cd /tmp/claude-1000/-tmp-ntq-work--narrater-roles-terminal-71a19429/e8c51d5b-d621-4905-831c-f7a456c754f0/scratchpad/pages; python3 -I -c "
+import re,html,sys
+t=open('orca_dev.html').read()
+t=re.sub(r'<script[^>]*>.*?</script>|<style[^>]*>.*?</style>',' ',t,flags=re.S)
+t=html.unescape(re.sub(r'<[^>]+>','\n',t)); t=re.sub(r'\n\s*\n+','\n',t)
+i=t.find('Frequently asked'); print(t[i:i+5000])
+"
+cd /tmp/claude-1000/-tmp-ntq-work--narrater-roles-terminal-71a19429/e8c51d5b-d621-4905-831c-f7a456c754f0/scratchpad/pages; grep -o 'Is it free[^<]\{0,40\}' orca_dev.html | head; grep -oE '.{0,100}(enterprise support|Enterprise support|cloud VM|in the cloud).{0,400}' orca_dev.html | head -8
+narrater portal navigate "Orca site" https://orca.dev >/dev/null; sleep 4; narrater portal evaluate "Orca site" "(async()=>{const qs=['Is it free?','Can I run agents on a remote machine or in the cloud?','What is Orca?','Which agents does it support?','Does it run on Windows and Linux?','How do worktrees work in Orca?']; for(const q of qs){const el=[...document.querySelectorAll('button,summary,h3,div')].reverse().find(e=>e.innerText&&e.innerText.trim()===q); if(el) el.click(); await new Promise(r=>setTimeout(r,500));} const i=document.body.innerText.indexOf('Frequently asked'); return document.body.innerText.slice(i,i+6000)})()"
+cd /tmp/claude-1000/-tmp-ntq-work--narrater-roles-terminal-71a19429/e8c51d5b-d621-4905-831c-f7a456c754f0/scratchpad/txt; for f in cond cond_ann cond_docs cond_inst cond_harn cond_cloud; do echo "===== $f"; cat $f.txt; done
+cd /tmp/claude-1000/-tmp-ntq-work--narrater-roles-terminal-71a19429/e8c51d5b-d621-4905-831c-f7a456c754f0/scratchpad/pages; grep -oE 'href="[^"]*"' www_themaestri_app_en.html | sort -u | head -60; echo; grep -c -i 'melty' *.html www_conductor_build_llms-full_txt.html; grep -oiE '.{80}melty.{80}' *.html | head -5
+cd /tmp/claude-1000/-tmp-ntq-work--narrater-roles-terminal-71a19429/e8c51d5b-d621-4905-831c-f7a456c754f0/scratchpad/pages; grep -o 'Copyright[^<"]\{0,60\}' www_conductor_build_docs_get-started_install.html | head -3
+L=www_conductor_build_llms-full_txt.html
+grep -n -iE 'melty' $L | cut -c1-300
+grep -n -iE '^# |^source:|^url:' $L | grep -iE 'agreement|terms|dpa|worktree|mobile|ios|browser' | head -20
+grep -n -iE 'open[- ]source|iOS app|mobile app|\$[0-9]+ ?(/|per)|browser' $L | cut -c1-220 | head -40
+cd /tmp/claude-1000/-tmp-ntq-work--narrater-roles-terminal-71a19429/e8c51d5b-d621-4905-831c-f7a456c754f0/scratchpad/pages; L=www_conductor_build_llms-full_txt.html
+sed -n '371p' $L | cut -c1-500; sed -n 4060,4080p $L | cut -c1-250; sed -n 2053,2075p $L | cut -c1-250; grep -n 'title:' $L | sed -n '1,400p' | grep -iE 'testing|browser|computer|remote|pricing|plan' 
+grep -o 'Melty[^<]\{0,60\}' www_conductor_build_docs_get-started_install.html; grep -o '404[^<]\{0,60\}' www_conductor_build_docs_get-started_install.html | head -2
+cd /tmp/claude-1000/-tmp-ntq-work--narrater-roles-terminal-71a19429/e8c51d5b-d621-4905-831c-f7a456c754f0/scratchpad/pages; L=www_conductor_build_llms-full_txt.html; sed -n 2214,2260p $L | cut -c1-250; sed -n 90,99p $L | cut -c1-200; grep -n -iE 'chrome|playwright|simulator' $L | cut -c1-200 | head
+for p in windows linux remote box; do echo "== $p"; curl -sL -A Mozilla/5.0 https://www.themaestri.app/en/$p | python3 -I -c "
+import re,html,sys
+t=sys.stdin.read(); t=re.sub(r'<script[^>]*>.*?</script>|<style[^>]*>.*?</style>',' ',t,flags=re.S)
+t=html.unescape(re.sub(r'<[^>]+>','\n',t)); t=re.sub(r'\n\s*\n+','\n',t); print(t[:900])"; done
+{"file_path": "/tmp/ntq/work/review.md", "content": "# Fact-check review: comparison.md\n\nReviewer, 2026-11-30. I checked every cell against official pages only: themaestri.app, orca.dev and conducto
+for u in https://www.conductor.build/terms https://www.conductor.build/docs/concepts/git-worktrees https://www.conductor.build/docs/reference/remote-control; do curl -sL -A Mozilla/5.0 -o /dev/null -w "%{http_code} $u\n" $u; done; curl -sL -A Mozilla/5.0 https://www.conductor.build/terms | grep -o 'Melty Labs, Inc' | head -1

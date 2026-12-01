@@ -17,6 +17,13 @@ export const WORDS = {
   pageStory: "The story",
   pageChanges: "What changed",
   pageChecks: "Checks",
+  // Setting the scene from a premise (D35)
+  premise: "The premise",
+  setScene: "Set the scene",
+  premiseAsk: "What is this scene about?",
+  premiseHint: "Say what you want done. The Director casts the scene, opens what it needs and begins.",
+  director: "Director",
+  redirect: "Give a new direction",
 } as const;
 
 /** Estados narrados como verbos; a cor do ponto continua sendo o sinal. */

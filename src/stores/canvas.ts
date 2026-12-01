@@ -29,6 +29,10 @@ export interface TerminalNodeData extends Record<string, unknown> {
   cwd?: string;
   /** Maestro mode: may recruit/dismiss teammates and manage roles. */
   maestro?: boolean;
+  /** The scene's premise: set only on its Director, the character that casts the scene. */
+  premise?: string;
+  /** First prompt still to deliver once the agent is ready (staging); cleared after delivery. */
+  cue?: string;
   /** Bumped when the process is swapped in place — the tile re-attaches. */
   sessionGen?: number;
 }
@@ -83,6 +87,8 @@ export interface AddTerminalOpts {
   team?: string;
   cwd?: string;
   maestro?: boolean;
+  premise?: string;
+  cue?: string;
   /** Terminal name; defaults to the role or agent type. */
   label?: string;
   /** Floor to create it on (default: the floor on screen). */
@@ -223,6 +229,8 @@ function toNode(n: SceneNode, base: NodeBase): AppNode {
       team: n.team,
       cwd: n.cwd,
       maestro: n.maestro,
+      premise: n.premise,
+      cue: n.cue,
     },
   };
 }
@@ -387,6 +395,8 @@ function serialize(sl: SceneSlice): SceneData {
         team: tdata?.team,
         cwd: tdata?.cwd,
         maestro: tdata?.maestro,
+        premise: tdata?.premise,
+        cue: tdata?.cue,
         floor: floorOf(n) === GROUND ? undefined : floorOf(n),
       } as SceneNode;
     }),

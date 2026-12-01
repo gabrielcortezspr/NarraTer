@@ -9,7 +9,8 @@
   const W = "/home/gabriel/projetos/loja";
   const scene = {
     nodes: [
-      { id: "Narrador", node_type: "terminal", x: 0, y: 0, width: 560, height: 360, agent_type: "claude", label: "Narrador", cwd: W, maestro: true },
+      { id: "Narrador", node_type: "terminal", x: 0, y: 0, width: 560, height: 360, agent_type: "claude", label: "Narrador", cwd: W, maestro: true, role_name: "Director",
+        premise: "Add a shopping cart with discount coupons to the store, with tests, and keep the README current." },
       { id: "Dev", node_type: "terminal", x: 660, y: -40, width: 560, height: 360, agent_type: "codex", label: "Dev", cwd: W, role_name: "Developer" },
       { id: "Reviewer", node_type: "terminal", x: 660, y: 400, width: 560, height: 300, agent_type: "claude", label: "Reviewer", cwd: W, role_name: "Reviewer" },
       { id: "n1", node_type: "note", x: 0, y: 430, width: 300, height: 200, content: "## Equipe\nMotivo: revisor com contexto limpo.\n- Dev implementa\n- Reviewer revisa" },
@@ -31,8 +32,12 @@
     switch (cmd) {
       case "plugin:event|listen": (listeners[args.event] ||= []).push(args.handler); return next++;
       case "plugin:event|unlisten": return null;
-      case "load_scene": return JSON.parse(JSON.stringify(scene));
+      // window.__MOCK_EMPTY: a new scene with nothing on it (the premise form, D35)
+      case "load_scene": return window.__MOCK_EMPTY ? { nodes: [], edges: [] } : JSON.parse(JSON.stringify(scene));
       case "list_scenes": return ["default"];
+      // What the front saves and the folder it creates (bench/e2e/premissa-cena.cjs reads them)
+      case "save_scene": (window.__saves ||= []).push(JSON.parse(JSON.stringify(args))); return null;
+      case "fs_make_dir": return args.path.replace(/^~/, "/home/narrador");
       case "workspaces_layout": return { groups: [], folders: [], scenes: { default: { dir: W } } };
       case "usage_snapshot": return { providers: [{ provider: "claude", windows: [{ label: "5h", used_percent: 34, resets_at: Date.now()/1000+7200 }, { label: "7d", used_percent: 61, resets_at: Date.now()/1000+86400*3 }] }], sessions: [] };
       case "work_changes": return { dir: W, repo: true, branch: "floor/cart", files: [
@@ -42,7 +47,8 @@
         { path: "notes/plano.md", status: "untracked", added: null, removed: null } ] };
       case "preferences_get": return { persistent_sessions: true, auto_teams: false };
       case "pty_spawn": setTimeout(() => window.__emit("pty_output", { id: args.id, data: out[args.id] || "$ " }), 400);
-        setTimeout(() => window.__emit("pty_status", { id: args.id, status: args.id === "Dev" ? "running" : args.id === "Reviewer" ? "attention" : "idle" }), 600);
+        // In the empty scene the new character keeps booting: its cue stays on the node (premissa-cena.cjs)
+        if (!window.__MOCK_EMPTY) setTimeout(() => window.__emit("pty_status", { id: args.id, status: args.id === "Dev" ? "running" : args.id === "Reviewer" ? "attention" : "idle" }), 600);
         return args.id;
     }
     if (cmd === "activity_list") { const t = Date.now(); return [

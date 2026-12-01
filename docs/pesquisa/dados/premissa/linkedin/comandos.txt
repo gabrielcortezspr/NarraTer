@@ -1,0 +1,46 @@
+{"skill": "narrater-portal"}
+narrater list; narrater help 2>&1 | grep -i note
+narrater portal create https://www.linkedin.com/in/me/ "LinkedIn" && sleep 4; narrater portal info "LinkedIn"; narrater portal snapshot "LinkedIn" | head -40
+narrater portal navigate "LinkedIn" "https://www.linkedin.com/login?session_redirect=https%3A%2F%2Fwww.linkedin.com%2Fin%2Fme%2F"
+narrater note create --name "Premise" "PREMISE: Keep the narrator's LinkedIn profile current with what they're building — NarraTer, an ADE (Agent Development Environment) for AI agents.
+
+CAST: Director alone. One account, one sequential workflow; no need for more characters.
+
+PORTALS: LinkedIn (linkedin.com, persistent profile) — connected to Director.
+
+STEPS:
+1. [waiting on narrator] Sign in to LinkedIn in the portal.
+2. Read the current profile (headline, About, Experience, Featured, Projects).
+3. Gather NarraTer facts from narrator (role/title, start date, link, key features) and draft updates in /tmp/ntp/work/linkedin/.
+4. Show the final text, then save each section (headline, About, Experience entry for NarraTer, Project/Featured link).
+5. Ongoing: refresh when NarraTer ships something notable (optional routine)."
+narrater notify "LinkedIn portal is open — please sign in there so I can read and update your profile."
+ls -la /tmp/ntp/work; ls /tmp/ntp/work/.narrater 2>/dev/null | head
+mkdir -p /tmp/ntp/work/linkedin && cat > /tmp/ntp/work/linkedin/draft.md <<'EOF'
+# LinkedIn update — DRAFT (not published)
+
+## Headline (≤220 chars)
+Building NarraTer — an ADE (Agent Development Environment) where AI agents work side by side on a spatial canvas | [your current role]
+
+## Experience entry
+Title: Founder / Builder — NarraTer   (confirm title)
+Dates: [start month/year] – Present
+Description:
+NarraTer is an ADE for AI agents: a canvas where each agent (Claude Code, Codex, …) is a character in its own terminal,
+wired to teammates, shared notes and live browser portals. You narrate the goal; a Director agent stages the cast,
+opens the tools it needs and gets to work — you watch and steer everything in one place.
+• Multi-agent teams with roles, delegation and shared sticky notes
+• Browser portals: real Chrome tabs agents can drive, visible on the canvas
+• Workspaces, floors (git worktrees) and scheduled routines
+
+## About (paragraph to add)
+Right now I'm building NarraTer, an Agent Development Environment: instead of juggling AI agents in separate
+windows, you place them on a canvas, connect them to each other and to the tools they need, and direct the work
+like a scene. [link]
+
+## Open questions for the narrator
+- Your title and start date on NarraTer? Company page or self-employed?
+- Public link (site / GitHub / demo video)?
+- Replace the current headline or append to it?
+EOF
+narrater note edit "Premise" "3. Gather NarraTer facts" "3. [draft started: /tmp/ntp/work/linkedin/draft.md] Gather NarraTer facts"

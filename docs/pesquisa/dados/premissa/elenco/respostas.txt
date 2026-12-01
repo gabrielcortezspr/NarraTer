@@ -1,0 +1,73 @@
+Staging now: confirming the three official sites before opening portals.
+
+---
+
+Sites confirmed: themaestri.app, orca.dev, conductor.build. Opening portals and recruiting the reviewer.
+
+---
+
+Now the first real step: reading each official site.
+
+---
+
+Research in progress: Maestri done; Conductor's docs read (notable: it says it's joining Meta, with a conflicting note on Cloud). Now the install/pricing pages, then Orca's FAQ.
+
+---
+
+Conductor done. Now Orca's FAQ, download and enterprise pages.
+
+---
+
+I have enough from all three official sites. Writing the table now.
+
+---
+
+The draft is with the Reviewer. Waiting for the fact-check.
+
+---
+
+Solid review — 6 must-fixes. Pulling the cited URLs from review.md and checking Maestri's terms for the maker.
+
+---
+
+Maestri's terms name "Evercraft Labs", so that cell gets fixed too. Applying all the fixes now.
+
+---
+
+Fetched all cited pages via the portals; now reading them against each cell.
+
+---
+
+Answers are likely loaded on click; I'll expand them in the portal.
+
+---
+
+Evidence collected; checking Maestri's Windows/Linux pages for the takeaways, then writing review.md.
+
+---
+
+I've checked every cell and the takeaways against the official sites only, and written the results to `/tmp/ntq/work/review.md`; I didn't touch `comparison.md`. Orca checks out entirely. The problems are mostly in Maestri, Conductor and the takeaways.
+
+**Must fix:**
+1. **The takeaways contradict the table.**
+   - Maestri is called "most Mac-centred, local-only", but Conductor is the macOS-only one. Maestri ships Windows 11 x64 and Linux x64/arm64 builds, and Maestri Box runs on a VPS.
+   - Orca "broadest on platforms" is overstated: Maestri covers macOS, Windows, Linux, iOS and Android too.
+   - Orca "the only open-source one" is overstated: the other two sites simply don't say. Use "the only one that states it is open source".
+2. **Maestri, Cloud execution: "Not offered" is contradicted.** https://www.themaestri.app/en/box says "Maestri Box runs Maestri on a VPS or a machine set aside for it."
+3. **Maestri, Collaboration misses the real feature.** A licence is not collaboration. The Box page says "Everyone who pairs works on the same canvas, live, each with their own cursor."
+4. **Conductor, Maker cites a 404 page [C7].** My copy of that page doesn't contain "Melty Labs". Cite https://www.conductor.build/terms instead ("Melty Labs, Inc., a Delaware corporation"). Every live footer reads "Conductor from Meta · © 2026 Meta".
+5. **Conductor, Mobile: the cited sources contradict each other.** The Cloud FAQ still says "our mobile app (coming soon)", while the docs describe an iOS Remote Control marked experimental. The home page says Cloud runs on microVMs; the Cloud FAQ says Vercel sandboxes.
+6. **Beta status is missing.**
+   - Maestri Remote is in TestFlight beta on iOS and closed beta on Android.
+   - Orca's remote servers are "in beta" and its cloud VMs are "experimental".
+   - Conductor's Remote Control is experimental.
+
+**Minor:**
+- **Conductor, Workspace isolation:** the claim is right, but the cited install page doesn't mention worktrees. Cite `/docs/concepts/git-worktrees`.
+- **Maestri, Model costs:** the site talks about data, not billing. Rephrase to "Maestri does not intercept agents' traffic".
+- **Orca, Cloud execution:** add the experimental option of a cloud VM per worktree in your own provider account.
+- **Conductor, Privacy:** add that chats in Cloud workspaces are stored on Conductor's servers.
+- **Conductor, Collaboration:** Multiplayer is filed under Cloud in the docs, so it may be affected by the Cloud shutdown.
+- **Maestri, Maker:** the only evidence is user testimonials. Its terms or privacy page may name the company; I didn't check them.
+
+Every other cell is supported, with quotes and URLs in `review.md`.

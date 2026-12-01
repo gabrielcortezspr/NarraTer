@@ -216,6 +216,8 @@ async function create(req: CanvasRequest): Promise<string> {
         instructions: m.role.split("<team>").join(teamName),
         cwd: iso?.dir ?? meData.cwd,
         team: teamName,
+        // A cast set to act without asking (D35) stays that way: a member stuck on a prompt stalls the scene
+        skipPermissions: meData.skipPermissions,
         floor: iso ? iso.id : myFloor === GROUND ? undefined : myFloor,
       },
       pos,

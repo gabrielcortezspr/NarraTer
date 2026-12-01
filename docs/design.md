@@ -138,6 +138,8 @@ documentação.
 | fila de atenção | *Waiting on the narrator* |
 | tarefa terminada | *X finished the task.* (o relato, D30) |
 | aprovação (reservado, hoje sem uso) | *The narrator decides.* |
+| para que serve a cena (D35) | *The premise*; criá-la é *Set the scene*; mudá-la é *Give a new direction* |
+| o agente que monta a cena | *Director* (um personagem Maestro, com a premissa) |
 | estados | *enters the scene*, *is at work*, *is ready*, *waits for you*, *has left the scene* |
 
 ## Forma
@@ -216,8 +218,31 @@ como chip da caneta. O texto vai em sans; para shell, em mono.
 **Portal (`PortalTile`).** O nome em serifa e a barra de endereço em sans. O que o agente mudou
 numa página aparece com marca-texto (etapa U1).
 
-**Vazio (`EmptyState`).** *Every story starts with a character.* Botões *Place a character* e
-*Note in the margin*.
+**Vazio (`EmptyState`; D35).** *Every story starts with a premise.* Uma página (`bg-surface`, raio de 14 px,
+`shadow-tile`) com:
+- *What is this scene about?* em serifa e o campo da premissa;
+- o Diretor em chips com o ícone do agente;
+- o modelo (`ModelPicker`);
+- a pasta em mono;
+- *Act without asking*, mostrando a flag;
+- o botão da caneta *Set the scene* (pena).
+
+Embaixo, *Place a character yourself* e *Note in the margin*.
+
+**Modelo (`ModelPicker`).** Chips em cápsula: *Default*, os aliases do CLI (*Opus*, *Sonnet*, *Haiku*, *Fable*) e
+*Other…*, que abre o campo em mono. O escolhido fica com a caneta (`bg-accent/10`, `border-accent`). O nome técnico
+(`--model opus`) vai no tooltip.
+
+**A premissa (`PremisePanel`, 400 px à direita; D35).** Abre pela entrada *The premise* da capa, acima do elenco,
+que mostra a premissa em itálico, cortada em duas linhas. Uma página por vez à direita: a premissa, a história ou um
+personagem. Contém:
+- no alto, *Scene · nome* em meta e *The premise* em serifa de 22 px;
+- a premissa em citação com a borda da caneta;
+- *Cast of this scene*, como na capa, com o modelo;
+- *On the table*, os portais com a URL em mono;
+- *Give a new direction*: campo, *Redirect the scene* e *Narrate to* **Diretor**.
+
+Sem Diretor, a página mostra o formulário do vazio.
 
 ## O grafo
 

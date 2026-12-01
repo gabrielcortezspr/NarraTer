@@ -27,6 +27,16 @@ concept to Linux.
 
 ## Features
 
+- **Start a scene from its premise**: a new scene asks *What is this scene
+  about?* ("Keep my LinkedIn profile up to date with what I'm building"). Pick
+  the Director's agent and model from chips and press *Set the scene*. NarraTer
+  places one character, the Director, and gives it the premise as soon as it is
+  ready. The Director decides the cast (alone by default; a team only with a
+  reason), opens browser portals for any website (you sign in there yourself),
+  writes the plan in a "Premise" note and starts working. *The premise* page (in
+  the sidebar, above the cast) shows the premise, the cast and the portals on
+  the table, and takes a new direction. Each scene without a project gets its
+  own folder in `~/narrater-scenes/`.
 - **Infinite canvas** with pan/zoom, undo/redo, a floating toolbar and a
   Ctrl+K command palette.
 - **Terminals as nodes**: spawn Shell, Claude Code, Codex, Gemini CLI,
@@ -128,6 +138,17 @@ concept to Linux.
   sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
     libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
   ```
+
+### Quick start
+
+```sh
+./iniciar.sh                    # builds only when the code changed, then opens the app
+./iniciar.sh --dev              # development mode (hot reload)
+./iniciar.sh --instalar-atalho  # adds "NarraTer" to the application menu
+```
+
+The first run builds the release binary (several minutes); later runs open at
+once. The log is in `~/.local/state/narrater/iniciar.log`.
 
 ### Run (development)
 

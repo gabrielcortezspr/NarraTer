@@ -243,3 +243,32 @@ para tarefas pessoais (redator, pesquisador, assistente).
 
 **U3 · Portal na aba logada do usuário.** Ligar um portal a uma aba já aberta do navegador do usuário (como o
 relay do OpenClaw).
+
+## C · A cena a partir da premissa ("orquestrar a orquestração")
+
+Origem: pedido do usuário em 2026-11-30 (cena "Linkedin": modelo digitado, cena vazia, agente que recusou o
+LinkedIn por "não ter navegador") · decisão D35.
+
+> 2026-11-30: C1, C2, C3 e C4 feitos e medidos no app real com Claude Code (`bench/e2e/premissa.sh`, 2 rodadas: só
+> o Diretor com portal no LinkedIn; Diretor + Reviewer com 3 portais). Falta: C5, C6 e C7.
+
+**C1 · Modelo por escolha.** Chips com os aliases do CLI (`opus`, `sonnet`, `haiku`, `fable` no Claude) e *Other…*;
+`normalizeModel` corrige "opus 5.5" já gravado.
+
+**C2 · Set the scene.** A cena vazia pergunta a premissa, o agente Diretor, o modelo, a pasta e *Act without asking*;
+o Diretor (Maestro, papel gerado) recebe a deixa quando fica pronto.
+
+**C3 · A página *The premise*.** Premissa, elenco, portais na mesa e *Give a new direction*; numa cena sem Diretor, o
+formulário.
+
+**C4 · Navegador sempre à mão.** As skills `narrater` e `narrater-portal` dizem que há portal para qualquer site ou
+conta, com login feito pelo narrador.
+
+**C5 · Diretor de outros fornecedores.** Rodar `bench/e2e/premissa.sh` com Codex, Gemini CLI e OpenCode como
+Diretor; o papel vai como `AGENTS.md`.
+
+**C6 · Nova direção no app real.** Medir *Give a new direction*: a premissa troca, a nota "Premise" acompanha, o
+elenco que sobrou sai (`narrater dismiss`).
+
+**C7 · Login entregue ao narrador.** Quando o Diretor espera um login no portal, a cena entra em *Waiting on the
+narrator* com um clique que leva ao portal (hoje há só a notificação do sistema e a frase na resposta).

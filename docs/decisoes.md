@@ -1402,3 +1402,105 @@ Vale de Dia e de Noite, com qualquer agente e qualquer tema dele.
 
 **Revisar se:** algum agente usar cor como informação que o ajuste confunda (dois tons que viram o mesmo); ou o
 custo de renderização do ajuste aparecer com muitos terminais na tela.
+
+## D35 · Uma cena começa pela premissa: o Diretor monta o elenco e começa
+
+`2026-11-30` · orquestração e interface · `src/lib/staging.ts`, `src/components/PremisePanel/`, `src/components/EmptyState/`, `src/components/ui/ModelPicker.tsx`, `src/lib/agents.ts` (`normalizeModel`), `src-tauri/assets/SKILL.md`, `src-tauri/assets/SKILL-portal.md`, `bench/e2e/premissa.sh`
+
+**Contexto.** O usuário criou uma cena "Linkedin" e quis usá-la. Esbarrou em três erros:
+1. **Escolher o modelo era digitar.** O campo era texto livre, e o "opus 5.5" digitado virou
+   `claude --model "opus 5.5"`.
+2. **A cena começava vazia.** Para orquestrar alguma coisa, ele precisava pôr um agente na mão, marcar Maestro e
+   explicar o que queria.
+3. **O agente recusou o pedido.** Ao "se conecte ao meu linkedin e atualize ele", respondeu que não havia conector
+   nem navegador e sugeriu o Claude in Chrome. Só que o NarraTer tem portal: um Chrome de verdade, com perfil
+   persistente.
+
+O pedido dele: ao criar uma cena, dizer para que ela serve e já receber a orquestração pronta, além de uma aba para
+"orquestrar a orquestração".
+
+**Decisão.**
+- **A cena vazia abre com a premissa.** O formulário pergunta *What is this scene about?* e oferece o agente
+  Diretor (Claude Code, Codex, Gemini CLI, OpenCode), o modelo em chips, a pasta e *Act without asking*. Pôr um
+  personagem à mão continua a um clique.
+- **Set the scene põe um personagem só, o Diretor.** Ele é Maestro, tem um papel gerado (premissa e como encenar
+  no NarraTer) e recebe uma deixa (*cue*). A deixa fica gravada no nó e é entregue pela fila normal quando o agente
+  fica pronto, e então sai do nó.
+- **Quem decide o elenco é o Diretor, não o app.** As regras dele:
+  - D22: sozinho por padrão, equipe só com motivo, por `team create` com modelo ou `--spec`;
+  - portal para qualquer site, e nunca dizer que não tem navegador;
+  - login digitado pelo narrador no portal;
+  - nota "Premise" com o plano;
+  - começar o primeiro passo no mesmo turno;
+  - antes de algo público, mostrar o texto final e dizer o que vai fazer, sem esperar aprovação (D30).
+- **A aba *The premise*** (capa, acima do elenco; página à direita, uma por vez) mostra:
+  - a premissa;
+  - o elenco, com papel, programa e modelo;
+  - o que está na mesa (portais);
+  - *Give a new direction*, que troca a premissa e avisa o Diretor.
+
+  Numa cena sem Diretor, a página mostra o mesmo formulário.
+- **Uma cena sem repositório ganha pasta própria**, `~/narrater-scenes/<cena>` (D26), criada pelo backend
+  (`fs_make_dir`) e gravada como a pasta da cena.
+- **O modelo é escolhido, não digitado.**
+  - O Claude oferece seus aliases (`opus`, `sonnet`, `haiku`, `fable`), que acompanham a versão mais nova.
+  - *Other…* aceita um nome completo.
+  - `normalizeModel` corrige o que já está gravado: família + versão com espaço ("opus 5.5") vira o alias.
+- **As skills instaladas passam a dizer que há navegador.** A descrição de `narrater-portal` cobre qualquer site ou
+  conta online ("connect to", "update my profile"…), e a skill base diz: *never answer that you can't reach a site*.
+- Membros de uma equipe gerada herdam o *skip permissions* de quem a gerou: um membro parado num pedido de
+  permissão para a cena.
+
+**Alternativas consideradas.**
+- *O app escolhe o modelo de equipe sozinho* (palavras-chave → `solo`, `dev-reviewer`…): os modelos da D23 são de
+  código, e "atualizar meu LinkedIn" não cabe em nenhum. O que a premissa pede (portal, login, rascunho) só um agente
+  lê.
+- *Um gerador de elenco por LLM chamado pelo backend (API), sem terminal*: exigiria chave e fornecedor fixo no app,
+  contra a D01. O Diretor é um agente qualquer no terminal, então o Codex ou o Gemini também servem.
+- *Abrir o portal sempre que a premissa citar um site*: o app adivinharia a URL e o momento. O Diretor achou a URL
+  certa do Maestri depois de descartar domínios estacionados, coisa que nenhuma regra faria.
+- *Pedir aprovação antes de agir* ("propor e confirmar"): a D30 recusou a aprovação para tarefa pessoal, e o usuário
+  pediu que a cena já começasse. Fica a regra de mostrar o texto antes de publicar.
+- *Manter o campo de modelo livre e validar*: continuaria exigindo que o usuário soubesse o nome; os chips mostram
+  as opções.
+
+**Evidência.**
+- `[medido]` `claude --model "opus 5.5" -p "Reply with PONG"` (Claude Code 2.1.333): *Claude Code doesn't recognize
+  the model "opus5.5"*, código de saída 1. Com `--model opus`, respondeu PONG.
+- `[observado]` A cena "Linkedin" do usuário (`~/.config/narrater/scenes/Linkedin.json`): `"model": "opus 5.5"`, e o
+  `cwd` dentro de uma cópia antiga deste repositório (`~/Projects/NarraTer/Area de Teste`).
+- `[inferido]` Na recusa, o agente se ofereceu para escrever "a partir do README, do docs/estado.md e dos estudos
+  em docs/pesquisa/". Isso indica que ele leu o `CLAUDE.md` do repositório e se viu como desenvolvedor do NarraTer,
+  não como personagem com portal. Daí a pasta própria por cena.
+- `[observado]` `bench/e2e/premissa.sh`, no app real (build de release, Claude Code 2.1.333, HOME separado, sem
+  Xvfb). A cena de entrada é a que o front real gravou ao clicar em *Set the scene* com o backend falso. Dados em
+  `docs/pesquisa/dados/premissa/`.
+  - **LinkedIn** (*Connect to my LinkedIn and keep my profile up to date…*):
+    - a deixa saiu do nó 6 s depois de o app abrir, e o portal estava na cena em 12 s;
+    - o Diretor decidiu trabalhar sozinho ("one account, one sequential workflow");
+    - abriu o portal e o levou à página de login, escreveu a nota "Premise", mandou `narrater notify` pedindo o
+      login e deixou um rascunho sem publicar;
+    - 6 dos 7 comandos foram `narrater`, e nenhuma resposta disse que não tinha navegador;
+    - turno de 43 s.
+  - **Elenco** (comparar Maestri, Orca e Conductor pelos sites, com revisão independente):
+    - 3 portais, e `team create --spec` com um Reviewer, motivo "o narrador pediu checagem independente";
+    - o Reviewer herdou `skip_permissions` e foi ligado aos portais por `narrater connect`;
+    - o Diretor escreveu `comparison.md` e delegou com `narrater ask`;
+    - o Reviewer devolveu 6 problemas com fonte (`review.md`) e o Diretor revisou a tabela.
+- `[observado]` `npm run ui:shot`: cena vazia de Dia e de Noite, e a página *The premise*
+  (`dados/premissa/*.png`); `npm run check:design` ok; `cargo test` ok.
+
+**Consequência.**
+- Toda cena nova custa um turno de agente para começar. Montar à mão continua disponível.
+- O papel do Diretor é texto em `staging.ts`. Quando o comportamento mudar, mede-se de novo com
+  `bench/e2e/premissa.sh`.
+- Com *Act without asking*, o elenco roda com a flag de pular permissões na pasta da cena. O formulário mostra a
+  flag, e ela vem marcada: o usuário confirmou esse padrão em 2026-11-30.
+- Não testado: Diretor Codex, Gemini ou OpenCode; *Give a new direction* no app real; uma premissa feita para
+  vários dias (rotinas).
+
+**Revisar se:**
+- um Diretor de outro fornecedor não seguir o papel (não abrir portal, não escrever a nota);
+- Diretores montarem equipe sem motivo, contra a D22, em mais de uma rodada;
+- usuários preferirem que a cena espere confirmação antes do primeiro passo;
+- o Claude deixar de aceitar os aliases de família.

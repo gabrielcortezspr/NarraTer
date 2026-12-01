@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, useRef, useEffect, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion";
 import {
   BookOpen, Plus, Pencil, Trash2, Check, X,
-  ChevronLeft, ChevronRight, Keyboard, Users, Folder, FolderOpen, Square, Server, Container, History,
+  ChevronLeft, ChevronRight, Keyboard, Users, Folder, FolderOpen, Square, Server, Container, History, Feather,
 } from "lucide-react";
 import { toast } from "@/stores/toasts";
 import EnvironmentSheet from "@/components/EnvironmentSheet";
@@ -26,6 +26,8 @@ import type { ActivityEvent } from "@/lib/tauri";
 import { useThemeStore, type ThemeChoice } from "@/lib/theme";
 import StatusDot from "@/components/ui/StatusDot";
 import { useAgentPanelStore } from "@/stores/agentPanel";
+import { usePremiseStore } from "@/stores/premise";
+import { directorOf } from "@/lib/staging";
 const RoleManager = lazy(() => import("@/components/RoleManager"));
 
 interface ContextMenu {
@@ -652,9 +654,24 @@ function CastSection() {
   const nodes = useCanvasStore((s) => s.nodes);
   const sessions = useTerminalsStore((s) => s.sessions);
   const cast = nodes.filter((n) => n.type === "terminal");
+  const premise = (directorOf(nodes)?.data as TerminalNodeData | undefined)?.premise;
   if (cast.length === 0) return null;
   return (
     <div className="px-3 pt-4 pb-1">
+      {/* The premise: directing the scene as a whole (D35) */}
+      <button
+        onClick={() => usePremiseStore.getState().setOpen(!usePremiseStore.getState().open)}
+        title="What this scene is for, who the Director cast, and a new direction"
+        className="w-full flex items-start gap-2 px-1.5 py-1.5 mb-2 rounded-md hover:bg-hover text-left min-w-0"
+      >
+        <Feather size={13} className="text-ink-muted shrink-0 mt-0.5" />
+        <span className="min-w-0">
+          <span className="block text-[13px] text-ink font-medium">{WORDS.premise}</span>
+          <span className="block font-serif italic text-[12.5px] text-ink-muted line-clamp-2">
+            {premise ?? "None yet — set one and a Director takes the scene."}
+          </span>
+        </span>
+      </button>
       <span className="block text-2xs text-ink-muted font-semibold uppercase tracking-[0.08em] px-1 pb-1.5 select-none">
         {WORDS.cast}
       </span>

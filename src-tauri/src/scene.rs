@@ -50,6 +50,12 @@ pub struct SceneNode {
     // filetree
     #[serde(default)]
     pub expanded_paths: Option<Vec<String>>,
+    /// The scene's premise, kept by its Director (the character that cast the scene)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub premise: Option<String>,
+    /// A first prompt still to deliver once the agent is ready (cleared after delivery)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cue: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

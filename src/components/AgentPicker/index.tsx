@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, ChevronDown, Clock, Users, ShieldOff, FolderOpen, Crown } from "lucide-react";
 import { useRolesStore } from "@/stores/roles";
 import { AGENT_ORDER, AGENT_PRESETS, type AgentType } from "@/lib/agents";
+import ModelPicker from "@/components/ui/ModelPicker";
 
 // Last working directory used, so a team lands in the same project by default
 const CWD_KEY = "narrater.lastCwd";
@@ -188,7 +189,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                 return (
                   <button
                     key={type}
-                    onClick={() => setSelected(type)}
+                    onClick={() => { setSelected(type); setModel(""); }}
                     className={`flex flex-col items-start gap-1.5 p-3 rounded-lg border transition-all text-left
                       ${active ? "bg-surface-2 shadow-md" : "border-line hover:border-line-strong hover:bg-hover"}`}
                     style={active ? { borderColor: agent.color } : undefined}
@@ -220,14 +221,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
             {preset.modelFlag && (
               <div className="mb-4">
                 <label className="block text-ink-2 text-xs mb-1.5">Model</label>
-                <input
-                  type="text"
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  placeholder={`default · runs ${preset.command} ${preset.modelFlag} NAME`}
-                  className="w-full bg-term border border-line-strong text-ink text-xs rounded-lg px-3 py-2
-                    focus:outline-none focus:border-accent font-mono placeholder-ink-faint"
-                />
+                <ModelPicker key={selected} agentType={selected} value={model} onChange={setModel} />
               </div>
             )}
 
