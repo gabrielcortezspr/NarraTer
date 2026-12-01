@@ -10,7 +10,7 @@ import { useTerminalsStore } from "@/stores/terminals";
 import { useRolesStore } from "@/stores/roles";
 import { toast } from "@/stores/toasts";
 import type { TerminalNodeData } from "@/stores/canvas";
-import { useThemeStore, xtermTheme } from "@/lib/theme";
+import { useThemeStore, xtermFontWeight, xtermTheme } from "@/lib/theme";
 
 // xterm+PTY lifecycle outside React (item 1.2 of the frontend plan).
 // The session belongs to the canvas, not to the tile: scenes start every
@@ -83,7 +83,11 @@ function openInDom(mt: ManagedTerminal): void {
 useThemeStore.subscribe((st, prev) => {
   if (st.name === prev.name) return;
   const theme = xtermTheme(st.name);
-  for (const t of terminals.values()) t.term.options.theme = theme;
+  const fontWeight = xtermFontWeight(st.name);
+  for (const t of terminals.values()) {
+    t.term.options.theme = theme;
+    t.term.options.fontWeight = fontWeight;
+  }
 });
 
 const terminals = new Map<string, ManagedTerminal>();
@@ -188,6 +192,8 @@ export function ensureTerminal(id: string, opts: SpawnOpts): ManagedTerminal {
 
   const term = new XTerm({
     theme: xtermTheme(),
+    fontWeight: xtermFontWeight(),
+    fontWeightBold: "700",
     fontFamily: '"JetBrains Mono", "Cascadia Code", "Fira Code", monospace',
     fontSize: BASE_FONT_SIZE * currentZoom,
     lineHeight: 1.4,

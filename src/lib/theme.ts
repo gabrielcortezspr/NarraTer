@@ -122,3 +122,8 @@ const XTERM_NIGHT: ITheme = {
 
 export const xtermTheme = (name: ThemeName = useThemeStore.getState().name): ITheme =>
   name === "night" ? XTERM_NIGHT : XTERM_DAY;
+
+/** Font weight of the terminal text per theme (D39): dark ink on light paper
+    reads thinner than light ink on dark, so the Day uses JetBrains Mono 500. */
+export const xtermFontWeight = (name: ThemeName = useThemeStore.getState().name): "normal" | "500" =>
+  name === "night" ? "normal" : "500";

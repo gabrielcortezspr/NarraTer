@@ -1642,3 +1642,45 @@ quadros ao arrastar numa cena grande continua existindo e é da física e dos te
 
 **Revisar se:** o WebKitGTK do app real mostrar outro perfil; ou uma cena real passar de 30 personagens e a queda
 incomodar (aí o próximo alvo é a física de corda: `obstacleKey` e o passo da corda por quadro).
+
+## D39 · Terminal de Dia em peso 500; o "dim" dos agentes fica em ~3:1 por limitação do xterm
+
+`2026-12-01` · interface · `src/lib/theme.ts` (`xtermFontWeight`), `src/lib/terminalManager.ts`, `docs/pesquisa/dados/d39/`
+
+**Contexto.** O usuário sente que o texto do terminal, das notas e de outras partes às vezes fica "muito apagado".
+Havia três suspeitas:
+- resolução: o canvas do terminal desenhado abaixo da densidade da tela;
+- peso da fonte: o JetBrains Mono 400 é fino em 12–13 px;
+- contraste dos textos secundários dos agentes.
+
+**Decisão.**
+- O terminal de Dia passa a usar JetBrains Mono **500**; o de Noite continua em 400.
+- O `minimumContrastRatio` continua em 4,5: subir para 7 só melhorou as cores (verde de 5,3 para 6,1).
+- O "dim" (SGR 2) fica como limitação conhecida, com opções abaixo.
+- Nada muda na resolução: o app já desenha o terminal na densidade da tela.
+
+**Alternativas consideradas.**
+- *`minimumContrastRatio` 7*: escurece mais as cores dos agentes e não alcança o "dim", que é o que fica apagado.
+- *Reescrever o SGR 2 na saída do PTY (trocar "dim" por uma cor cinza)*: os programas desligam o "dim" com SGR 22
+  ou 0 sem trocar a cor, e a troca deixaria texto cinza onde não devia. Frágil.
+- *Trocar a constante 0,5 do `@xterm/addon-webgl`* (plugin do Vite ou patch-package): resolve, mas mexe em código
+  minificado de terceiros e quebra a cada atualização. Fica como opção explícita, se o "dim" incomodar no uso.
+- *Renderizador DOM do xterm no lugar do WebGL*: não foi medido; mais lento com muitos terminais.
+
+**Evidência.**
+- `[observado]` App compilado (WebKitGTK) com `GDK_SCALE=2`: o terminal tem a mesma nitidez do título em serifa, em
+  recorte 1:1 (`dados/d39/app-real-2x-nativo.png`). O borrado das capturas do `ui:shot` é do Chromium headless sem
+  GPU: o canvas WebGL sai em 1x até numa página isolada, sem escala, e alinhar ao píxel não muda nada.
+- `[medido]` Contraste por linha (`dados/d39/README.md`), no terminal de Dia: o texto normal vai de 13,0 para
+  13,5:1 com o peso 500, e as cores de 5,0 para 5,3:1. O "dim" fica em 3,0:1 (Dia) e 4,1:1 (Noite) em todas as
+  variantes. `[citado]` O motivo é `multiplyOpacity(h, gn)` com `gn=.5` em `@xterm/addon-webgl` 0.19.
+- `[medido]` No app real, a tela do Claude Code 2.1.332 tem todas as linhas com 5,8:1 ou mais: hoje o "apagado" não
+  vem do Claude.
+- `[inferido]` O "apagado" que o usuário vê pode vir também do zoom da vista geral: no enquadramento inicial
+  (~0,5), a letra do terminal fica com ~6,5 px na tela. É tamanho, não nitidez nem cor.
+
+**Consequência.** Tinta mais firme no terminal de Dia. O texto "dim" de outras CLIs (o Codex o usa em dicas e
+status) continua em ~3:1.
+
+**Revisar se:** o usuário apontar uma tela específica que continua apagada (medir qual destas causas é); o "dim" de
+uma CLI incomodar no uso (aí, a troca da constante); ou o xterm passar a expor a opacidade do "dim".
