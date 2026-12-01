@@ -5,23 +5,23 @@ Máximo de ~30 linhas: se passar disso, algo aqui deveria estar num commit ou nu
 
 ## Última sessão
 
-2026-11-30, Gabriel com Claude Code, `main`, no notebook do Gabriel. Feitos: o `iniciar.sh` (abre o app, compila
-só quando o código muda) e o atalho no menu; a instalação antiga (cópia em `~/Projects/NarraTer`) foi desinstalada.
-Depois, a cena a partir da premissa (D35, etapa C do backlog).
+2026-12-01, Gabriel com Claude Code, na `main`. Fios entre personagens viraram traços de tinta de caneta-tinteiro
+(D36), com três tintas por estado (preta, azul, vermelha) e uma volta de tinta no personagem que trabalha (D37).
+Antes, em 2026-11-30: ADE e uso pessoal (D25, D26), front "a mesa do narrador" (D27–D29), relato e página do
+personagem (D30–D32), leitor de estado com o Claude 2.1.332 (D33), terminal legível com qualquer tema (D34).
 
 ## Onde parou
 
-- A cena vazia pergunta a premissa. *Set the scene* põe um Diretor (Maestro, papel gerado) que recebe a deixa
-  quando fica pronto, monta o elenco (D22), abre portais e começa. A aba *The premise* fica na capa, acima do elenco.
-- O modelo agora se escolhe em chips (aliases do CLI); "opus 5.5" gravado é corrigido para `opus`.
-- As skills dizem que há navegador (portal) para qualquer site.
-- No app real, `bench/e2e/premissa.sh` passou nas 2 rodadas: LinkedIn (sozinho, portal no login, nota, notificação)
-  e elenco (3 portais, Reviewer por `--spec`, revisão feita). Dados em `pesquisa/dados/premissa/`.
+- Front na base "a mesa do narrador", protegida pela skill `front`, pelo agente `front-narrador`, por
+  `npm run check:design` (também como hook) e por `npm run ui:shot`.
+- Fios de tinta e volta de tinta vistos no front real (Chromium) e no app compilado (WebKitGTK,
+  `docs/pesquisa/img/volta-tinta-app-real.png`).
+- Relato e leitor de estado medidos no app real com o Claude Code 2.1.332 (`docs/pesquisa/dados/e5`, `e6`).
 
 ## Próximo passo
 
-C7 do backlog: o login no portal vira item de *Waiting on the narrator*. Depois, C5 (Diretor Codex/Gemini) e C6
-(*Give a new direction* medido no app real). O Codex ainda depende de uma chave da OpenAI (U1).
+Medir o custo dos fios de tinta numa cena com dezenas de personagens (D36, "Revisar se"): `getStroke` por quadro
+enquanto a corda se mexe. Começar por `src/lib/useRope.ts`, com uma cena de 30 nós no `bench/ui/mock.js`.
 
 ## Decisões pendentes
 

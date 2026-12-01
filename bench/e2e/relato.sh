@@ -63,7 +63,9 @@ python3 -c "import time; t0=float(open('$R/out/pane.cast.t0').read()); print('{\
 LOG=$R/home/.config/narrater/activity.jsonl
 for i in $(seq ${FINISH_WAIT:-240}); do
   grep -q '"kind":"finished"' $LOG 2>/dev/null && break
-  [ $i -eq 20 ] && DISPLAY=:77 import -window root $R/out/2-trabalhando.png
+  # O personagem trabalhando: volta de tinta na borda e fios molhados (D37)
+  [ $i -eq ${WORK_SHOT_AT:-3} ] && DISPLAY=:77 import -window root $R/out/2-trabalhando.png
+  [ $i -eq $(( ${WORK_SHOT_AT:-3} + 1 )) ] && DISPLAY=:77 import -window root $R/out/2-trabalhando-b.png
   sleep 1
 done
 echo "finished depois de $(( $(date +%s) - T0 )) s" > $R/out/tempo.txt
