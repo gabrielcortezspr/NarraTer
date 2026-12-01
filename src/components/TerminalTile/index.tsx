@@ -115,6 +115,9 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
             : "var(--shadow-tile)",
       }}
     >
+      {/* At work: a turn of blue ink runs around the tile's border (D37) */}
+      {sessionStatus === "running" && <div className="narrater-tile-working" aria-hidden />}
+
       <NodeResizer
         minWidth={360}
         minHeight={220}

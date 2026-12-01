@@ -52,6 +52,12 @@
   --danger-text: #b42318;
   --highlight: #fff1a8;          /* marca-texto: o que mudou */
 
+  /* As tintas dos fios (D37): preta em repouso, azul quando a caneta trabalha
+     (tinta molhada, uma fala sendo escrita), vermelha quando a conversa falhou */
+  --ink-rgb: 26 26 30;           /* 15,1:1 no papel */
+  --ink-blue-rgb: 42 76 176;     /* azul-real, 6,6:1 */
+  --ink-red-rgb: 176 38 28;      /* 5,8:1 */
+
   /* Nota na margem */
   --note-bg: #fdf6d6;
   --note-line: #eadb9e;
@@ -116,6 +122,11 @@
   --queue-text: #ecc96a;
   --danger-text: #ff8a80;
   --highlight: #4a4320;
+
+  /* De Noite as tintas escuras somem no papel: tinta clara, azul e coral luminosos */
+  --ink-rgb: 233 226 210;        /* 13,4:1 */
+  --ink-blue-rgb: 127 162 255;   /* 7,0:1; 1,9:1 da tinta clara */
+  --ink-red-rgb: 255 122 107;    /* 6,8:1 */
 
   --note-bg: #302b1c;
   --note-line: #4a4229;
@@ -241,6 +252,38 @@ html, body, #root {
 .narrater-ink-write {
   stroke-dasharray: 1 1;
   animation: narrater-ink-write 1300ms var(--ease) forwards;
+}
+/* O personagem trabalhando (D37): uma volta de tinta azul corre devagar pela
+   borda do tile, como a caneta contornando o nome dele na página. Só a borda
+   aparece (máscara); em repouso, nada. Sem @property, fica um contorno parado. */
+@property --ink-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.narrater-tile-working {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--ink-angle),
+    rgb(var(--ink-blue-rgb) / 0) 0deg,
+    rgb(var(--ink-blue-rgb) / 0) 150deg,
+    rgb(var(--ink-blue-rgb) / 0.35) 260deg,
+    rgb(var(--ink-blue-rgb) / 0.85) 340deg,
+    rgb(var(--ink-blue-rgb)) 357deg,
+    rgb(var(--ink-blue-rgb) / 0) 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: narrater-ink-around 3.2s linear infinite;
+  z-index: 5;
+}
+@keyframes narrater-ink-around {
+  to { --ink-angle: 360deg; }
 }
 .narrater-ink-nib {
   animation: narrater-ink-nib 1300ms var(--ease) forwards;

@@ -1555,3 +1555,56 @@ vermelho de quadro ou rastro de tinta de caneta-tinteiro, e pediu protótipos da
 
 **Revisar se:** uma cena com dezenas de fios ficar pesada (medir o custo do `getStroke` por quadro); a tinta escura
 competir com o texto dos personagens na vista geral; ou o usuário quiser a cor do fio ligada ao papel dos personagens.
+
+## D37 · Três tintas nos fios (preta, azul, vermelha) como estado, e a volta de tinta no personagem que trabalha
+
+`2026-12-01` · design · `src/index.css` (`--ink-*`, `.narrater-tile-working`), `src/components/InkLine.tsx`, `src/components/AgentPipeEdge/`, `src/components/TerminalTile/`, `docs/design.md` "O grafo"
+
+**Contexto.** Depois da D36, o usuário pediu as tintas preta, azul e vermelha, com tons próprios para o modo escuro,
+e sugeriu uma animação em volta da janela ativa. Ele gostou da espessura e da animação do fio "quando estiver em
+processo".
+
+**Decisão.**
+- **Tintas:** três tokens (`--ink-rgb`, `--ink-blue-rgb`, `--ink-red-rgb`), com valores de Dia e de Noite. Cada
+  tinta é um **estado**:
+  - preta: repouso;
+  - azul: a caneta trabalhando (tinta molhada quando um dos dois trabalha, uma fala sendo escrita, seleção);
+  - vermelha: a última fala do fio terminou em `failed`, `timeout`, `cancelled` ou `exited`, ou um dos dois saiu
+    de cena. O vermelho fica até uma nova fala dar certo.
+- **"Janela ativa"** lida como o personagem que trabalha: uma volta de tinta azul percorre a borda do tile (gradiente
+  cônico mascarado, 3,2 s por volta), só enquanto ele está em `running`.
+
+**Alternativas consideradas.**
+- *Tinta escolhida pelo usuário por fio* (como a cor de um papel): também leria "preto, azul, vermelho", mas
+  tornaria a cor decoração, contra a regra "cor é estado" (D13). Fica possível depois, se o usuário pedir.
+- *Usar os tokens `--accent` e `--danger` nos fios*: a tinta de caneta-tinteiro pede um azul-real mais saturado que
+  o azul da interface. De Noite, o `--accent` (`#9db4ee`) fica a só 1,6:1 da tinta clara e quase não se
+  distingue dela.
+- *Animar o tile selecionado em vez do que trabalha*: a seleção já tem o anel da caneta. A animação diria "estou em
+  foco", e não "estou trabalhando", que é o que o fio molhado também diz.
+- *Volta de tinta também em quem espera por você*: esse personagem já tem o anel do marcador laranja e o
+  "Waiting on the narrator". Duas animações no mesmo tile disputariam atenção.
+
+**Evidência.**
+- `[medido]` Contraste WCAG contra o papel (`#f4efe4` de Dia, `#1c1b18` de Noite):
+  - Dia: preta 15,1, azul-real 6,6, vermelha 5,8;
+  - Noite: tinta clara 13,4, azul `#7fa2ff` 7,0, coral `#ff7a6b` 6,8;
+  - o azul de Dia no papel de Noite cairia para ~2,6:1, daí os tons próprios.
+  - Entre si: azul × vermelho 1,1:1 nos dois temas (distinção pelo matiz); azul × tinta clara de Noite 1,9:1, contra
+    1,6:1 do `--accent`.
+- `[observado]` `npm run ui:shot`-like com uma cena de teste (`docs/pesquisa/img/fios-tres-tintas.png`): fio
+  vermelho onde a última fala falhou no check, fios azuis molhados ao redor do personagem que trabalha.
+- `[observado]` Quatro quadros a cada 0,8 s (`personagem-trabalhando-volta.png`): a volta de tinta passa por cima,
+  pela direita, por baixo e pela esquerda do tile. A primeira versão (cauda curta, 2 px) mal se via e ganhou cauda
+  mais longa.
+- `[inferido]` `@property` (para animar o ângulo) existe no WebKitGTK recente. Sem ele, o tile fica com um contorno
+  parado, e nada quebra. Não foi visto no app compilado.
+
+**Consequência.**
+- O fio passa a contar a história da conversa: preto (combinado), azul (acontecendo) e vermelho (deu errado).
+- A volta de tinta é o segundo movimento contínuo da mesa, depois da tinta molhada, e os dois aparecem juntos
+  (mesmo personagem).
+
+**Revisar se:** o vermelho persistente incomodar (por exemplo, se o usuário quiser que ele apague sozinho depois de um
+tempo); a volta animada pesar com muitos personagens trabalhando ao mesmo tempo; ou o usuário preferir a tinta escolhida
+por fio.

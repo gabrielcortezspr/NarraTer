@@ -5,6 +5,10 @@ import { useTerminalsStore } from "@/stores/terminals";
 import { useCanvasStore } from "@/stores/canvas";
 import { pairKey, useLedgerStore } from "@/stores/ledger";
 import InkLine from "@/components/InkLine";
+import { useActivityStore } from "@/stores/activity";
+
+/** How an ask ends that turns its line red (D37). */
+const FAILED_ANSWERS = new Set(["failed", "timeout", "cancelled", "exited"]);
 
 // A "line of dialogue" between two characters (docs/design.md, "O grafo"),
 // drawn in fountain-pen ink (D36) along a rope (src/lib/rope.ts, D18):
@@ -23,6 +27,18 @@ function AgentPipeEdge({ id, source, target, selected }: EdgeProps) {
   const targetStatus = useTerminalsStore((s) => s.sessions[target]?.status);
   const sourceStatus = useTerminalsStore((s) => s.sessions[source]?.status);
   const working = targetStatus === "running" || sourceStatus === "running";
+  // Red ink (D37): one of the two left the scene, or the latest line between
+  // them failed (check failed, timed out, cut off) — until a new one succeeds
+  const failed = useActivityStore((s) => {
+    for (let i = s.events.length - 1; i >= 0; i--) {
+      const e = s.events[i];
+      if (e.kind !== "answer") continue;
+      const pair = (e.terminal === source && e.peer === target) || (e.terminal === target && e.peer === source);
+      if (pair) return FAILED_ANSWERS.has(e.status ?? "");
+    }
+    return false;
+  });
+  const tone = failed || targetStatus === "exited" || sourceStatus === "exited" ? "red" : "black";
   const names = useCanvasStore((s) => {
     const label = (nid: string) => {
       const n = s.nodes.find((x) => x.id === nid);
@@ -55,7 +71,7 @@ function AgentPipeEdge({ id, source, target, selected }: EdgeProps) {
       <path ref={pathRef} d={edgePath} stroke="transparent" strokeWidth={16} fill="none" />
 
       {/* The line itself, in ink */}
-      <InkLine id={id} ink={ink} selected={selected} strength={0.8} wet={working && !pulsing} inkRef={inkRef} />
+      <InkLine id={id} ink={ink} tone={tone} selected={selected} strength={0.8} wet={working && !pulsing} inkRef={inkRef} />
 
       {/* A line is spoken: the pen writes it end to end, then the ink dries */}
       {pulsing && (
@@ -65,7 +81,7 @@ function AgentPipeEdge({ id, source, target, selected }: EdgeProps) {
             ref={pathRef}
             d={edgePath}
             pathLength={1}
-            stroke="var(--accent)"
+            stroke="rgb(var(--ink-blue-rgb))"
             strokeWidth={9}
             strokeLinecap="round"
             fill="none"
@@ -77,14 +93,14 @@ function AgentPipeEdge({ id, source, target, selected }: EdgeProps) {
             id={`${id}-write`}
             d={edgePath}
             pathLength={1}
-            stroke="var(--accent)"
+            stroke="rgb(var(--ink-blue-rgb))"
             strokeWidth={4.6}
             strokeLinecap="round"
             fill="none"
             className="narrater-ink-write"
           />
           {/* The nib: a drop of ink running from one character to the other */}
-          <circle r={4.5} fill="var(--accent)" className="narrater-ink-nib">
+          <circle r={4.5} fill="rgb(var(--ink-blue-rgb))" className="narrater-ink-nib">
             <animateMotion dur="715ms" fill="freeze" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.2 0.8 0.2 1">
               <mpath href={`#${id}-write`} />
             </animateMotion>

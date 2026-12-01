@@ -250,15 +250,27 @@ As conexões são **traços de tinta de caneta-tinteiro** (D36), desenhados sobr
 (D18): saem do lado voltado para o outro nó, pendem com folga, contornam nós e balançam ao arrastar.
 O traço é um contorno preenchido de espessura variável (`src/lib/ink.ts`, `perfect-freehand`): cheio
 onde a pena pousa, mais fino no meio, com uma leve variação de pressão própria de cada fio e uma
-ponta afilada onde ela sai. Uma sombra suave por baixo é a tinta sangrando no papel. A tinta é
-`--text`: azul-escura de Dia, clara de Noite.
+ponta afilada onde ela sai. Uma sombra suave por baixo é a tinta sangrando no papel.
+
+**Três tintas, e cada uma é um estado** (D37):
+
+| Tinta | Dia | Noite | Quando |
+|---|---|---|---|
+| preta (`--ink-rgb`) | `#1a1a1e`, 15,1:1 | tinta clara `#e9e2d2`, 13,4:1 | repouso |
+| azul (`--ink-blue-rgb`) | azul-real `#2a4cb0`, 6,6:1 | `#7fa2ff`, 7,0:1 | a caneta trabalhando: tinta molhada, uma fala sendo escrita, seleção |
+| vermelha (`--ink-red-rgb`) | `#b0261c`, 5,8:1 | coral `#ff7a6b`, 6,8:1 | a última fala daquele fio falhou (check, tempo, cortada) ou um dos dois saiu de cena, até uma nova fala dar certo |
+
+De Noite, as tintas escuras sumiriam no papel: o azul e o vermelho ficam mais claros e luminosos.
+Azul e vermelho têm quase a mesma luminosidade (1,1:1) e se distinguem pelo matiz; nunca disputam o
+mesmo fio parado, porque o azul só aparece em movimento.
 
 | Elemento | Repouso | Ativo |
 |---|---|---|
 | Fala (personagem ↔ personagem) | Pena média (`NIB.dialogue`, 4,6), tinta a 80% | Trabalhando: a tinta "molhada", com a cor da caneta respirando sobre o traço (2,4 s). Uma fala: a caneta escreve o fio de uma ponta à outra (traço da caneta com halo e uma gota na ponta, ~0,7 s) e a tinta seca (~0,6 s) |
 | Ligação simples (personagem ↔ portal, arquivos, anexo) | Pena fina (`NIB.fine`, 2,8), tinta a 42% | Nunca anima |
 | Personagem → nota | Pontilhado de tinta (pontos a cada 6 px), 45% | Escurece em hover |
-| Selecionado | Tinta da caneta (`--accent`) | — |
+| Selecionado | Tinta azul | — |
+| Personagem trabalhando (o tile) | — | Uma volta de tinta azul corre pela borda (3,2 s por volta) |
 | Fio com fila | — | Chip `queue` com o número de falas |
 | Hover | A tinta escurece até 100% e aparece "A ↔ B" | — |
 | Alças | Invisíveis | Aparecem no hover do tile; halo da caneta |

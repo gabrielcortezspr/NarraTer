@@ -18,7 +18,7 @@ function AgentNoteEdge({ id, source, target, selected }: EdgeProps) {
         id={id}
         className="narrater-ink"
         d={edgePath}
-        stroke={selected ? "var(--accent)" : "rgb(var(--text-rgb))"}
+        stroke={selected ? "rgb(var(--ink-blue-rgb))" : "rgb(var(--ink-rgb))"}
         strokeWidth={2.2}
         strokeDasharray="0.1 6"
         strokeLinecap="round"
