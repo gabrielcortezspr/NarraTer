@@ -1608,3 +1608,37 @@ processo".
 **Revisar se:** o vermelho persistente incomodar (por exemplo, se o usuário quiser que ele apague sozinho depois de um
 tempo); a volta animada pesar com muitos personagens trabalhando ao mesmo tempo; ou o usuário preferir a tinta escolhida
 por fio.
+
+## D38 · A tinta sangra no papel por um contorno largo, não por filtro de desfoque
+
+`2026-12-01` · desempenho · `src/lib/useRope.ts` (`bleeds`), `src/lib/ink.ts` (`BLEED`), `src/components/InkLine.tsx`, `bench/ui/perf-fios.cjs`, `docs/pesquisa/dados/d38/`
+
+**Contexto.** A D36 deixou para medir o custo dos fios de tinta numa cena grande. O sangramento da tinta no papel
+era uma cópia do traço com `filter: blur(1.2px)`, redesenhada a cada quadro da física em cada fio.
+
+**Decisão.** O sangramento vira um segundo contorno da `perfect-freehand`, 2,2 px mais largo, preenchido com a tinta a
+12% de opacidade, sem filtro. A medição fica no repositório (`npm run ui:perf`).
+
+**Alternativas consideradas.**
+- *Manter o blur*: custou ~5 fps (de ~53 para ~48) com 30 personagens e um deles se movendo.
+- *Tirar o sangramento*: é o mais rápido (~55 fps), mas a tinta perde o efeito de papel que a D36 escolheu.
+- *Calcular o traço só a cada 2 quadros*: o cálculo do traço custa 0,04–0,07 ms; não é ele que pesa.
+
+**Evidência.**
+- `[medido]` `docs/pesquisa/dados/d38/README.md`, com 4 medições por variante, fps ao mover um personagem:
+  - sem tinta: 53,4;
+  - com blur: 48,0;
+  - sem sangramento: 55,4;
+  - contorno largo: 51,2.
+  Parado, tudo fica em 60 fps. O ruído é de ±4 fps: só a perda do blur passa disso; a melhora do contorno largo
+  sobre o blur é provável, não exata.
+- `[medido]` `inkOutline` numa corda de 30 pontos: 0,04–0,07 ms por chamada (2000 repetições).
+- `[observado]` Capturas de Dia e de Noite (`dados/d38` é a medição; a captura do close ficou igual à da D37).
+- `[inferido]` A maior parte da queda ao arrastar (60 → ~53 fps sem tinta) vem da física de corda e dos 30
+  terminais, não da tinta. Ela não foi investigada; o Chromium sem GPU não é o WebKitGTK do app.
+
+**Consequência.** Um `getStroke` a mais por fio por quadro (desprezível) no lugar de um filtro por fio. A perda de
+quadros ao arrastar numa cena grande continua existindo e é da física e dos terminais.
+
+**Revisar se:** o WebKitGTK do app real mostrar outro perfil; ou uma cena real passar de 30 personagens e a queda
+incomodar (aí o próximo alvo é a física de corda: `obstacleKey` e o passo da corda por quadro).

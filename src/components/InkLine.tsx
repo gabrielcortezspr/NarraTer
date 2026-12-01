@@ -10,20 +10,23 @@ interface Props {
   id: string;
   tone?: InkTone;
   ink: string;
+  /** The wider outline under the ink: the bleed into the paper (no filter) */
+  bleed: string;
   selected?: boolean;
   /** Ink strength at rest (0..1): the main lines are darker than the fine ones */
   strength: number;
   /** A character at either end is working: the ink is still wet */
   wet?: boolean;
   inkRef: (el: SVGPathElement | null) => void;
+  bleedRef: (el: SVGPathElement | null) => void;
 }
 
-export default function InkLine({ id, ink, tone = "black", selected, strength, wet, inkRef }: Props) {
+export default function InkLine({ id, ink, bleed, tone = "black", selected, strength, wet, inkRef, bleedRef }: Props) {
   const color = selected ? "rgb(var(--ink-blue-rgb))" : tone === "red" ? "rgb(var(--ink-red-rgb))" : "rgb(var(--ink-rgb))";
   return (
     <g>
       {/* The ink bleeding a little into the paper */}
-      <path ref={inkRef} d={ink} fill={color} style={{ opacity: strength * 0.16, filter: "blur(1.2px)" }} />
+      <path ref={bleedRef} d={bleed} fill={color} style={{ opacity: strength * 0.12 }} />
       <path
         ref={inkRef}
         id={id}

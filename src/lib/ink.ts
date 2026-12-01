@@ -12,6 +12,9 @@ export const NIB = {
   fine: 2.8,
 } as const;
 
+/** How much wider the bleed outline is than the nib (the ink spreading). */
+export const BLEED = 2.2;
+
 /** A stable number in [0, 1) per edge, so each stroke has its own hand. */
 export function seedOf(key: string): number {
   let h = 2166136261;

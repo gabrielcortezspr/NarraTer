@@ -20,8 +20,9 @@ personagem (D30–D32), leitor de estado com o Claude 2.1.332 (D33), terminal le
 
 ## Próximo passo
 
-Medir o custo dos fios de tinta numa cena com dezenas de personagens (D36, "Revisar se"): `getStroke` por quadro
-enquanto a corda se mexe. Começar por `src/lib/useRope.ts`, com uma cena de 30 nós no `bench/ui/mock.js`.
+Medir o arrasto numa cena grande no app real (WebKitGTK), não só no Chromium: `npm run ui:perf` mostrou 60 → ~53 fps
+com 30 personagens mesmo sem tinta (D38). Se pesar, o alvo é a física de corda (`src/lib/useRope.ts`: `obstacleKey`
+e o passo por quadro).
 
 ## Decisões pendentes
 

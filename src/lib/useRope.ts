@@ -13,7 +13,7 @@ import {
   type Rope,
   type Vec,
 } from "@/lib/rope";
-import { inkOutline, seedOf, NIB } from "@/lib/ink";
+import { inkOutline, seedOf, NIB, BLEED } from "@/lib/ink";
 
 // Drives the rope of one connection (src/lib/rope.ts, D18): reads both nodes'
 // boxes and every other node as an obstacle, simulates only while something
@@ -68,6 +68,9 @@ export function useRope(source: string, target: string, nib: number = NIB.dialog
   const mids = useRef(new Set<SVGGElement>());
   // Ink outlines drawn along the rope (src/lib/ink.ts, D36)
   const inks = useRef(new Set<SVGPathElement>());
+  // The ink bleeding into the paper: a wider outline, no blur filter (a blur
+  // per edge per frame cost ~5 fps in a 30-character scene, D36 measurement)
+  const bleeds = useRef(new Set<SVGPathElement>());
   const seed = useMemo(() => seedOf(`${source}|${target}`), [source, target]);
   const raf = useRef<number | null>(null);
   const inputs = useRef<{ a: Vec; b: Vec; obstacles: Rect[] } | null>(null);
@@ -84,6 +87,10 @@ export function useRope(source: string, target: string, nib: number = NIB.dialog
     if (inks.current.size) {
       const outline = inkOutline(r.pts, seed, nib);
       inks.current.forEach((el) => (el.isConnected ? el.setAttribute("d", outline) : inks.current.delete(el)));
+    }
+    if (bleeds.current.size) {
+      const wide = inkOutline(r.pts, seed, nib + BLEED);
+      bleeds.current.forEach((el) => (el.isConnected ? el.setAttribute("d", wide) : bleeds.current.delete(el)));
     }
   }, [seed, nib]);
 
@@ -139,10 +146,14 @@ export function useRope(source: string, target: string, nib: number = NIB.dialog
   const inkRef = useCallback((el: SVGPathElement | null) => {
     if (el) inks.current.add(el);
   }, []);
+  const bleedRef = useCallback((el: SVGPathElement | null) => {
+    if (el) bleeds.current.add(el);
+  }, []);
 
   const pts = rope.current?.pts;
   const d = pts ? ropePath(pts) : "";
   const mid = pts ? midpoint(pts) : { x: 0, y: 0 };
   const ink = pts ? inkOutline(pts, seed, nib) : "";
-  return { ready: !!(src && tgt), d, mid, ink, pathRef, midRef, inkRef };
+  const bleed = pts ? inkOutline(pts, seed, nib + BLEED) : "";
+  return { ready: !!(src && tgt), d, mid, ink, bleed, pathRef, midRef, inkRef, bleedRef };
 }

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "check:design": "bash scripts/check-design.sh",
-    "ui:shot": "node bench/ui/shot.cjs"
+    "ui:shot": "node bench/ui/shot.cjs",
+    "ui:perf": "node bench/ui/perf-fios.cjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.8",

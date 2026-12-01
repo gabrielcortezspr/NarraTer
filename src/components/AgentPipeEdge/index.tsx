@@ -21,7 +21,7 @@ const FAILED_ANSWERS = new Set(["failed", "timeout", "cancelled", "exited"]);
 // - messages queued: a yellow chip with the count at the middle;
 // - hover: the names of both ends ("A ↔ B").
 function AgentPipeEdge({ id, source, target, selected }: EdgeProps) {
-  const { ready, d: edgePath, mid, ink, pathRef, midRef, inkRef } = useRope(source, target);
+  const { ready, d: edgePath, mid, ink, bleed, pathRef, midRef, inkRef, bleedRef } = useRope(source, target);
 
   const pending = useTerminalsStore((s) => (s.queues[target] ?? []).length);
   const targetStatus = useTerminalsStore((s) => s.sessions[target]?.status);
@@ -71,7 +71,7 @@ function AgentPipeEdge({ id, source, target, selected }: EdgeProps) {
       <path ref={pathRef} d={edgePath} stroke="transparent" strokeWidth={16} fill="none" />
 
       {/* The line itself, in ink */}
-      <InkLine id={id} ink={ink} tone={tone} selected={selected} strength={0.8} wet={working && !pulsing} inkRef={inkRef} />
+      <InkLine id={id} ink={ink} bleed={bleed} bleedRef={bleedRef} tone={tone} selected={selected} strength={0.8} wet={working && !pulsing} inkRef={inkRef} />
 
       {/* A line is spoken: the pen writes it end to end, then the ink dries */}
       {pulsing && (
