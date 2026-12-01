@@ -272,3 +272,26 @@ elenco que sobrou sai (`narrater dismiss`).
 
 **C7 · Login entregue ao narrador.** Quando o Diretor espera um login no portal, a cena entra em *Waiting on the
 narrator* com um clique que leva ao portal (hoje há só a notificação do sistema e a frase na resposta).
+
+## I · Ideias das outras ADEs (candidatas, não decididas)
+
+Origem: pesquisa de 2026-12-01, `docs/pesquisa/ades.md` §5 (catálogo completo, com quem tem cada ideia e o
+encaixe). Aqui só as que mais contam a história; nenhuma virou decisão ainda, o usuário vai analisar.
+
+**I1 · Roteiro vivo em três páginas.** A premissa (D35) vira *outline → plan → chapters*, cada página aprovada pelo
+narrador, e o Diretor mantém o roteiro atualizado enquanto o elenco trabalha (Kiro specs, Augment Intent).
+
+**I2 · O crítico.** Papel que lê o trabalho antes do relato ao terminar (Jules critic, Intent Verifier).
+
+**I3 · Ensaios.** A mesma fala para 2–3 personagens em andares separados; o narrador escolhe a versão
+(Cursor best-of-N).
+
+**I4 · Rascunhos anteriores.** Checkpoint por turno no andar, com voltar a um rascunho (Claude Code rewind,
+Conductor).
+
+**I5 · Deixas e cenas recorrentes.** Uma aresta que dispara quando o outro termina; cenas agendadas para uso pessoal
+(Kiro hooks, RunMaestro Cue, Codex automations).
+
+**I6 · Narrar em voz alta.** Ditado no *Narrate to* e relato lido em voz.
+
+**I7 · Playbooks.** A cena que deu certo vira receita para a próxima premissa (Devin).

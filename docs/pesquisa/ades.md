@@ -245,3 +245,129 @@ O que falta é desenho para esse uso, e não infraestrutura (§4).
 **Não incorporar:**
 - canvas de fluxo como programa (Agent Builder): contradiz a D01, porque o agente decide e o desenho é permissão;
 - kanban como forma principal: o Vibe Kanban está sendo encerrado, e a lista já existe no painel Activity.
+
+## 5. Features que as outras ADEs têm e o NarraTer não (2026-12-01)
+
+> Segunda rodada, pedida depois da cena a partir da premissa (D35): "features que eles têm e nós não, inclusive
+> as que não casam com o projeto, só para analisar". Método: buscas na web (documentação oficial quando
+> houve, cobertura de lançamento quando não), sem rodar nenhum produto. Tudo o que descreve outro produto é
+> `[citado]`; o encaixe na mesa do narrador e o esforço são `[inferido]` (nada foi medido). Fontes no fim da seção.
+> Cuidado de nome: **RunMaestro/Maestro** é outro produto, não o Maestri do §1.
+
+Esforço: **P** (dias, só front ou só skill), **M** (uma etapa, backend + front), **G** (muda o modelo do app).
+Encaixe: **casa** (cabe na história e na D01), **adaptar** (a ideia casa, a forma deles não), **não casa**.
+
+### 5.1 Plano antes do trabalho: a premissa tem parentes
+
+A cena a partir da premissa (D35) é o nosso lado de uma tendência forte: quase todas as ADEs novas separam
+**escrever o que vai ser feito** de **fazer**, e põem um ponto de aprovação no meio.
+
+| Ideia | Quem tem | Na mesa do narrador | Encaixe | Esforço |
+|---|---|---|---|---|
+| **Spec em três páginas** (requisitos → design → tarefas), cada uma aprovada antes da próxima | Kiro | O Diretor escreve *the outline* (requisitos), *the plan* (desenho) e *the chapters* (tarefas) como notas na margem; o narrador aprova cada uma com um clique antes do elenco entrar | casa | M |
+| **Spec vivo**: o documento é atualizado pelos agentes enquanto trabalham, e é a fonte da verdade | Augment Intent | A nota "Premise" vira *the script*: o Diretor risca o que foi feito e anota o que mudou; a página *The premise* mostra o roteiro atual, não só o pedido | casa | M |
+| **Coordenador → executores em ondas → verificador** | Augment Intent, Cline "boomerang" | O Diretor já recruta; falta o **revisor obrigatório** (*the critic*) e o elenco entrar **por atos** (ato I termina antes do ato II) | casa | M |
+| **Artefatos comentáveis**: plano e *walkthrough* com capturas, onde o usuário comenta como num doc | Antigravity | Comentário do narrador numa linha da nota vira uma fala ao personagem dono da nota (`ask` com o trecho citado) | casa | M |
+| **Plano editável antes de executar** | Jules, Factory Spec mode, Cursor plan mode | *Act without asking* desligado faz o Diretor parar depois do plano e esperar *the narrator decides* | casa | P |
+| **Um modelo planeja, outro executa** | Cursor plan mode, Amp Oracle | Diretor com modelo forte (opus), elenco com modelo barato (haiku/sonnet); já cabe na escolha de modelo do C1, falta o Diretor propor isso | casa | P |
+| **Modos por papel** (Architect / Code / Ask / Debug) | Cline, Roo, Factory | Já temos papéis; o que falta são papéis **somente leitura** (o *Ask* não edita) | adaptar | P |
+
+Leitura: a premissa resolve o **começo** (quem entra na cena). O que as outras têm e nós não é o **meio**: um
+documento que evolui e pontos de aprovação explícitos. Spec vivo + três páginas aprovadas é a extensão mais natural.
+
+### 5.2 Verificação: quem confere o trabalho
+
+| Ideia | Quem tem | Na mesa | Encaixe | Esforço |
+|---|---|---|---|---|
+| **Critic**: revisão adversarial automática antes de o agente dizer que acabou | Jules | Um papel *the critic* que o Diretor sempre põe em cena; o relato ao terminar (D30) só sai depois da leitura do crítico | casa | P |
+| **Best-of-N**: o mesmo pedido para N agentes/modelos, avaliação automática, o narrador escolhe | Cursor `/best-of-n`, Cursor 2.0 (até 8 em paralelo) | *Rehearsals*: a mesma fala para 2–3 personagens em andares separados; a página mostra os três *What changed* lado a lado e o narrador escolhe a versão | casa | M |
+| **Walkthrough com capturas/gravação** do que foi feito | Antigravity, Devin | O relato ganha a captura do portal no fim (o portal já tira screenshot); para uso pessoal (LinkedIn), é a prova do que mudou | casa | P |
+| **Checks e comentários no diff** | Conductor, Codex app (comentário inline vira tarefa) | Comentário numa linha de *What changed* vira fala ao personagem | casa | M |
+| **Guarda de ação** (o agente pede antes de ações perigosas, por regra) | Magentic-UI action guards, Factory níveis de autonomia | Níveis de autonomia por personagem (*free hand* / *asks first* / *only reads*) aplicados pela skill e pelo portal, sem flag de fornecedor (D01) | adaptar | M |
+
+### 5.3 Voltar atrás
+
+| Ideia | Quem tem | Na mesa | Encaixe | Esforço |
+|---|---|---|---|---|
+| **Checkpoint por turno** com diff e restaurar código/conversa | Claude Code `/rewind`, Conductor, Cline | *Earlier drafts*: cada turno do personagem fecha um rascunho (commit leve no andar); a página mostra a lista e "voltar a este rascunho" | casa | M |
+| **Checkpoint que inclui banco e contexto**, rollback com histórico ramificado | Replit | Fora do alcance: não somos donos do ambiente do agente | não casa | G |
+| **Remix/fork de sessão** (começar de onde outra parou) | Devin, Amp handoff | *Retell*: um personagem novo recebe o relato e o diff do outro como deixa | casa | P |
+
+### 5.4 Memória: o que o projeto aprende entre cenas
+
+| Ideia | Quem tem | Na mesa | Encaixe | Esforço |
+|---|---|---|---|---|
+| **Playbooks gerados de sessões que deram certo** | Devin | Depois de uma cena bem-sucedida, *Keep this as a playbook*: o Diretor escreve a receita (papéis, passos, portais) e a próxima premissa parecida parte dela | casa | M |
+| **Knowledge/Memory Bank** do projeto, lido no início | Devin Knowledge, Cline Memory Bank, Kiro steering, Antigravity knowledge | *The narrator's notebook*: arquivos de contexto por cena que entram nos papéis (já temos `CLAUDE.md` + `AGENTS.md` por papel; falta o nível da cena) | casa | P |
+| **Plan learning** (planos aprovados viram exemplos para os próximos) | Magentic-UI | Igual aos playbooks, mais automático | adaptar | M |
+| **Wiki gerada do repositório** e perguntas sobre ele | Devin DeepWiki | Papel *the archivist*; não é feature do app | não casa (é um papel) | P |
+| **Compactação de contexto** do agente | OpenHands condenser | É do agente, não da ADE (D01) | não casa | — |
+
+### 5.5 Gatilhos e rotinas: agentes que acordam sozinhos
+
+| Ideia | Quem tem | Na mesa | Encaixe | Esforço |
+|---|---|---|---|---|
+| **Hooks por evento** (salvar arquivo → agente roda) | Kiro hooks, RunMaestro Cue (arquivo, timer, fim de agente, GitHub) | *Cues*: uma deixa na aresta ("quando o Redator terminar, o Revisor lê") — o fim de turno já vem da tela, então não exige cooperação | casa | M |
+| **Tarefas agendadas** sem repositório | Codex automations, Jules scheduled tasks, Cowork | *Recurring scenes*: "toda segunda, o Pesquisador resume as vagas"; liga com uso pessoal (D26) | casa | M |
+| **Tarefas sugeridas** (o agente propõe o que fazer) | Jules suggested tasks | O Diretor ocioso sugere a próxima cena na capa | adaptar | P |
+| **Abrir a cena a partir de uma issue/ticket** | Conductor (Linear), GitHub Agent HQ, Orca | A premissa vem de uma issue colada | adaptar | P |
+
+### 5.6 Ver o que está acontecendo
+
+| Ideia | Quem tem | Na mesa | Encaixe | Esforço |
+|---|---|---|---|---|
+| **Painel de todos os agentes por estado**, com *peek* e resposta sem entrar | Claude Code agent view, Cursor Agents Window, Codex | Já temos *Waiting on the narrator*; falta o *peek*: passar o mouse num personagem do elenco mostra a última fala e deixa responder ali | casa | P |
+| **Linha do tempo unificada com sinopse por IA** | RunMaestro Director's Notes | *The story so far* já é isso; a sinopse por IA é o que falta (hoje é prosa montada, não resumo) | casa | P |
+| **Custo por tarefa** (tokens e dinheiro por pedido, não por sessão) | Langfuse, LangSmith, Arize (fora das ADEs) | *The ledger*: quanto cada fala custou; o transcript já tem os tokens (o `benchmark` lê) | casa | M |
+| **Replay da execução** com vistas trocáveis | Azure Foundry Trace Replay | O `turn_replay` já reproduz gravações; virar *Replay this scene* no app | adaptar | G |
+| **Seguir o agente** (a câmera acompanha o que ele edita) | Zed agent following | A câmera do canvas segue o personagem ativo | casa | P |
+
+### 5.7 Interação
+
+| Ideia | Quem tem | Na mesa | Encaixe | Esforço |
+|---|---|---|---|---|
+| **Voz** (ditado ou conversa) | Cursor, Claude Code push-to-talk, Antigravity, Codex, VS Code | **Narrar em voz alta**: é literalmente o papel do narrador. Ditado no *Narrate to* | casa (forte na identidade) | M |
+| **Resumo em áudio** do que foi feito | Jules (commits) | O relato lido em voz (*the narrator reads back*) | casa | P |
+| **Visual edits**: clicar num elemento do preview e descrever a mudança | Lovable, Bolt | Clicar no portal e o elemento vai como contexto da fala | adaptar | M |
+| **Co-tasking no navegador**: o usuário assume o controle e devolve | Magentic-UI | O portal já é compartilhado; falta o sinal "o narrador está com a caneta" (o agente espera) | casa | P |
+
+### 5.8 Colaboração, remoto e governança (mais distante)
+
+| Ideia | Quem tem | Na mesa | Encaixe | Esforço |
+|---|---|---|---|---|
+| **Compartilhar uma thread/cena** por link | Amp thread sharing | Exportar a cena como leitura (*the story so far* + relatos) | adaptar | M |
+| **Pairing**: o branch do agente espelhado no seu editor com sync bidirecional | Imbue Sculptor | Abrir o andar no editor do usuário; sync é do editor | adaptar | P |
+| **Contêiner por agente** com imagem cacheada | Sculptor, JetBrains Air, OpenHands | Liga com a pergunta Windows/Docker, adiada | não casa agora | G |
+| **Protocolo padrão de agente** (ACP) e registro | Zed ACP Registry, JetBrains Air | Contradiz a D01 como **exigência**; como opcional que melhora (D05), poderia ler o estado do turno por ACP quando houver | adaptar | G |
+| **Mission control de organização**, audit, atribuir issue a agente | GitHub Agent HQ | Fora: o NarraTer é a mesa de uma pessoa | não casa | G |
+| **Doar tokens a projetos abertos** | RunMaestro Symphony | Curioso, fora do escopo | não casa | — |
+| **Pesquisa em repositórios remotos** como subagente | Amp Librarian | Papel *the librarian*, não feature | não casa (é um papel) | P |
+
+### 5.9 Leitura
+
+`[inferido]` As ideias que mais **contam a história** e mais estendem a premissa:
+
+1. **Roteiro vivo em três páginas** (Kiro + Intent): a premissa vira *outline → plan → chapters*, aprovados um a um,
+   e o Diretor mantém o roteiro atualizado. É o próximo passo direto da D35.
+2. **O crítico** (Jules, Intent Verifier): um papel que sempre lê antes do relato. Barato (é papel + skill) e
+   ataca o maior risco de deixar agentes "agirem sem perguntar".
+3. **Ensaios** (best-of-N): a mesma fala para mais de um personagem, o narrador escolhe a melhor versão.
+4. **Rascunhos anteriores** (checkpoints): voltar a um turno, por andar.
+5. **Deixas e cenas recorrentes** (Kiro hooks, Maestro Cue, Codex automations): agentes que acordam por evento
+   ou por agenda, sem cooperação, porque o fim do turno já vem da tela.
+6. **Narrar em voz alta**: a feature mais fiel ao nome do projeto.
+7. **Playbooks**: a cena que deu certo vira receita para a próxima premissa.
+
+Não incorporar, mesmo sendo bons nos outros: contêiner por agente e rollback de banco (não somos donos do
+ambiente), mission control de organização (o público é uma pessoa) e qualquer protocolo como **exigência** (D01).
+
+Fontes desta seção: Kiro (kiro.dev/docs/specs, /hooks, /steering); Google Antigravity (antigravity.google,
+blog de lançamento); Cursor (cursor.com/changelog 2.0 e 3, docs de plan mode e best-of-n); Devin
+(docs.devin.ai: playbooks, knowledge, DeepWiki); Jules (jules.google, blog do Google); Conductor
+(docs.conductor.build); Amp (ampcode.com/manual); Augment Intent (augmentcode.com); Imbue Sculptor
+(imbue.com/sculptor); Replit (docs.replit.com/checkpoints); Factory (docs.factory.ai); Cline (docs.cline.bot);
+Magentic-UI (github.com/microsoft/magentic-ui); GitHub Agent HQ (github.blog); Zed (zed.dev/acp);
+RunMaestro (docs.runmaestro.ai: director-notes, maestro-cue, features); Claude Code (code.claude.com/docs:
+agent-view, checkpointing); Codex app (developers.openai.com/codex/app: features, automations); OpenHands
+(docs.openhands.dev/sdk/arch/condenser); observabilidade (langfuse.com/resources/engineering/coding-agent-tracing,
+augmentcode.com/guides/agent-observability-for-ai-coding).
