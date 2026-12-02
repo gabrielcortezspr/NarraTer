@@ -75,6 +75,13 @@ grep '"kind":"finished"' $LOG > $R/out/finished.jsonl
 grep '"kind":"state"' $LOG > $R/out/estados.jsonl
 (cd $W && git status --porcelain > $R/out/git-status.txt; cat perfil.md > $R/out/perfil.md)
 TMUX_TMPDIR=$R/tmux tmux -L narrater-local capture-pane -p -t $S > $R/out/3-tela.txt
+# O custo do turno (D40) e o rascunho tirado no começo dele (D41)
+cp $R/home/.config/narrater/costs.jsonl $R/out/costs.jsonl 2>/dev/null
+for st in $R/home/.local/share/narrater/drafts/*/; do
+  git --git-dir "$st" log --format='%H %s' refs/heads/drafts > $R/out/rascunhos.txt 2>&1
+  git --git-dir "$st" ls-tree -r --name-only refs/heads/drafts > $R/out/rascunho-arquivos.txt 2>&1
+  git --git-dir "$st" show refs/heads/drafts:perfil.md > $R/out/rascunho-perfil.md 2>&1
+done
 
 # A página do personagem (F6): clique no avatar do Redator, depois em "What changed"
 if command -v xdotool >/dev/null; then

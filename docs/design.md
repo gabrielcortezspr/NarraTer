@@ -180,7 +180,12 @@ written* e o anel da caneta.
      `danger-text`); um clique abre a página dele na aba *Checks* e tira a linha da lista (o "visto" fica no
      `localStorage`);
 3. **Scenes**, numeradas;
-4. **Cast of this scene**;
+4. **Cast of this scene**, com o custo da cena em tokens à direita do título (D40). Repousar o mouse num
+   personagem abre **a espiada** (I8): um cartão (`bg-surface`, raio de 14 px, `shadow-float`) ao lado da capa,
+   com o ponto e o nome em serifa, o estado narrado, *On its screen* (o fim da tela em mono sobre `bg-term`)
+   enquanto trabalha ou espera, ou *Last said* (a última resposta em serifa) quando está pronto, uma linha
+   *Narrate to* **Nome**… e *Open its page*. Quando ele espera por você, uma frase no marcador avisa que a
+   pergunta se responde na tela dele;
 5. Roles;
 6. Usage;
 7. Routines;
@@ -191,6 +196,8 @@ written* e o anel da caneta.
   Narrador)*.
 - A fala citada aparece em itálico.
 - Os filtros (*All*, *States*, *Lines*, *Messages*) e a lista de personagens ficam no topo.
+- Os relatos que fecham um turno (*finished*, *answered*) trazem, junto do tempo, os tokens do turno
+  (*took 3 min · 102k tokens*); a divisão vai no tooltip (D40). Tokens, nunca dólares.
 
 **O relato (`Toaster`, tipo `story`; D30).**
 - Quando um personagem termina uma tarefa que veio de você, aparece um aviso no canto: o **nome** em
@@ -208,7 +215,14 @@ written* e o anel da caneta.
   - *The story*: a parte dele na história;
   - *What changed*: arquivos do git, letra de estado colorida, caminho em mono com a pasta apagada, `+N` em
     `ok-text` e `−N` em `danger-text`;
+  - *Earlier drafts* (D41): um rascunho por turno, do mais novo para o mais antigo. Cada um traz ***Nome* began a
+    turn** em serifa, a fala que abriu o turno entre aspas em itálico (*· asked by X* em sans, quando veio de outro
+    personagem) e há quanto tempo. Aberto, mostra *What this turn changed* com a mesma lista de arquivos de *What
+    changed* e os botões *Return to this draft* e *Return the scene to this moment*. Voltar pede confirmação num
+    quadro do marcador (`bg-warn/10`): o que volta e que o que há agora fica guardado. No alto, sempre, em itálico
+    apagado: só arquivos voltam; o que saiu da mesa e a memória do personagem, não;
   - *Checks*: `ask --check`, com *Passed* ou *Failed* em serifa.
+- Embaixo do estado narrado, *What it cost: 690k tokens in 2 turns* em sans 12 px apagado (D40).
 - Vazio em serifa itálica ("*Nothing changed since the last commit.*").
 - Uma página por vez à direita: a história ou um personagem.
 
@@ -243,6 +257,10 @@ personagem. Contém:
 - *Give a new direction*: campo, *Redirect the scene* e *Narrate to* **Diretor**.
 
 Sem Diretor, a página mostra o formulário do vazio.
+
+**Seguir a história (barra de ferramentas; I10).** Um botão redondo com o olho (`ScanEye`), aceso pela caneta
+(`bg-accent/20`) quando ligado. A vista desliza (700 ms) até quem começa a trabalhar, todos de uma vez, ou até
+quem acabou. Nunca enquanto o narrador mexe (2,5 s de calma), e mexer na vista à mão desliga.
 
 ## O grafo
 

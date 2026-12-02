@@ -306,3 +306,8 @@ usuário; §6.3. Gravar primeiro, tela depois.
 Escolhida pelo usuário; §6.4.
 
 > Ordem sugerida (§6.5): I9 gravação → I4 → I8 e I10 → tela do I9.
+>
+> 2026-12-02: I9 (gravação e tela, D40), I4 (D41), I8 e I10 feitos. Medidos: testes de restauração e de custo no
+> backend, `bench/ui/follow.cjs` para a câmera, capturas do `ui:shot` (*rascunhos*, *espiar*). Falta: rascunho
+> contra agente real que edita logo no começo do turno (D41, *Revisar se*), poda do depósito de rascunhos e custo de
+> outros agentes (Codex).
