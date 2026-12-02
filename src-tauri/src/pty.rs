@@ -988,8 +988,8 @@ struct Finish {
     written_after: Option<std::time::SystemTime>,
 }
 
-/// A turn that just ended, to be read for the ledger (D40).
-struct Cost {
+/// A turn that just ended, to be read for its cost (D40).
+struct TurnCost {
     id: String,
     agent: String,
     took: Duration,
@@ -1032,7 +1032,7 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
 
         let mut transitions: Vec<(String, TurnState)> = Vec::new();
         let mut finishes: Vec<Finish> = Vec::new();
-        let mut costs: Vec<Cost> = Vec::new();
+        let mut costs: Vec<TurnCost> = Vec::new();
         let mut deliveries: Vec<(String, QueuedMsg, Vec<QueueItem>, bool, bool)> = Vec::new();
         {
             let mut guard = state.lock().unwrap();
@@ -1052,7 +1052,7 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
                         // transcript says, once the turn is really over
                         if let Some(since) = start {
                             if s.agent_type != "shell" && (s.transcript_dir.is_some() || s.transcript_hint.is_some()) {
-                                costs.push(Cost {
+                                costs.push(TurnCost {
                                     id: id.clone(),
                                     agent: s.agent_type.clone(),
                                     took: now.duration_since(since),
@@ -1142,7 +1142,7 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
             let _ = app.emit("pty_status", PtyStatusEvent { id, status: turn.as_str() });
         }
 
-        // The ledger: the turn's tokens from the transcript. A turn the screen
+        // What it cost: the turn's tokens from the transcript. A turn the screen
         // saw end early (still Pending there) is read again at the next idle.
         for c in costs {
             let (label, scene) = {
@@ -1151,7 +1151,7 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
             };
             tokio::task::spawn_blocking(move || {
                 if let Some(turn) = crate::transcript::latest_usage(c.transcript_dir.as_deref(), c.transcript_hint.as_deref()) {
-                    crate::ledger::record(crate::ledger::LedgerEntry::of(
+                    crate::costs::record(crate::costs::CostEntry::of(
                         turn,
                         &c.id,
                         &label,

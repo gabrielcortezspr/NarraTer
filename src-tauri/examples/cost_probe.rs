@@ -1,6 +1,6 @@
-//! O que cada turno de um transcript do Claude custou, como o ledger lê (D40).
+//! O que cada turno de um transcript do Claude custou, como o app lê (costs.rs) (D40).
 //! Compara com a soma ingênua por linha, que conta o mesmo `message.id` várias vezes.
-//! Uso: cargo run --example ledger_probe -- ARQUIVO.jsonl
+//! Uso: cargo run --example cost_probe -- ARQUIVO.jsonl
 use narrater_lib::transcript::last_turn_usage_in;
 
 fn is_prompt(l: &str) -> bool {
@@ -27,7 +27,7 @@ fn naive(lines: &[&str]) -> u64 {
 }
 
 fn main() {
-    let file = std::env::args().nth(1).expect("uso: ledger_probe ARQUIVO.jsonl");
+    let file = std::env::args().nth(1).expect("uso: cost_probe ARQUIVO.jsonl");
     let text = std::fs::read_to_string(file).expect("ler transcript");
     let lines: Vec<&str> = text.lines().collect();
     let starts: Vec<usize> = (0..lines.len()).filter(|&i| is_prompt(lines[i])).collect();

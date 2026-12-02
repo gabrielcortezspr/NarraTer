@@ -1,9 +1,9 @@
-//! The ledger: what each turn of each character cost (D40, backlog I9).
+//! What each turn of each character cost (D40, backlog I9).
 //!
 //! At the end of every agent turn the backend reads the tokens of that turn
 //! from the agent's own transcript (Claude Code today) and appends one line to
-//! `~/.config/narrater/ledger.jsonl`. Nothing is asked of the agent (D01):
-//! without a readable transcript the turn simply isn't in the ledger.
+//! `~/.config/narrater/costs.jsonl`. Nothing is asked of the agent (D01):
+//! without a readable transcript the turn simply isn't recorded.
 //!
 //! Tokens, not dollars: prices change, and subscribers don't pay per token.
 //! The file only grows; it is the history for the narrator's own analysis
@@ -18,11 +18,11 @@ use tauri::{AppHandle, Emitter};
 
 use crate::transcript::{Tokens, TurnUsage};
 
-/// How much of the prompt goes into the ledger (it's a label, not a record).
+/// How much of the prompt is kept (it's a label, not a record).
 const PROMPT_CAP: usize = 200;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct LedgerEntry {
+pub struct CostEntry {
     /// Epoch milliseconds, when the turn ended.
     pub ts: u64,
     pub terminal: String,
@@ -47,11 +47,11 @@ pub struct LedgerEntry {
     pub key: String,
 }
 
-impl LedgerEntry {
+impl CostEntry {
     #[allow(clippy::too_many_arguments)]
     pub fn of(turn: TurnUsage, terminal: &str, label: &str, scene: &str, agent: &str, took_ms: u64, for_agent: bool, ts: u64) -> Self {
         let prompt: String = squash(&turn.prompt).chars().take(PROMPT_CAP).collect();
-        LedgerEntry {
+        CostEntry {
             ts,
             terminal: terminal.into(),
             label: label.into(),
@@ -84,13 +84,13 @@ struct Book {
 fn book() -> &'static Mutex<Book> {
     static BOOK: OnceLock<Mutex<Book>> = OnceLock::new();
     BOOK.get_or_init(|| {
-        let path = if cfg!(test) { None } else { dirs::config_dir().map(|d| d.join("narrater").join("ledger.jsonl")) };
+        let path = if cfg!(test) { None } else { dirs::config_dir().map(|d| d.join("narrater").join("costs.jsonl")) };
         let last = path.as_ref().map(|p| last_keys(&read_all(p))).unwrap_or_default();
         Mutex::new(Book { path, last, app: None })
     })
 }
 
-fn read_all(path: &std::path::Path) -> Vec<LedgerEntry> {
+fn read_all(path: &std::path::Path) -> Vec<CostEntry> {
     std::fs::read_to_string(path)
         .map(|b| b.lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
         .unwrap_or_default()
@@ -98,7 +98,7 @@ fn read_all(path: &std::path::Path) -> Vec<LedgerEntry> {
 
 /// The last recorded turn of each terminal (so a restart doesn't record the
 /// turn on screen again).
-fn last_keys(entries: &[LedgerEntry]) -> HashMap<String, String> {
+fn last_keys(entries: &[CostEntry]) -> HashMap<String, String> {
     entries.iter().map(|e| (e.terminal.clone(), e.key.clone())).collect()
 }
 
@@ -115,9 +115,9 @@ pub fn attach(app: &AppHandle) {
     book().lock().unwrap().app = Some(app.clone());
 }
 
-/// Appends the entry unless its turn is already in the ledger; tells the
-/// frontend (`ledger_entry`).
-pub fn record(entry: LedgerEntry) -> bool {
+/// Appends the entry unless its turn is already recorded; tells the
+/// frontend (`cost_entry`).
+pub fn record(entry: CostEntry) -> bool {
     let mut b = book().lock().unwrap();
     if !is_new(&mut b.last, &entry.terminal, &entry.key) {
         return false;
@@ -133,15 +133,15 @@ pub fn record(entry: LedgerEntry) -> bool {
         }
     }
     if let Some(app) = &b.app {
-        let _ = app.emit("ledger_entry", &entry);
+        let _ = app.emit("cost_entry", &entry);
     }
     true
 }
 
-/// The ledger, oldest first, optionally narrowed to a scene, a terminal or a
+/// The cost of every turn, oldest first, optionally narrowed to a scene, a terminal or a
 /// time (`since`, epoch ms).
 #[tauri::command]
-pub fn ledger_list(scene: Option<String>, terminal: Option<String>, since: Option<u64>) -> Vec<LedgerEntry> {
+pub fn cost_list(scene: Option<String>, terminal: Option<String>, since: Option<u64>) -> Vec<CostEntry> {
     let path = book().lock().unwrap().path.clone();
     let Some(path) = path else { return Vec::new() };
     read_all(&path)
@@ -177,18 +177,18 @@ mod tests {
 
     #[test]
     fn a_restart_remembers_the_last_turn() {
-        let a = LedgerEntry::of(turn("u1"), "t1", "Redator", "default", "claude", 9000, false, 1);
-        let b = LedgerEntry::of(turn("u2"), "t1", "Redator", "default", "claude", 9000, false, 2);
+        let a = CostEntry::of(turn("u1"), "t1", "Redator", "default", "claude", 9000, false, 1);
+        let b = CostEntry::of(turn("u2"), "t1", "Redator", "default", "claude", 9000, false, 2);
         let mut last = last_keys(&[a, b]);
         assert!(!is_new(&mut last, "t1", "u2"));
     }
 
     #[test]
     fn the_entry_keeps_a_short_prompt_and_round_trips() {
-        let e = LedgerEntry::of(turn("u1"), "t1", "Redator", "default", "claude", 9000, false, 1);
+        let e = CostEntry::of(turn("u1"), "t1", "Redator", "default", "claude", 9000, false, 1);
         assert_eq!(e.prompt, "melhore o perfil");
         assert_eq!(e.tokens.total(), 10);
-        let back: LedgerEntry = serde_json::from_str(&serde_json::to_string(&e).unwrap()).unwrap();
+        let back: CostEntry = serde_json::from_str(&serde_json::to_string(&e).unwrap()).unwrap();
         assert_eq!(back, e);
     }
 }

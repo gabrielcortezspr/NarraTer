@@ -297,7 +297,7 @@ fn answer_after(records: &[serde_json::Value], start: usize) -> Found {
     Found::Answer(clip(&answer))
 }
 
-/// Tokens spent by one turn (D40): what the ledger records. Cache writes and
+/// Tokens spent by one turn (D40): what costs.jsonl records. Cache writes and
 /// reads are kept apart because they cost very differently.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Tokens {
@@ -331,8 +331,8 @@ impl Tokens {
 /// The latest finished turn of a transcript and what it spent.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TurnUsage {
-    /// Identifies the turn (the prompt record's uuid, or its timestamp): the
-    /// ledger records each turn once, however many idles the screen shows.
+    /// Identifies the turn (the prompt record's uuid, or its timestamp): it
+    /// is recorded once, however many idles the screen shows.
     pub key: String,
     pub prompt: String,
     pub model: Option<String>,
