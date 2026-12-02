@@ -17,6 +17,11 @@ export const WORDS = {
   pageStory: "The story",
   pageChanges: "What changed",
   pageChecks: "Checks",
+  // Earlier drafts (D41): the folder as it was when each turn began
+  pageDrafts: "Earlier drafts",
+  returnToDraft: "Return to this draft",
+  returnScene: "Return the scene to this moment",
+  draftsLimit: "Only files go back. What left the desk (a post, an e-mail, a push) and what the character remembers stay as they are.",
   // Setting the scene from a premise (D35)
   premise: "The premise",
   setScene: "Set the scene",

@@ -31,13 +31,14 @@ Cada entrada tem seis campos:
 | Comunicação entre agentes | D01, D02, D06, D08, D20, D21, D24 |
 | Leitor de estado | D10, D11, D12 |
 | Persistência | D07 |
-| Uso dos agentes | D17 |
+| Uso dos agentes | D17, D40 |
 | CLI e distribuição | D03 |
 | Escopo do produto | D04, D05, D25, D26 |
 | Processo | D09, D19 |
 | Orquestração | D22, D23 |
 | Design | D13, D14, D15, D16, D18, D27, D28, D29 |
 | Uso pessoal e relato | D30, D31 |
+| Segurança (voltar atrás) | D41 |
 
 ---
 
@@ -1684,3 +1685,80 @@ status) continua em ~3:1.
 
 **Revisar se:** o usuário apontar uma tela específica que continua apagada (medir qual destas causas é); o "dim" de
 uma CLI incomodar no uso (aí, a troca da constante); ou o xterm passar a expor a opacidade do "dim".
+
+## D40 · O custo de cada turno vem do transcript, em tokens, uma vez por mensagem
+
+`2026-12-02` · observabilidade · `src-tauri/src/costs.rs`, `transcript.rs` (`last_turn_usage_in`), `examples/cost_probe.rs`
+
+**Contexto.** O usuário quer saber quanto cada fala custou, também por cena e com histórico, "para a nossa análise do
+projeto e para usuários futuros" (backlog I9, `docs/pesquisa/ades.md` §6.3).
+
+**Decisão.**
+- No fim de cada turno de agente, o backend lê o `usage` daquele turno no transcript do Claude e grava uma linha em
+  `~/.config/narrater/costs.jsonl` (cena, personagem, modelo, começo da fala, duração, tokens de entrada, cache
+  escrito, cache lido e saída, se foi pedido de outro personagem).
+- Conta-se **uma vez por `message.id`**; cada turno entra uma vez (chave: o `uuid` do prompt), mesmo com vários
+  idles na tela ou depois de reiniciar o app.
+- Grava-se **tokens**, não dólares. Dólar, se aparecer, é estimativa rotulada.
+- A gravação começou antes da tela, porque o histórico só existe a partir do dia em que se grava.
+
+**Alternativas consideradas.**
+- *Custo da linha de status (D17)*: só o acumulado da sessão, em dólar, só com a linha instalada; sem tokens nem turno.
+  Fica como fonte complementar.
+- *Somar o `usage` por linha do transcript*: conta a mesma mensagem várias vezes (evidência abaixo).
+- *Pedir ao agente que reporte o custo*: fere a D01.
+- *Gravar dólares*: preço muda, e quem usa assinatura não paga por token.
+
+**Evidência.**
+- `[medido]` `cargo run --example cost_probe -- <transcript>` no transcript desta sessão de trabalho: 40 turnos; a
+  soma por linha daria 2,16× o valor deduplicado; as 338 mensagens com cópias repetidas têm cópias idênticas, então
+  ficar com uma cópia por id é exato.
+- `[observado]` O `usage` traz `input_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`,
+  `output_tokens` e o `model` em cada mensagem do assistente (Claude Code, dezembro de 2026).
+
+**Consequência.** Agentes sem transcript lido (Codex, OpenCode, Gemini) não aparecem no custo: o registro não inventa.
+Um turno visto como terminado cedo demais pela tela (ainda em curso no transcript) é lido de novo no próximo idle.
+
+**Revisar se:** o Claude mudar o formato do transcript (o teste `a_turn_counts_each_message_once` fixa o atual); um
+segundo agente ganhar leitura de transcript (aí entra no mesmo registro); ou o custo por turno divergir do da linha
+de status numa medição lado a lado.
+
+## D41 · Rascunhos anteriores num git do NarraTer, fora da pasta do personagem
+
+`2026-12-02` · segurança · `src-tauri/src/drafts.rs`, `src/components/AgentPanel/DraftsTab.tsx`
+
+**Contexto.** "Isso é importante para o caso de a orquestração se tornar algo errado sem querer." O usuário escolheu os
+rascunhos anteriores (backlog I4, `docs/pesquisa/ades.md` §6.1): voltar um turno de um personagem, ou a cena inteira.
+
+**Decisão.**
+- No começo de cada turno de agente local (entrega da fila ou idle → trabalhando), o app guarda o conteúdo dos arquivos
+  da pasta do personagem como um commit num repositório só do NarraTer (`<data>/narrater/drafts/<pasta>`), usado com
+  `--git-dir`, `--work-tree` e um índice próprio.
+- Voltar: primeiro guarda o que há agora como rascunho, depois põe os arquivos como estavam e apaga só os arquivos
+  que algum rascunho guardou e que surgiram depois. Ignorados ficam intocados.
+- Voltar é recusado enquanto alguém trabalha naquela pasta. A cena inteira volta ao rascunho de cada pasta no mesmo
+  momento.
+- A página diz, antes de tudo, o que **não** volta: o que saiu da mesa (post, e-mail, push) e a memória do agente.
+- Recusados: a raiz, a pasta pessoal, pastas com mais de 20 000 arquivos e personagens remotos.
+
+**Alternativas consideradas.**
+- *`git stash create` / commits no repositório do usuário*: mexe nos refs dele e não funciona em pasta sem git (uso
+  pessoal, D26).
+- *Cópia da pasta (rsync) por turno*: sem deduplicação; pesa a cada turno.
+- *`/rewind` do Claude Code*: é do fornecedor e só para o Claude; a D01 pede que funcione com qualquer CLI.
+- *Andar (worktree) por turno*: isola, mas não devolve uma pasta ao estado anterior, e não existe sem repositório.
+
+**Evidência.**
+- `[medido]` Quatro testes em `drafts.rs`: pasta sem git volta com arquivo editado, apagado, novo, renomeado, binário e
+  pasta nova; ida e volta sem perda; num repositório, `HEAD`, índice do usuário e saída ignorada (`build/`) intactos;
+  nenhum `.git` criado na pasta.
+- `[medido]` Neste repositório (546 arquivos fora do `.gitignore`): primeiro rascunho 2,1 s, os seguintes ~10 ms;
+  depósito com 14 MB.
+- `[inferido]` O rascunho é tirado ~0,2 s depois de a tela mostrar trabalho; um agente que editasse arquivos antes
+  disso teria a primeira edição dentro do rascunho. Não medido com agente real.
+
+**Consequência.** Toda pasta de personagem ganha um depósito em `<data>/narrater/drafts`, que só cresce (sem poda por
+ora). Dois personagens na mesma pasta voltam juntos.
+
+**Revisar se:** o depósito crescer demais no uso (aí, poda dos rascunhos velhos); o primeiro rascunho de uma pasta
+grande travar a sensação de início de turno; ou um agente real editar antes do rascunho (medir com `turn_eval`).

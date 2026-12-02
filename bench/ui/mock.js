@@ -45,6 +45,16 @@
         { path: "src/coupon.ts", status: "added", added: 41, removed: 0 },
         { path: "src/cart.test.ts", status: "modified", added: 22, removed: 1 },
         { path: "notes/plano.md", status: "untracked", added: null, removed: null } ] };
+      // Earlier drafts (D41): three turns of Dev and one copy kept by the app
+      case "drafts_list": { const t = Date.now(); return { dir: W, unavailable: null, drafts: [
+        { id: "d4", ts: t - 2 * 60000, terminal: "", label: "the narrator", reason: "before returning to the draft of Dev" },
+        { id: "d3", ts: t - 6 * 60000, terminal: "Dev", label: "Dev", reason: "[narrater from Lead]: apply the coupon before the tax and cover it with a test" },
+        { id: "d2", ts: t - 18 * 60000, terminal: "Dev", label: "Dev", reason: "Add a cart total that sums the items" },
+        { id: "d1", ts: t - 41 * 60000, terminal: "Dev", label: "Dev", reason: "Read the repository and say how the cart works" } ] }; }
+      case "drafts_changes": return args.id === "d3" ? [
+        { path: "src/coupon.ts", status: "added", added: 41, removed: null },
+        { path: "src/cart.ts", status: "modified", added: 12, removed: 3 } ] : [];
+      case "cost_list": return [];
       case "preferences_get": return { persistent_sessions: true, auto_teams: false };
       case "pty_spawn": setTimeout(() => window.__emit("pty_output", { id: args.id, data: out[args.id] || "$ " }), 400);
         // In the empty scene the new character keeps booting: its cue stays on the node (premissa-cena.cjs)

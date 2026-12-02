@@ -1033,6 +1033,8 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
         let mut transitions: Vec<(String, TurnState)> = Vec::new();
         let mut finishes: Vec<Finish> = Vec::new();
         let mut costs: Vec<TurnCost> = Vec::new();
+        // Turns starting: keep each folder as it was (D41)
+        let mut drafts: Vec<(PathBuf, String, Option<String>)> = Vec::new();
         let mut deliveries: Vec<(String, QueuedMsg, Vec<QueueItem>, bool, bool)> = Vec::new();
         {
             let mut guard = state.lock().unwrap();
@@ -1098,6 +1100,9 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
                     } else if turn == TurnState::Working && was == TurnState::Idle && s.working_since.is_none() {
                         // Typed straight into the terminal (not through the queue)
                         s.working_since = Some(now);
+                        if s.agent_type != "shell" && s.remote.is_none() {
+                            drafts.push((s.project_dir.clone(), id.clone(), None));
+                        }
                     }
                     transitions.push((id.clone(), turn));
                 }
@@ -1125,6 +1130,9 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
                 session.screen.last_change = now;
                 session.working_since = Some(now);
                 session.turn_for_agent = msg.from_id.is_some();
+                if !session.is_shell() && session.remote.is_none() {
+                    drafts.push((session.project_dir.clone(), id.clone(), Some(msg.msg.clone())));
+                }
                 transitions.push((id.clone(), TurnState::Working));
                 let is_shell = session.is_shell();
                 let bracketed = session.screen.bracketed_paste();
@@ -1140,6 +1148,11 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
         for ((id, turn), label) in transitions.into_iter().zip(labels) {
             crate::activity::record(crate::activity::ActivityEvent::new("state", &id, &label).status(turn.as_str()));
             let _ = app.emit("pty_status", PtyStatusEvent { id, status: turn.as_str() });
+        }
+
+        for (folder, id, prompt) in drafts {
+            let label = state.lock().unwrap().label_of(&id);
+            tokio::task::spawn_blocking(move || crate::drafts::at_turn_start(&folder, &id, &label, prompt.as_deref()));
         }
 
         // What it cost: the turn's tokens from the transcript. A turn the screen

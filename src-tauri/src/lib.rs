@@ -11,6 +11,7 @@ mod floors;
 mod fsops;
 mod ipc;
 mod costs;
+mod drafts;
 mod names;
 mod preferences;
 mod pty;
@@ -69,6 +70,10 @@ pub fn run() {
             usage::usage_snapshot,
             activity::activity_list,
             costs::cost_list,
+            drafts::drafts_list,
+            drafts::drafts_changes,
+            drafts::drafts_restore,
+            drafts::drafts_restore_scene,
             activity::activity_clear,
             pty::pty_spawn,
             pty::pty_write,

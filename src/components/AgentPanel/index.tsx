@@ -12,6 +12,7 @@ import { NARRATED, WORDS } from "@/lib/narrative";
 import { workChanges, type ActivityEvent, type ChangedFile, type WorkChanges } from "@/lib/tauri";
 import StatusDot, { STATUS_DOT } from "@/components/ui/StatusDot";
 import { Row } from "@/components/ActivityPanel";
+import DraftsTab from "./DraftsTab";
 
 // The character's page (backlog F6, docs/design.md "A página do personagem"):
 // who it is and how it is, then three tabs —
@@ -19,12 +20,14 @@ import { Row } from "@/components/ActivityPanel";
 //   What changed  uncommitted files in its working directory (git), the
 //                 "Changes" of Conductor in the narrator's words;
 //   Checks        the acceptance checks of asks it answered (`ask --check`, D24).
+//   Earlier drafts  the folder as it was when each turn began, and going back (D41);
 // Everything here is read from what the backend already records; the agent
 // does nothing for it (D01).
 
 const TABS: Array<{ id: AgentPanelTab; label: string }> = [
   { id: "story", label: WORDS.pageStory },
   { id: "changes", label: WORDS.pageChanges },
+  { id: "drafts", label: WORDS.pageDrafts },
   { id: "checks", label: WORDS.pageChecks },
 ];
 
@@ -145,6 +148,7 @@ export default function AgentPanel() {
           <div className="flex-1 overflow-y-auto">
             {tab === "story" && <StoryTab events={story} name={data.label} />}
             {tab === "changes" && <ChangesTab id={id} status={status} />}
+            {tab === "drafts" && <DraftsTab id={id} status={status} name={data.label} />}
             {tab === "checks" && <ChecksTab events={checks} name={data.label} />}
           </div>
         </motion.aside>
@@ -153,7 +157,7 @@ export default function AgentPanel() {
   );
 }
 
-function Empty({ children }: { children: React.ReactNode }) {
+export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="px-6 py-10 text-center font-serif italic text-[15px] text-ink-muted">{children}</p>;
 }
 
@@ -175,7 +179,7 @@ function StoryTab({ events, name }: { events: ActivityEvent[]; name: string }) {
   );
 }
 
-const FILE_STATUS: Record<ChangedFile["status"], { letter: string; title: string; color: string }> = {
+export const FILE_STATUS: Record<ChangedFile["status"], { letter: string; title: string; color: string }> = {
   modified: { letter: "M", title: "modified", color: "var(--accent-text)" },
   added: { letter: "A", title: "added", color: "var(--ok-text)" },
   untracked: { letter: "U", title: "new, not in git yet", color: "var(--ok-text)" },
@@ -239,8 +243,18 @@ function ChangesTab({ id, status }: { id: string; status: string }) {
             <span className="ml-2 text-ok-text">+{totals.added}</span>
             {totals.removed > 0 && <span className="ml-1.5 text-danger-text">−{totals.removed}</span>}
           </div>
+          <FileList files={changes.files} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Changed files, one per row: letter, folder in muted ink, name, line counts. */
+export function FileList({ files }: { files: ChangedFile[] }) {
+  return (
           <ul className="py-1">
-            {changes.files.map((f) => {
+            {files.map((f) => {
               const st = FILE_STATUS[f.status];
               const slash = f.path.lastIndexOf("/");
               return (
@@ -258,9 +272,6 @@ function ChangesTab({ id, status }: { id: string; status: string }) {
               );
             })}
           </ul>
-        </>
-      )}
-    </div>
   );
 }
 

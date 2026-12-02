@@ -179,6 +179,50 @@ export interface WorkChanges {
 
 export const workChanges = (id: string) => invoke<WorkChanges>("work_changes", { id });
 
+/** One earlier draft: the character's folder as it was when a turn began (drafts.rs, D41). */
+export interface Draft {
+  id: string;
+  ts: number;
+  /** "" when the app took it (right before returning to another draft) */
+  terminal: string;
+  label: string;
+  /** The line that opened the turn, or why the app kept it */
+  reason: string;
+}
+
+export interface DraftsView {
+  dir: string;
+  /** Why this folder keeps no drafts (too big, the home folder, remote…) */
+  unavailable: string | null;
+  /** Newest first */
+  drafts: Draft[];
+}
+
+export const draftsList = (terminal: string) => invoke<DraftsView>("drafts_list", { terminal });
+export const draftsChanges = (terminal: string, id: string) => invoke<ChangedFile[]>("drafts_changes", { terminal, id });
+export const draftsRestore = (terminal: string, id: string) => invoke<string>("drafts_restore", { terminal, id });
+export const draftsRestoreScene = (terminals: string[], at: number) =>
+  invoke<string>("drafts_restore_scene", { terminals, at });
+
+/** What one turn of a character cost, read from its transcript (costs.rs, D40). */
+export interface CostEntry {
+  ts: number;
+  terminal: string;
+  label: string;
+  scene: string;
+  agent: string;
+  model?: string;
+  prompt: string;
+  took_ms: number;
+  tokens: { input: number; cache_write: number; cache_read: number; output: number };
+  calls: number;
+  for_agent: boolean;
+  key: string;
+}
+
+export const costList = (filter: { scene?: string; terminal?: string; since?: number } = {}) =>
+  invoke<CostEntry[]>("cost_list", filter);
+
 export const ptyQueueCancel = (id: string, index: number) =>
   invoke<void>("pty_queue_cancel", { id, index });
 

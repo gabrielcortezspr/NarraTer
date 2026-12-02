@@ -3,7 +3,7 @@ import { useActivityStore } from "@/stores/activity";
 
 // The character's page (F6): one agent at a time, on the right. Opening it
 // closes "the story so far" (one panel on the right at a time).
-export type AgentPanelTab = "story" | "changes" | "checks";
+export type AgentPanelTab = "story" | "changes" | "drafts" | "checks";
 
 interface AgentPanelStore {
   id: string | null;
