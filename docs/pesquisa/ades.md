@@ -389,7 +389,7 @@ começo e o fim de cada turno, lidos da tela (`pty.rs`: `turn_start`, `submitted
 NarraTer**, fora da pasta (`--git-dir` em `~/.local/share/narrater/drafts/<pasta>`, índice temporário,
 `write-tree` + `commit-tree`). Não toca no `HEAD`, no índice nem nos branches do usuário, respeita o `.gitignore`
 e funciona **em pasta sem repositório** (uso pessoal, D26). Voltar = `read-tree` + `checkout-index` + apagar o
-que não estava na foto. `[medido]` numa pasta de teste sem git: dois rascunhos, diff entre eles (1 arquivo
+que não estava na cópia. `[medido]` numa pasta de teste sem git: dois rascunhos, diff entre eles (1 arquivo
 alterado, 1 apagado, 1 novo) e volta ao primeiro: o apagado voltou, o novo saiu, e nenhum `.git` apareceu na
 pasta. Não respeita D01? Respeita: nada é pedido ao agente.
 
