@@ -297,6 +297,118 @@ fn answer_after(records: &[serde_json::Value], start: usize) -> Found {
     Found::Answer(clip(&answer))
 }
 
+/// Tokens spent by one turn (D40): what the ledger records. Cache writes and
+/// reads are kept apart because they cost very differently.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Tokens {
+    pub input: u64,
+    pub cache_write: u64,
+    pub cache_read: u64,
+    pub output: u64,
+}
+
+impl Tokens {
+    pub fn total(&self) -> u64 {
+        self.input + self.cache_write + self.cache_read + self.output
+    }
+    fn of(usage: &serde_json::Value) -> Tokens {
+        let n = |k: &str| usage.get(k).and_then(|v| v.as_u64()).unwrap_or(0);
+        Tokens {
+            input: n("input_tokens"),
+            cache_write: n("cache_creation_input_tokens"),
+            cache_read: n("cache_read_input_tokens"),
+            output: n("output_tokens"),
+        }
+    }
+    fn add(&mut self, o: Tokens) {
+        self.input += o.input;
+        self.cache_write += o.cache_write;
+        self.cache_read += o.cache_read;
+        self.output += o.output;
+    }
+}
+
+/// The latest finished turn of a transcript and what it spent.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TurnUsage {
+    /// Identifies the turn (the prompt record's uuid, or its timestamp): the
+    /// ledger records each turn once, however many idles the screen shows.
+    pub key: String,
+    pub prompt: String,
+    pub model: Option<String>,
+    pub tokens: Tokens,
+    /// Distinct model calls in the turn.
+    pub calls: u32,
+}
+
+/// What the LAST turn of `jsonl` spent. None while it is still running (the
+/// same end rules as the answer) or when there is no prompt.
+///
+/// Claude Code writes one record per content block and repeats the message's
+/// `usage` in each: measured 1061 records for 490 messages in a real session
+/// (docs/pesquisa/ades.md §6.3). Summing records would count them again, so
+/// usage is taken once per `message.id` (the last copy, the final count).
+pub fn last_turn_usage_in(jsonl: &str) -> Option<TurnUsage> {
+    let records: Vec<serde_json::Value> = jsonl.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+    let start = records.iter().rposition(|v| prompt_text(v).is_some())?;
+    if answer_after(&records, start) == Found::Pending {
+        return None;
+    }
+    let mut by_id: HashMap<String, Tokens> = HashMap::new();
+    let mut loose = Tokens::default();
+    let mut loose_calls = 0u32;
+    let mut model = None;
+    for v in &records[start + 1..] {
+        if v.get("type").and_then(|t| t.as_str()) != Some("assistant") {
+            continue;
+        }
+        let Some(usage) = v.pointer("/message/usage") else { continue };
+        if let Some(m) = v.pointer("/message/model").and_then(|m| m.as_str()) {
+            if !m.starts_with('<') {
+                model = Some(m.to_string());
+            }
+        }
+        match v.pointer("/message/id").and_then(|i| i.as_str()) {
+            Some(id) => {
+                by_id.insert(id.to_string(), Tokens::of(usage));
+            }
+            None => {
+                loose.add(Tokens::of(usage));
+                loose_calls += 1;
+            }
+        }
+    }
+    let mut tokens = loose;
+    for t in by_id.values() {
+        tokens.add(*t);
+    }
+    let p = &records[start];
+    let key = p
+        .get("uuid")
+        .or_else(|| p.get("timestamp"))
+        .and_then(|k| k.as_str())
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("{}:{}", start, squash(&prompt_text(p).unwrap_or_default())));
+    Some(TurnUsage {
+        key,
+        prompt: prompt_text(p).unwrap_or_default(),
+        model,
+        tokens,
+        calls: by_id.len() as u32 + loose_calls,
+    })
+}
+
+/// `last_turn_usage_in` on this terminal's transcript (see `latest_answer`).
+pub fn latest_usage(dir: Option<&Path>, hint: Option<&Path>) -> Option<TurnUsage> {
+    let path = match hint.filter(|h| h.is_file()) {
+        Some(h) => h.to_path_buf(),
+        None => newest_jsonl(dir?)?,
+    };
+    let len = fs::metadata(&path).ok()?.len();
+    let text = read_from(&path, len.saturating_sub(LATEST_TAIL_BYTES))?;
+    last_turn_usage_in(&text)
+}
+
 fn clip(s: &str) -> String {
     let n = s.chars().count();
     if n <= MAX_ANSWER_CHARS {
@@ -493,4 +605,41 @@ mod tests {
         assert_eq!(latest_answer_since(Some(&dir), None, later), None);
         let _ = fs::remove_dir_all(&dir);
     }
+
+    fn assistant_used(id: &str, blocks: serde_json::Value, stop: Option<&str>, out: u64) -> String {
+        serde_json::json!({"type": "assistant", "message": {"id": id, "model": "claude-x", "role": "assistant", "content": blocks, "stop_reason": stop,
+            "usage": {"input_tokens": 10, "cache_creation_input_tokens": 100, "cache_read_input_tokens": 1000, "output_tokens": out}}}).to_string()
+    }
+
+    #[test]
+    fn a_turn_counts_each_message_once() {
+        let t = [
+            user("primeira"),
+            assistant_used("m0", serde_json::json!([{"type": "text", "text": "velho"}]), Some("end_turn"), 5),
+            serde_json::json!({"type": "user", "uuid": "u2", "message": {"role": "user", "content": "melhore o perfil"}}).to_string(),
+            // m1 written twice (thinking block, then tool call): one message
+            assistant_used("m1", serde_json::json!([{"type": "thinking", "thinking": "..."}]), Some("tool_use"), 20),
+            assistant_used("m1", serde_json::json!([{"type": "tool_use", "id": "t1", "name": "Edit", "input": {}}]), Some("tool_use"), 20),
+            tool_result(),
+            assistant_used("m2", serde_json::json!([{"type": "text", "text": "Feito."}]), Some("end_turn"), 7),
+        ]
+        .join("\n");
+        let u = last_turn_usage_in(&t).unwrap();
+        assert_eq!(u.key, "u2");
+        assert_eq!(u.prompt, "melhore o perfil");
+        assert_eq!(u.calls, 2);
+        assert_eq!(u.model.as_deref(), Some("claude-x"));
+        assert_eq!(u.tokens, Tokens { input: 20, cache_write: 200, cache_read: 2000, output: 27 });
+    }
+
+    #[test]
+    fn a_running_turn_has_no_usage_yet() {
+        let t = [
+            user("melhore o perfil"),
+            assistant_used("m1", serde_json::json!([{"type": "tool_use", "id": "t1", "name": "Edit", "input": {}}]), Some("tool_use"), 20),
+        ]
+        .join("\n");
+        assert_eq!(last_turn_usage_in(&t), None);
+    }
+
 }

@@ -988,6 +988,16 @@ struct Finish {
     written_after: Option<std::time::SystemTime>,
 }
 
+/// A turn that just ended, to be read for the ledger (D40).
+struct Cost {
+    id: String,
+    agent: String,
+    took: Duration,
+    for_agent: bool,
+    transcript_dir: Option<PathBuf>,
+    transcript_hint: Option<PathBuf>,
+}
+
 /// When the turn that just ended started, if it was a task: the reader saw
 /// it start (`working`), or the user pressed Enter through the app while the
 /// reader still saw the boot (`submitted`, D32). None: the boot itself.
@@ -1022,6 +1032,7 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
 
         let mut transitions: Vec<(String, TurnState)> = Vec::new();
         let mut finishes: Vec<Finish> = Vec::new();
+        let mut costs: Vec<Cost> = Vec::new();
         let mut deliveries: Vec<(String, QueuedMsg, Vec<QueueItem>, bool, bool)> = Vec::new();
         {
             let mut guard = state.lock().unwrap();
@@ -1036,7 +1047,22 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
                         s.last_idle = Some((now, s.screen.text()));
                         // The curtain on a task: report it (D30). Attention in
                         // between (a permission) is part of the same task.
-                        match turn_start(s.working_since.take(), s.submitted_at.take()) {
+                        let start = turn_start(s.working_since.take(), s.submitted_at.take());
+                        // What the turn cost, every agent turn (D40): the
+                        // transcript says, once the turn is really over
+                        if let Some(since) = start {
+                            if s.agent_type != "shell" && (s.transcript_dir.is_some() || s.transcript_hint.is_some()) {
+                                costs.push(Cost {
+                                    id: id.clone(),
+                                    agent: s.agent_type.clone(),
+                                    took: now.duration_since(since),
+                                    for_agent: s.turn_for_agent,
+                                    transcript_dir: s.transcript_dir.clone(),
+                                    transcript_hint: s.transcript_hint.clone(),
+                                });
+                            }
+                        }
+                        match start {
                             Some(since) => {
                                 let took = now.duration_since(since);
                                 if should_report_finish(&s.agent_type, s.turn_for_agent, took) {
@@ -1114,6 +1140,29 @@ pub async fn start_status_monitor(app: AppHandle, state: Arc<Mutex<PtyStateInner
         for ((id, turn), label) in transitions.into_iter().zip(labels) {
             crate::activity::record(crate::activity::ActivityEvent::new("state", &id, &label).status(turn.as_str()));
             let _ = app.emit("pty_status", PtyStatusEvent { id, status: turn.as_str() });
+        }
+
+        // The ledger: the turn's tokens from the transcript. A turn the screen
+        // saw end early (still Pending there) is read again at the next idle.
+        for c in costs {
+            let (label, scene) = {
+                let inner = state.lock().unwrap();
+                (inner.label_of(&c.id), inner.names.scene_of(&c.id))
+            };
+            tokio::task::spawn_blocking(move || {
+                if let Some(turn) = crate::transcript::latest_usage(c.transcript_dir.as_deref(), c.transcript_hint.as_deref()) {
+                    crate::ledger::record(crate::ledger::LedgerEntry::of(
+                        turn,
+                        &c.id,
+                        &label,
+                        &scene,
+                        &c.agent,
+                        c.took.as_millis() as u64,
+                        c.for_agent,
+                        now_ms(),
+                    ));
+                }
+            });
         }
 
         // "Finished" reports: what the character said at the end, read from
