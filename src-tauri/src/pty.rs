@@ -893,6 +893,30 @@ pub fn work_changes(id: String, state: State<'_, PtyState>) -> Result<crate::flo
     crate::floors::changes_in(&dir)
 }
 
+/// The last `lines` non-empty rows of a character's screen, for the peek in
+/// the cast (backlog I8): what it is asking when it waits for the narrator.
+#[tauri::command]
+pub fn pty_screen_tail(id: String, lines: Option<usize>, state: State<'_, PtyState>) -> Result<String, String> {
+    let inner = state.0.lock().unwrap();
+    let s = inner.sessions.get(&id).ok_or_else(|| "this character isn't running".to_string())?;
+    Ok(screen_tail(&s.screen.text(), lines.unwrap_or(8).min(40)))
+}
+
+/// The last `n` rows that have text, without trailing spaces.
+pub fn screen_tail(text: &str, n: usize) -> String {
+    let rows: Vec<&str> = text.lines().map(str::trim_end).collect();
+    let end = rows.iter().rposition(|r| !r.trim().is_empty()).map_or(0, |i| i + 1);
+    let mut start = end;
+    let mut seen = 0;
+    while start > 0 && seen < n {
+        start -= 1;
+        if !rows[start].trim().is_empty() {
+            seen += 1;
+        }
+    }
+    rows[start..end].join("\n")
+}
+
 /// Cancels a queued prompt (index into terminal `id`'s queue). If it was an
 /// ask, dropping the delivered_tx wakes the caller with a delivery error.
 #[tauri::command]
@@ -1322,5 +1346,13 @@ mod tests {
         assert_eq!(turn_start(None, Some(t1)), Some(t1));
         // Neither: the boot itself
         assert_eq!(turn_start(None, None), None);
+    }
+
+    #[test]
+    fn the_screen_tail_keeps_the_last_rows_with_text() {
+        let screen = "a\n\nb   \nc\n\n\n";
+        assert_eq!(screen_tail(screen, 2), "b\nc");
+        assert_eq!(screen_tail(screen, 9), "a\n\nb\nc");
+        assert_eq!(screen_tail("", 3), "");
     }
 }

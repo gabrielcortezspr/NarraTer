@@ -55,6 +55,10 @@
         { path: "src/coupon.ts", status: "added", added: 41, removed: null },
         { path: "src/cart.ts", status: "modified", added: 12, removed: 3 } ] : [];
       case "cost_list": return [];
+      // The peek (I8): the bottom of a character's screen
+      case "pty_screen_tail": return args.id === "Reviewer"
+        ? "● Bash(npm test -- cart)\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don't ask again for npm test\n   3. No, and tell Claude what to do differently"
+        : "● Editing src/cart.ts\n  ⎿  Updated src/cart.ts with 12 additions and 3 removals\n\n✻ Applying the coupon… (38s · esc to interrupt)";
       case "preferences_get": return { persistent_sessions: true, auto_teams: false };
       case "pty_spawn": setTimeout(() => window.__emit("pty_output", { id: args.id, data: out[args.id] || "$ " }), 400);
         // In the empty scene the new character keeps booting: its cue stays on the node (premissa-cena.cjs)

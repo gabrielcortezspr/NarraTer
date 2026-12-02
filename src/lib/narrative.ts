@@ -17,6 +17,10 @@ export const WORDS = {
   pageStory: "The story",
   pageChanges: "What changed",
   pageChecks: "Checks",
+  // The peek from the cast (I8)
+  onItsPage: "Open its page",
+  lastSaid: "Last said",
+  onItsScreen: "On its screen",
   // Earlier drafts (D41): the folder as it was when each turn began
   pageDrafts: "Earlier drafts",
   returnToDraft: "Return to this draft",

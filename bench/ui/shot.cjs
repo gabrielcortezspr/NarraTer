@@ -69,6 +69,8 @@ const freePort = () =>
     await shoot("cena-vazia-noite", "night", "empty");
     await shoot("premissa", "day", (p) => p.getByRole("button", { name: /The premise/ }).first().click());
     await shoot("mudancas", "night", async (p) => { await openDev(p); await p.getByRole("tab", { name: "What changed" }).click(); });
+    await shoot("espiar", "day", (p) => p.getByRole("button", { name: "Reviewer waits for you: open the character's page", exact: true }).hover());
+    await shoot("espiar-noite", "night", (p) => p.getByRole("button", { name: "Dev is at work: open the character's page", exact: true }).hover());
     await shoot("rascunhos", "day", async (p) => {
       await openDev(p); await p.getByRole("tab", { name: "Earlier drafts" }).click(); await p.waitForTimeout(400);
       await p.getByRole("button", { name: /Dev began a turn.*apply the coupon/ }).click(); await p.waitForTimeout(400);

@@ -179,6 +179,9 @@ export interface WorkChanges {
 
 export const workChanges = (id: string) => invoke<WorkChanges>("work_changes", { id });
 
+/** The last rows of a character's screen that have text (the peek, backlog I8). */
+export const ptyScreenTail = (id: string, lines = 8) => invoke<string>("pty_screen_tail", { id, lines });
+
 /** One earlier draft: the character's folder as it was when a turn began (drafts.rs, D41). */
 export interface Draft {
   id: string;

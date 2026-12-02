@@ -121,6 +121,7 @@ pub fn run() {
             floors::floor_pr_merge,
             pty::pty_queue_cancel,
             pty::work_changes,
+            pty::pty_screen_tail,
             pty::narrater_ledger,
             scene::load_scene,
             scene::save_scene,

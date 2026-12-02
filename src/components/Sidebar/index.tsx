@@ -28,6 +28,7 @@ import StatusDot from "@/components/ui/StatusDot";
 import { useAgentPanelStore } from "@/stores/agentPanel";
 import { usePremiseStore } from "@/stores/premise";
 import { directorOf } from "@/lib/staging";
+import Peek, { type PeekAt } from "./Peek";
 const RoleManager = lazy(() => import("@/components/RoleManager"));
 
 interface ContextMenu {
@@ -655,6 +656,22 @@ function CastSection() {
   const sessions = useTerminalsStore((s) => s.sessions);
   const cast = nodes.filter((n) => n.type === "terminal");
   const premise = (directorOf(nodes)?.data as TerminalNodeData | undefined)?.premise;
+  // The peek (I8): opens after a short rest on a row, stays while the mouse is on the card
+  const [peek, setPeek] = useState<PeekAt | null>(null);
+  const openTimer = useRef<number>();
+  const closeTimer = useRef<number>();
+  const hold = () => window.clearTimeout(closeTimer.current);
+  const release = () => {
+    window.clearTimeout(openTimer.current);
+    closeTimer.current = window.setTimeout(() => setPeek(null), 220);
+  };
+  const rest = (id: string, el: HTMLElement) => {
+    hold();
+    window.clearTimeout(openTimer.current);
+    const r = el.getBoundingClientRect();
+    openTimer.current = window.setTimeout(() => setPeek({ id, top: r.top, left: r.right + 10 }), peek ? 0 : 380);
+  };
+  useEffect(() => () => { window.clearTimeout(openTimer.current); window.clearTimeout(closeTimer.current); }, []);
   if (cast.length === 0) return null;
   return (
     <div className="px-3 pt-4 pb-1">
@@ -682,8 +699,11 @@ function CastSection() {
           return (
             <button
               key={n.id}
-              onClick={() => { revealNode(n.id); useAgentPanelStore.getState().open(n.id); }}
-              title={`${d.label} ${NARRATED[status]} — open the character's page`}
+              onClick={() => { setPeek(null); revealNode(n.id); useAgentPanelStore.getState().open(n.id); }}
+              onMouseEnter={(e) => rest(n.id, e.currentTarget)}
+              onMouseLeave={release}
+              onFocus={(e) => rest(n.id, e.currentTarget)}
+              aria-label={`${d.label} ${NARRATED[status]}: open the character's page`}
               className="flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-hover text-left min-w-0"
             >
               <StatusDot status={status} />
@@ -695,6 +715,7 @@ function CastSection() {
           );
         })}
       </div>
+      {peek && <Peek at={peek} onEnter={hold} onLeave={release} onClose={() => setPeek(null)} />}
     </div>
   );
 }
