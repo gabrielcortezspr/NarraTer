@@ -286,7 +286,7 @@ narrador, e o Diretor mantém o roteiro atualizado enquanto o elenco trabalha (K
 **I3 · Ensaios.** A mesma fala para 2–3 personagens em andares separados; o narrador escolhe a versão
 (Cursor best-of-N).
 
-**I4 · Rascunhos anteriores.** Foto da pasta a cada turno num git só do NarraTer (funciona sem repositório), voltar
+**I4 · Rascunhos anteriores.** Cópia dos arquivos da pasta (snapshot, não imagem) a cada turno num git só do NarraTer (funciona sem repositório), voltar
 um personagem ou a cena inteira (Claude Code rewind, Conductor). Escolhida pelo usuário; análise no §6.1.
 
 **I5 · Deixas e cenas recorrentes.** Uma aresta que dispara quando o outro termina; cenas agendadas para uso pessoal

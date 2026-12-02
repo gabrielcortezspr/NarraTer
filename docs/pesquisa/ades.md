@@ -385,7 +385,7 @@ augmentcode.com/guides/agent-observability-for-ai-coding).
 (`BackupsSheet`: uma a cada 10 min, as últimas 30), que guardam o desenho da cena e não os arquivos; e o
 começo e o fim de cada turno, lidos da tela (`pty.rs`: `turn_start`, `submitted_at`, D32).
 
-**Como.** No começo de cada turno, o app tira uma foto da pasta do personagem num **repositório git só do
+**Como.** No começo de cada turno, o app guarda uma cópia do conteúdo dos arquivos da pasta (um *snapshot*, como um commit; não é imagem) num **repositório git só do
 NarraTer**, fora da pasta (`--git-dir` em `~/.local/share/narrater/drafts/<pasta>`, índice temporário,
 `write-tree` + `commit-tree`). Não toca no `HEAD`, no índice nem nos branches do usuário, respeita o `.gitignore`
 e funciona **em pasta sem repositório** (uso pessoal, D26). Voltar = `read-tree` + `checkout-index` + apagar o
@@ -403,7 +403,7 @@ volta todos os personagens ao rascunho do mesmo momento e o canvas à cópia mai
   é arquivo local. Para ações fora, a proteção é *asks first* (nível de autonomia, §5.2), não o rascunho.
 - **A memória do agente não volta:** o contexto da conversa é do agente (D01). Depois de voltar, ou o personagem
   segue sabendo o que fez (e o narrador conta que voltou), ou recomeça com sessão nova e o relato como deixa.
-- **Personagens na mesma pasta** (sem andar): a foto é da pasta, e a volta desfaz o trabalho dos dois. Avisar.
+- **Personagens na mesma pasta** (sem andar): a cópia é da pasta, e a volta desfaz o trabalho dos dois. Avisar.
 - Custo em repositório grande (`add -A` a cada turno) e espaço em disco: medir antes; podar rascunhos velhos.
 
 Esforço: **M**. Risco principal: apagar arquivo do usuário por engano; precisa de testes de restauração
