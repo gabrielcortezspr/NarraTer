@@ -286,8 +286,8 @@ narrador, e o Diretor mantém o roteiro atualizado enquanto o elenco trabalha (K
 **I3 · Ensaios.** A mesma fala para 2–3 personagens em andares separados; o narrador escolhe a versão
 (Cursor best-of-N).
 
-**I4 · Rascunhos anteriores.** Checkpoint por turno no andar, com voltar a um rascunho (Claude Code rewind,
-Conductor).
+**I4 · Rascunhos anteriores.** Foto da pasta a cada turno num git só do NarraTer (funciona sem repositório), voltar
+um personagem ou a cena inteira (Claude Code rewind, Conductor). Escolhida pelo usuário; análise no §6.1.
 
 **I5 · Deixas e cenas recorrentes.** Uma aresta que dispara quando o outro termina; cenas agendadas para uso pessoal
 (Kiro hooks, RunMaestro Cue, Codex automations).
@@ -295,3 +295,14 @@ Conductor).
 **I6 · Narrar em voz alta.** Ditado no *Narrate to* e relato lido em voz.
 
 **I7 · Playbooks.** A cena que deu certo vira receita para a próxima premissa (Devin).
+
+**I8 · Espiar sem entrar.** Cartão ao passar o mouse no elenco: estado, última fala, responder dali (Claude Code
+agent view). Escolhida pelo usuário; §6.2.
+
+**I9 · O ledger.** Tokens por fala, por cena e histórico em `ledger.jsonl`; dólar só como estimativa. Escolhida pelo
+usuário; §6.3. Gravar primeiro, tela depois.
+
+**I10 · Seguir a história.** A câmera acompanha quem trabalha, sem atrapalhar o narrador (Zed agent following).
+Escolhida pelo usuário; §6.4.
+
+> Ordem sugerida (§6.5): I9 gravação → I4 → I8 e I10 → tela do I9.

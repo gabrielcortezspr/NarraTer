@@ -371,3 +371,97 @@ RunMaestro (docs.runmaestro.ai: director-notes, maestro-cue, features); Claude C
 agent-view, checkpointing); Codex app (developers.openai.com/codex/app: features, automations); OpenHands
 (docs.openhands.dev/sdk/arch/condenser); observabilidade (langfuse.com/resources/engineering/coding-agent-tracing,
 augmentcode.com/guides/agent-observability-for-ai-coding).
+
+## 6. Análise de quatro features escolhidas pelo usuário (2026-12-02)
+
+> O usuário escolheu, do §5: rascunhos anteriores ("para o caso de a orquestração dar errado sem querer"), espiar
+> sem entrar, quanto cada fala custou (também por cena, com histórico, para a análise do projeto e de usuários
+> futuros) e a câmera que segue o personagem. Aqui: o que o código já tem, como faríamos, riscos e ordem.
+> Medido nesta análise: só o rascunho em pasta de teste e a contagem do transcript (abaixo). O resto é `[inferido]`.
+
+### 6.1 Rascunhos anteriores (*earlier drafts*)
+
+**O que já existe.** Andares (`floors.rs`, um `git worktree` por personagem); cópias do canvas
+(`BackupsSheet`: uma a cada 10 min, as últimas 30), que guardam o desenho da cena e não os arquivos; e o
+começo e o fim de cada turno, lidos da tela (`pty.rs`: `turn_start`, `submitted_at`, D32).
+
+**Como.** No começo de cada turno, o app tira uma foto da pasta do personagem num **repositório git só do
+NarraTer**, fora da pasta (`--git-dir` em `~/.local/share/narrater/drafts/<pasta>`, índice temporário,
+`write-tree` + `commit-tree`). Não toca no `HEAD`, no índice nem nos branches do usuário, respeita o `.gitignore`
+e funciona **em pasta sem repositório** (uso pessoal, D26). Voltar = `read-tree` + `checkout-index` + apagar o
+que não estava na foto. `[medido]` numa pasta de teste sem git: dois rascunhos, diff entre eles (1 arquivo
+alterado, 1 apagado, 1 novo) e volta ao primeiro: o apagado voltou, o novo saiu, e nenhum `.git` apareceu na
+pasta. Não respeita D01? Respeita: nada é pedido ao agente.
+
+**Na tela.** Na página do personagem, *Earlier drafts*: um rascunho por turno, com a fala que o abriu, o *took* e
+o que mudou (o diff entre dois rascunhos). "Return to this draft" pede confirmação e interrompe o personagem antes.
+O caso que motivou o pedido, a orquestração que sai do rumo, pede o nível da **cena**: *Return the scene to …*
+volta todos os personagens ao rascunho do mesmo momento e o canvas à cópia mais próxima.
+
+**Limites que precisam estar escritos na tela.**
+- **O que saiu da mesa não volta:** um post publicado no LinkedIn, um e-mail, um `git push`, um banco. Rascunho
+  é arquivo local. Para ações fora, a proteção é *asks first* (nível de autonomia, §5.2), não o rascunho.
+- **A memória do agente não volta:** o contexto da conversa é do agente (D01). Depois de voltar, ou o personagem
+  segue sabendo o que fez (e o narrador conta que voltou), ou recomeça com sessão nova e o relato como deixa.
+- **Personagens na mesma pasta** (sem andar): a foto é da pasta, e a volta desfaz o trabalho dos dois. Avisar.
+- Custo em repositório grande (`add -A` a cada turno) e espaço em disco: medir antes; podar rascunhos velhos.
+
+Esforço: **M**. Risco principal: apagar arquivo do usuário por engano; precisa de testes de restauração
+(arquivo novo, apagado, renomeado, ignorado, binário) antes de ir para a tela.
+
+### 6.2 Espiar sem entrar (*peek*)
+
+**O que já existe.** Tudo o que a espiada mostra: estado narrado (`agent_activity`), última resposta
+(`transcript::latest_answer`), as últimas linhas da tela (`ScreenModel`), a fila, e o envio que o *Narrate to* já faz.
+
+**Como.** Passar o mouse num personagem do **elenco** (barra lateral) ou num tile pequeno demais para ler (zoom
+afastado) abre um cartão: o estado (*is at work, 2 min*), a última fala dele (ou a pergunta, se *waits for you*) e
+uma linha para responder, que envia como o *Narrate to*. Enter envia; Esc fecha; clicar leva ao tile.
+
+**Cuidado.** Quando o personagem espera uma **permissão** (menu 1/2/3 do Claude), responder às cegas de um cartão é
+arriscado: o cartão mostra o trecho da tela e manda abrir o tile, em vez de enviar tecla. Esforço: **P**.
+
+### 6.3 Quanto cada fala custou (*the ledger*)
+
+**O que já existe.** (a) A linha de status do Claude (`usage.rs`, D17) dá o custo **acumulado da sessão** e o
+contexto em uso; vive só na memória. (b) O transcript traz, em cada mensagem do assistente, `usage` com tokens de
+entrada, de cache (escrita e leitura) e de saída, e o `model` `[observado]` no transcript desta sessão.
+
+**Armadilha medida.** O mesmo `message.id` aparece em várias linhas do transcript (uma por bloco):
+`[medido]` 1061 linhas com `usage` para 490 mensagens distintas, 322 repetidas, no transcript desta sessão.
+Somar por linha conta tokens a mais; tem de deduplicar por `message.id`.
+
+**Como.** Ao fim de cada turno (o mesmo ponto do relato, D30), somar o `usage` das mensagens do turno e gravar uma
+linha em `~/.config/narrater/ledger.jsonl`: data, cena, personagem, papel, agente, modelo, começo da fala, *took*,
+tokens (entrada, cache escrito, cache lido, saída) e a fonte (`transcript`, `statusline` ou `none`).
+Grava-se **tokens**, não dólares: preço muda e quem usa assinatura (Pro/Max) não paga por token. O dólar aparece
+como estimativa rotulada ("at API prices"), ou pelo delta do custo da linha de status quando houver.
+Agentes sem transcript lido (Codex, OpenCode, Gemini): a linha registra `none` em vez de inventar (o formato do
+Codex ainda não foi verificado aqui).
+
+**Na tela.** Cada linha *finished* de *The story so far* ganha "· 48k tokens"; a página do personagem e a da cena
+mostram o total; uma página *The ledger* mostra o histórico por dia e por cena. Vocabulário: *what it cost*.
+
+**Para o TCC.** É o instrumento que faltava fora do `benchmark`: uso real, cena a cena, para comparar um agente só
+com orquestração (D22) em trabalho de verdade, não só na tarefa do benchmark. Por isso a gravação deve começar
+**antes** da tela: o histórico só existe a partir do dia em que se começa a gravar. Esforço: **M** (gravação P).
+
+### 6.4 A câmera segue a história (*follow the story*)
+
+**O que já existe.** O canvas já sabe enquadrar um personagem (`narrater:reveal-node` → `fitView`, usado pelo
+elenco e pela paleta de comandos).
+
+**Como.** Um botão *Follow the story* na barra: quando um personagem começa a trabalhar ou termina, a câmera desliza
+até ele. Com vários trabalhando ao mesmo tempo, enquadra **todos os que trabalham** em vez de pular de um a outro
+(senão a câmera fica pingando). Também *Follow this character* no menu do tile, para fixar um só (como no Zed).
+
+**Regras para não atrapalhar.** Nunca mexer a câmera enquanto o narrador arrasta, desenha ou digita num terminal; só
+depois de alguns segundos sem mouse. Qualquer movimento manual desliga o seguir. Custo: animar o viewport com
+cena grande tem o mesmo peso do arrasto (D38, ~53 fps com 30 personagens no Chromium). Esforço: **P**.
+
+### 6.5 Ordem sugerida
+
+1. **Gravar o ledger** (só backend): barato, e cada dia sem gravar é histórico perdido para a análise.
+2. **Rascunhos anteriores**: a proteção que o usuário pediu; o maior cuidado de teste.
+3. **Espiar sem entrar** e **seguir a história**: pequenos, usam o que já existe; bons para fechar a semana.
+4. **A tela do ledger** quando houver alguns dias de dados para mostrar.
