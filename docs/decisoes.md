@@ -1713,6 +1713,8 @@ projeto e para usuários futuros" (backlog I9, `docs/pesquisa/ades.md` §6.3).
 - `[medido]` `cargo run --example cost_probe -- <transcript>` no transcript desta sessão de trabalho: 40 turnos; a
   soma por linha daria 2,16× o valor deduplicado; as 338 mensagens com cópias repetidas têm cópias idênticas, então
   ficar com uma cópia por id é exato.
+- `[medido]` No app real (`dados/d41/`): uma linha para o turno, 123 242 tokens, igual ao que o `cost_probe` lê do
+  transcript da mesma rodada.
 - `[observado]` O `usage` traz `input_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`,
   `output_tokens` e o `model` em cada mensagem do assistente (Claude Code, dezembro de 2026).
 
@@ -1754,8 +1756,9 @@ rascunhos anteriores (backlog I4, `docs/pesquisa/ades.md` §6.1): voltar um turn
   nenhum `.git` criado na pasta.
 - `[medido]` Neste repositório (546 arquivos fora do `.gitignore`): primeiro rascunho 2,1 s, os seguintes ~10 ms;
   depósito com 14 MB.
-- `[inferido]` O rascunho é tirado ~0,2 s depois de a tela mostrar trabalho; um agente que editasse arquivos antes
-  disso teria a primeira edição dentro do rascunho. Não medido com agente real.
+- `[medido]` No app real com Claude Code (`dados/d41/`, uma rodada): o rascunho saiu no começo do turno com o
+  `perfil.md` ainda original, e a edição veio depois. `[inferido]` Um agente que editasse antes de a tela mostrar
+  trabalho (~0,2 s) teria a primeira edição dentro do rascunho; não visto.
 
 **Consequência.** Toda pasta de personagem ganha um depósito em `<data>/narrater/drafts`, que só cresce (sem poda por
 ora). Dois personagens na mesma pasta voltam juntos.
