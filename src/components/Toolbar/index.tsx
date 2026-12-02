@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import {
   MousePointer2, Terminal, StickyNote, Type, Folder, Paperclip, Globe,
-  Pencil, Eraser, Undo2, Check, Loader2, Save, Activity, Users,
+  Pencil, Eraser, Undo2, Check, Loader2, Save, Activity, Users, ScanEye,
 } from "lucide-react";
 import { useActivityStore } from "@/stores/activity";
 import { usePreferencesStore } from "@/stores/preferences";
@@ -10,6 +10,8 @@ import { useSketchStore } from "@/stores/sketch";
 import { usePersistenceStore } from "@/stores/persistence";
 import { saveNow } from "@/hooks/useAutoSave";
 import { INK_LIST } from "@/lib/palette";
+import { useFollowStore } from "@/stores/follow";
+import { WORDS } from "@/lib/narrative";
 
 // Apple's dark system colours (docs/design.md) + white
 const SKETCH_COLORS = INK_LIST;
@@ -158,6 +160,9 @@ export default function Toolbar({ onTerminal, onAttachment }: Props) {
           <Activity size={14} />
         </button>
 
+        {/* Follow the story (I10): the camera goes to whoever starts or ends a turn */}
+        <FollowButton />
+
         {/* Automatic teams: agents may generate a team when a task is worth it (D22) */}
         <button
           onClick={() => setPrefs({ auto_teams: !autoTeams })}
@@ -193,5 +198,26 @@ export default function Toolbar({ onTerminal, onAttachment }: Props) {
         </button>
       </div>
     </div>
+  );
+}
+
+function FollowButton() {
+  const on = useFollowStore((s) => s.on);
+  return (
+    <button
+      onClick={() => useFollowStore.getState().set(!on)}
+      aria-pressed={on}
+      aria-label={WORDS.followStory}
+      title={
+        on
+          ? `${WORDS.followStory}: on. The view goes to whoever starts or ends a turn, once the desk is still. Moving the view by hand turns it off`
+          : `${WORDS.followStory}: the view goes to whoever starts or ends a turn`
+      }
+      className={`flex items-center justify-center w-8 h-8 rounded-full transition-colors ${
+        on ? "bg-accent/20 text-accent-text" : "text-ink-2 hover:bg-hover hover:text-ink"
+      }`}
+    >
+      <ScanEye size={14} />
+    </button>
   );
 }

@@ -43,6 +43,7 @@ import Toolbar from "@/components/Toolbar";
 import { GROUND, floorOf, useCanvasStore } from "@/stores/canvas";
 import FloorBar from "@/components/FloorBar";
 import { floorDir } from "@/lib/floors";
+import { useFollowStory, stopFollowingOnHandMove } from "@/hooks/useFollowStory";
 import { useLedgerStore } from "@/stores/ledger";
 import { useToolStore, PLACEMENT_TOOLS } from "@/stores/tool";
 import { saveNow } from "@/hooks/useAutoSave";
@@ -113,6 +114,7 @@ function CanvasInner() {
 
   // One floor on screen at a time; every floor's terminals keep running
   const visibleNodes = useMemo(() => nodes.filter((n) => floorOf(n) === currentFloor), [nodes, currentFloor]);
+  useFollowStory(visibleNodes);
   const visibleEdges = useMemo(() => {
     if (currentFloor === GROUND && visibleNodes.length === nodes.length) return edges;
     const ids = new Set(visibleNodes.map((n) => n.id));
@@ -360,6 +362,7 @@ function CanvasInner() {
         onEdgeClick={onEdgeClick}
         onNodeDragStart={onNodeDragStart}
         onMove={(_, viewport) => scheduleTerminalZoomSync(viewport.zoom)}
+        onMoveStart={(event) => stopFollowingOnHandMove(event)}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         minZoom={0.05}

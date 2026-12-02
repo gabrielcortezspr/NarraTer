@@ -17,6 +17,8 @@ export const WORDS = {
   pageStory: "The story",
   pageChanges: "What changed",
   pageChecks: "Checks",
+  // The camera follows whoever starts or ends a turn (I10)
+  followStory: "Follow the story",
   // The peek from the cast (I8)
   onItsPage: "Open its page",
   lastSaid: "Last said",
