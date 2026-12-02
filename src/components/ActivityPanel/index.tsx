@@ -8,6 +8,7 @@ import { useCanvasStore } from "@/stores/canvas";
 import { useTerminalsStore } from "@/stores/terminals";
 import StatusDot, { STATUS_DOT } from "@/components/ui/StatusDot";
 import { FAILED_CHECK, FINISHED, NARRATED, WORDS } from "@/lib/narrative";
+import { breakdown, costNear, formatTokens, tokensOf, useCostsStore } from "@/stores/costs";
 
 // Activity panel (Ctrl+J): the log the backend writes as things happen
 // (activity.rs) — every turn state, every ask from request to answer, direct
@@ -148,6 +149,8 @@ export const Row = memo(function Row({ e, onAsk, onAgent }: { e: ActivityEvent; 
   }
 
   const hasText = !!e.text;
+  // What the turn cost (D40), for the reports that close a turn
+  const cost = useCostsStore((st) => (e.kind === "finished" || e.kind === "answer" ? costNear(st.entries, e.terminal, e.ts) : undefined));
   return (
     <div className="group px-4 py-2 hover:bg-hover transition-colors">
       <div className="flex items-baseline gap-2 font-serif text-[14px] leading-relaxed">
@@ -155,9 +158,19 @@ export const Row = memo(function Row({ e, onAsk, onAgent }: { e: ActivityEvent; 
         <span className="shrink-0 font-sans text-2xs text-ink-muted tabular-nums">{timeOf(e.ts)}</span>
         <span className="min-w-0 flex-1">{line}</span>
       </div>
-      {(e.detail || hasText) && (
+      {(e.detail || hasText || cost) && (
         <div className="pl-[22px] mt-0.5">
-          {e.detail && <div className="text-2xs text-ink-muted tabular-nums">{e.detail}</div>}
+          {(e.detail || cost) && (
+            <div className="text-2xs text-ink-muted tabular-nums">
+              {e.detail}
+              {cost && (
+                <span title={breakdown(cost)}>
+                  {e.detail ? " · " : ""}
+                  {formatTokens(tokensOf(cost))} tokens
+                </span>
+              )}
+            </div>
+          )}
           {hasText && (
             <button onClick={() => setOpen((v) => !v)} className="block w-full text-left" title={open ? "Fold" : "Unfold"}>
               <div className="font-serif italic text-[13.5px] text-ink-2 whitespace-pre-wrap break-words">

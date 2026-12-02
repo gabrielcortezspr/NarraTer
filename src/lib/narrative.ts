@@ -17,6 +17,8 @@ export const WORDS = {
   pageStory: "The story",
   pageChanges: "What changed",
   pageChecks: "Checks",
+  // What each turn cost, in tokens (D40)
+  whatItCost: "What it cost",
   // The camera follows whoever starts or ends a turn (I10)
   followStory: "Follow the story",
   // The peek from the cast (I8)

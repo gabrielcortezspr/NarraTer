@@ -1,5 +1,6 @@
 import { initUsage } from "@/stores/usage";
 import { initActivity } from "@/stores/activity";
+import { initCosts } from "@/stores/costs";
 import { usePreferencesStore } from "@/stores/preferences";
 import ActivityPanel from "@/components/ActivityPanel";
 import AgentPanel from "@/components/AgentPanel";
@@ -91,6 +92,8 @@ export default function App() {
 
     // Activity log written by the backend (states, asks, messages) → Activity panel
     initActivity().then((fn) => (cancelled ? fn() : unlisteners.push(fn)));
+    // What each turn cost, in tokens (D40)
+    initCosts().then((fn) => (cancelled ? fn() : unlisteners.push(fn)));
     usePreferencesStore.getState().load().catch(console.error);
 
     // Workspace layout changes made by agents → sidebar

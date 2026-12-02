@@ -13,6 +13,8 @@ import { workChanges, type ActivityEvent, type ChangedFile, type WorkChanges } f
 import StatusDot, { STATUS_DOT } from "@/components/ui/StatusDot";
 import { Row } from "@/components/ActivityPanel";
 import DraftsTab from "./DraftsTab";
+import { formatTokens, totalOf, useCostsStore } from "@/stores/costs";
+import { useShallow } from "zustand/react/shallow";
 
 // The character's page (backlog F6, docs/design.md "A página do personagem"):
 // who it is and how it is, then three tabs —
@@ -97,6 +99,7 @@ export default function AgentPanel() {
               >
                 {data.label} {NARRATED[status]}.
               </div>
+              <WhatItCost id={id} />
             </div>
             <button
               onClick={close}
@@ -303,5 +306,19 @@ function ChecksTab({ events, name }: { events: ActivityEvent[]; name: string }) 
         );
       })}
     </ul>
+  );
+}
+
+/** "14 turns · 1.2M tokens": what this character has cost so far (D40). */
+function WhatItCost({ id }: { id: string }) {
+  const total = useCostsStore(useShallow((s) => totalOf(s.entries, new Set([id]))));
+  if (total.turns === 0) return null;
+  return (
+    <div
+      className="mt-0.5 text-[12px] text-ink-muted tabular-nums"
+      title="What it cost, in tokens, read from its own transcript after each turn (input, cache and output)"
+    >
+      {WORDS.whatItCost}: {formatTokens(total.tokens)} tokens in {total.turns} turn{total.turns === 1 ? "" : "s"}
+    </div>
   );
 }

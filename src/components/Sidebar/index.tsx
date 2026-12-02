@@ -29,6 +29,8 @@ import { useAgentPanelStore } from "@/stores/agentPanel";
 import { usePremiseStore } from "@/stores/premise";
 import { directorOf } from "@/lib/staging";
 import Peek, { type PeekAt } from "./Peek";
+import { formatTokens, totalOf, useCostsStore } from "@/stores/costs";
+import { useShallow } from "zustand/react/shallow";
 const RoleManager = lazy(() => import("@/components/RoleManager"));
 
 interface ContextMenu {
@@ -656,6 +658,8 @@ function CastSection() {
   const sessions = useTerminalsStore((s) => s.sessions);
   const cast = nodes.filter((n) => n.type === "terminal");
   const premise = (directorOf(nodes)?.data as TerminalNodeData | undefined)?.premise;
+  const castIds = cast.map((n) => n.id).join("|");
+  const sceneCost = useCostsStore(useShallow((s) => totalOf(s.entries, new Set(castIds.split("|")))));
   // The peek (I8): opens after a short rest on a row, stays while the mouse is on the card
   const [peek, setPeek] = useState<PeekAt | null>(null);
   const openTimer = useRef<number>();
@@ -689,8 +693,16 @@ function CastSection() {
           </span>
         </span>
       </button>
-      <span className="block text-2xs text-ink-muted font-semibold uppercase tracking-[0.08em] px-1 pb-1.5 select-none">
+      <span className="flex items-baseline gap-2 text-2xs text-ink-muted font-semibold uppercase tracking-[0.08em] px-1 pb-1.5 select-none">
         {WORDS.cast}
+        {sceneCost.turns > 0 && (
+          <span
+            className="ml-auto normal-case tracking-normal font-normal tabular-nums"
+            title={`${WORDS.whatItCost}: ${sceneCost.tokens.toLocaleString()} tokens in ${sceneCost.turns} turns of this cast, read from their transcripts`}
+          >
+            {formatTokens(sceneCost.tokens)} tokens
+          </span>
+        )}
       </span>
       <div className="flex flex-col gap-0.5 max-h-48 overflow-y-auto">
         {cast.map((n) => {

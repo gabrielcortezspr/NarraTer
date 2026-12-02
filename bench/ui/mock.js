@@ -54,7 +54,9 @@
       case "drafts_changes": return args.id === "d3" ? [
         { path: "src/coupon.ts", status: "added", added: 41, removed: null },
         { path: "src/cart.ts", status: "modified", added: 12, removed: 3 } ] : [];
-      case "cost_list": return [];
+      // What each turn cost (D40): Dev's last turns and the Narrador's report
+      case "cost_list": { const t = Date.now(); const c = (terminal, ago, i, cw, cr, o, prompt) => ({ ts: t - ago, terminal, label: terminal, scene: "default", agent: "claude", model: "claude-sonnet-5-5", prompt, took_ms: 42000, tokens: { input: i, cache_write: cw, cache_read: cr, output: o }, calls: 6, for_agent: false, key: terminal + ago });
+        return [c("Dev", 18 * 60000, 320, 21000, 240000, 3800, "Add a cart total"), c("Dev", 6 * 60000, 210, 9000, 410000, 5200, "apply the coupon"), c("Narrador", 0, 140, 12000, 88000, 1900, "Melhore o perfil")]; }
       // The peek (I8): the bottom of a character's screen
       case "pty_screen_tail": return args.id === "Reviewer"
         ? "● Bash(npm test -- cart)\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don't ask again for npm test\n   3. No, and tell Claude what to do differently"
