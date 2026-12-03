@@ -66,6 +66,21 @@ export function closeEnough(from: Viewport, to: Viewport): boolean {
   return off < Math.min(W, H) * 0.08 && Math.abs(Math.log(from.zoom / to.zoom)) < 0.18;
 }
 
+/** Are all these nodes already on screen, at a zoom where they read? */
+export function allInView(rf: ReactFlowInstance, ids: string[], minZoom = 0.55): boolean {
+  const v = rf.getViewport();
+  if (v.zoom < minZoom) return false;
+  const { W, H } = paneSize();
+  const x0 = -v.x / v.zoom, y0 = -v.y / v.zoom, x1 = x0 + W / v.zoom, y1 = y0 + H / v.zoom;
+  return ids.every((id) => {
+    const n = rf.getInternalNode(id);
+    if (!n) return true;
+    const p = n.internals.positionAbsolute;
+    const w = n.measured?.width ?? 0, h = n.measured?.height ?? 0;
+    return p.x >= x0 && p.y >= y0 && p.x + w <= x1 && p.y + h <= y1;
+  });
+}
+
 /** Fly the camera to `to`. A newer flight cancels this one; so does the narrator's hand (onMoveStart). */
 export function glide(rf: ReactFlowInstance, to: Viewport, opts: { minMs?: number; maxMs?: number } = {}): Promise<void> {
   const id = ++flight;

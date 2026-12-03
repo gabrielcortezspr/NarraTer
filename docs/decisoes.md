@@ -1787,7 +1787,9 @@ orquestração deveria ser "mais suave, com animação da tinta da caneta indo a
 - **O fio é um traço de pena de nome a nome** (`quill.ts`), não uma corda:
   - primeiro um arco suave para cima da página;
   - se todos os arcos baixos cruzam uma página, um traço que passa rente ao canto de uma delas;
-  - só então os arcos altos.
+  - depois, um arco mais alto;
+  - se todos cruzam, o que menos cruza. Cada trecho sob uma página custa 350 px de traço: o fio pode passar por trás de
+    uma página, mas não dá a volta na mesa.
 
   As pontas não ganham folga. É determinístico. Quando um nó se move, o traço desliza até a nova forma (uma
   aproximação de 28% por quadro). Nada pende nem balança.
@@ -1800,9 +1802,16 @@ orquestração deveria ser "mais suave, com animação da tinta da caneta indo a
 
   O que já estava na mesa quando a cena abre não anima, nem quando volta à vista.
 - **A câmera voa** (`camera.ts`, o caminho de van Wijk e Nuij, com ρ = 1,25). Para um alvo longe, ela se afasta um
-  pouco no caminho, desliza e se aproxima, em 0,9–2 s com aceleração suave. Quem segue a história (I10) espera a
-  história assentar (1,2 s), descansa 2,6 s entre dois voos, inclui quem acabou de entrar em cena e não se move se a
-  vista já mostra os personagens certos. O clique no elenco usa o mesmo voo.
+  pouco no caminho, desliza e se aproxima, em 0,9–2 s com aceleração suave. O clique no elenco usa o mesmo voo.
+- **Seguir a história (I10) fica calmo:**
+  - um personagem só conta como trabalhando depois de 1,5 s seguidos, e só deixa de contar depois de 3 s parado (o
+    leitor de estado pisca entre *at work* e *ready* por segundos);
+  - espera 1,2 s de calma e descansa 4 s entre dois voos;
+  - inclui quem acabou de entrar em cena;
+  - não se move se todos que ele enquadraria já estão inteiros na tela com zoom de 0,55 ou mais.
+
+  Só um movimento de verdade desliga o seguir (`onMove` com evento, e os botões de zoom e de enquadrar). Antes era
+  `onMoveStart`, e um simples clique na mesa desligava.
 - Ao arrastar uma fala nova, a linha é o mesmo arco, na tinta da caneta.
 
 **Alternativas consideradas.**
@@ -1819,7 +1828,17 @@ orquestração deveria ser "mais suave, com animação da tinta da caneta indo a
 - `[medido]` `node bench/ui/entrada.cjs`: o Narrador recruta um personagem pela CLI (falso). O fio novo nasce com a
   máscara da pena, e ela some depois. Há 4 personagens na mesa, e os quadros de 150 ms a 3,4 s mostram a página
   subindo, o nome, a pena e a câmera.
-- `[medido]` `node bench/ui/follow.cjs`: as quatro verificações do I10 continuam passando com o voo.
+- `[observado]` Tomada 3 do vídeo (app real, Claude Code, 2026-12-03), com o primeiro voo (respiro de 2,6 s, sem
+  histerese): a câmera ainda saltava a cada ~3 s entre 27 s e 78 s, porque o Dev e o Revisor piscavam entre
+  trabalhando e prontos. O botão de enquadrar também não segurava: o seguir trazia a câmera de volta. Daí a histerese,
+  o "já está na tela" e os botões contando como a mão.
+- `[medido]` `node bench/ui/follow.cjs`, seis verificações, todas passando:
+  - um pisca de 0,5 s não move a câmera;
+  - trabalho de verdade move;
+  - espera o narrador;
+  - depois vai;
+  - o botão de afastar desliga o seguir;
+  - rolar a mesa também.
 - `[medido]` `npm run ui:perf` (`bench/ui/perf-fios.cjs`): a cena de 30 personagens, com um deles se movendo pelo
   store a ~30 vezes por segundo, duas rodadas de cada.
   - Corda (antes): 48,9 / 52,3 e 48,6 / 53,3 fps.
@@ -1827,6 +1846,7 @@ orquestração deveria ser "mais suave, com animação da tinta da caneta indo a
     um.
   - Pena, com cada fio olhando só os nós perto dele (`near`) e parando a contagem quando já perdeu: 58,1 / 59,3 e
     56,8 / 58,4 fps.
+  - Pena, com o custo de cruzar (a versão final): 55,9 / 50,7 fps.
 
   Parado, 60 fps nos três casos. Chromium headless sem GPU: o número compara rodadas, não o app real.
 

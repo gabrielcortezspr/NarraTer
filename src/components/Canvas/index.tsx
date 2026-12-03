@@ -46,7 +46,7 @@ import Toolbar from "@/components/Toolbar";
 import { GROUND, floorOf, useCanvasStore } from "@/stores/canvas";
 import FloorBar from "@/components/FloorBar";
 import { floorDir } from "@/lib/floors";
-import { useFollowStory, stopFollowingOnHandMove } from "@/hooks/useFollowStory";
+import { useFollowStory, stopFollowingOnHandMove, narratorTookCamera } from "@/hooks/useFollowStory";
 import { useLedgerStore } from "@/stores/ledger";
 import { useToolStore, PLACEMENT_TOOLS } from "@/stores/tool";
 import { saveNow } from "@/hooks/useAutoSave";
@@ -375,8 +375,10 @@ function CanvasInner() {
         onPaneClick={onPaneClick}
         onEdgeClick={onEdgeClick}
         onNodeDragStart={onNodeDragStart}
-        onMove={(_, viewport) => scheduleTerminalZoomSync(viewport.zoom)}
-        onMoveStart={(event) => stopFollowingOnHandMove(event)}
+        onMove={(event, viewport) => {
+          scheduleTerminalZoomSync(viewport.zoom);
+          stopFollowingOnHandMove(event);
+        }}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         minZoom={0.05}
@@ -395,7 +397,14 @@ function CanvasInner() {
       >
         {/* The narrator's desk: notebook dots on paper (--dot follows Day/Night) */}
         <Background variant={BackgroundVariant.Dots} gap={22} size={1.3} color="var(--dot)" />
-        <Controls showInteractive={false} style={{ left: 16, bottom: 16 }} />
+        <Controls
+          showInteractive={false}
+          style={{ left: 16, bottom: 16 }}
+          // The zoom and fit buttons are the narrator's hand too (D42)
+          onFitView={narratorTookCamera}
+          onZoomIn={narratorTookCamera}
+          onZoomOut={narratorTookCamera}
+        />
         {/* Minimap: nodes as quiet shapes; agents keep a hint of their identity */}
         <MiniMap
           nodeColor={(node) =>

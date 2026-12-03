@@ -21,6 +21,8 @@ export const nibOf = (r: Rect): Vec => ({ x: r.x + NIB_AT.x, y: r.y + NIB_AT.y }
 export const bodyOf = (r: Rect): Rect => ({ x: r.x, y: r.y + PLATE_H, w: r.w, h: Math.max(0, r.h - PLATE_H) });
 
 const SAMPLES = 28;
+/** What a segment of stroke under a card costs, in px of stroke length. */
+const CROSS = 350;
 const PAD = 14;
 
 function cubic(a: Vec, c1: Vec, c2: Vec, b: Vec, t: number): Vec {
@@ -90,7 +92,8 @@ export function through(a: Vec, w: Vec, b: Vec): Vec[] {
  * stroke that stays off the cards (`others` are the other nodes; the two ends
  * count only below their plates). First a plain arc, bowed up the page; if
  * every gentle arc crosses a card, a stroke that slips past the corner of one
- * (between two cards), and only then the taller arcs around everything.
+ * (between two cards), then a taller arc; and if all of them cross, the one
+ * that crosses least: a line may pass behind a page, never loop the desk.
  * Deterministic: the same layout always gives the same stroke.
  */
 export function quillLine(from: Rect, to: Rect, all: Rect[]): Vec[] {
@@ -103,9 +106,10 @@ export function quillLine(from: Rect, to: Rect, all: Rect[]): Vec[] {
   let best: Vec[] | null = null;
   let bestScore = Infinity;
   const consider = (pts: Vec[], cost: number) => {
-    // A crossing costs far more than a longer stroke (stop counting once it
-    // can't beat the best so far)
-    const score = hits(pts, ends, others, Math.floor(bestScore / 10000) + 1) * 10000 + length(pts) + cost;
+    // Every bit of stroke under a card costs as much as 350 px of ink around
+    // it: a line may slip behind a page rather than loop around the desk
+    // (stop counting once it can't beat the best so far)
+    const score = hits(pts, ends, others, Math.floor(bestScore / CROSS) + 1) * CROSS + length(pts) + cost;
     if (score < bestScore) { bestScore = score; best = pts; }
   };
   // Bows up the page, down, and the two S shapes
@@ -117,7 +121,7 @@ export function quillLine(from: Rect, to: Rect, all: Rect[]): Vec[] {
     }
   };
   bows([0.16, 0.28, 0.42]);
-  if (bestScore < 10000) return best!;
+  if (bestScore < CROSS) return best!;
   // Past the corner of a card: through the gap next to it
   const m = PAD + 10;
   for (const r of [...others, ...ends]) {
@@ -126,7 +130,7 @@ export function quillLine(from: Rect, to: Rect, all: Rect[]): Vec[] {
       { x: r.x - m, y: r.y + r.h + m }, { x: r.x + r.w + m, y: r.y + r.h + m },
     ]) consider(through(a, w, b), 60);
   }
-  if (bestScore < 10000) return best!;
-  bows([0.6, 0.85, 1.15]);
+  if (bestScore < CROSS) return best!;
+  bows([0.6]);
   return best ?? arc(a, b, 24 + dist * 0.16);
 }

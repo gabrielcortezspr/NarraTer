@@ -125,7 +125,10 @@ function applyZoom(zoom: number): void {
   for (const [id, mt] of terminals) {
     styleContainerForZoom(mt.container, zoom);
     mt.term.options.fontSize = BASE_FONT_SIZE * zoom;
-    if (mt.container.isConnected) fitTerminal(id);
+    if (mt.container.isConnected) {
+      fitTerminal(id);
+      mt.term.refresh(0, mt.term.rows - 1);
+    }
   }
 }
 
@@ -252,6 +255,9 @@ export function attachTerminal(id: string, parent: HTMLElement): void {
   openInDom(mt);
   setTimeout(() => {
     fitTerminal(id);
+    // Back on the desk after the view left it (culling): repaint, or the
+    // WebGL canvas can stay blank until the agent prints something new
+    if (mt.opened) mt.term.refresh(0, mt.term.rows - 1);
     if (!mt.spawned) {
       mt.spawned = true;
       spawnInto(id, mt);

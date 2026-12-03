@@ -272,7 +272,8 @@ As conexões são **traços de pena de nome a nome** (D42), em tinta de caneta-t
 da pena (`NIB_AT`, junto do nome), e o fio vai de um ponto ao outro (`src/lib/quill.ts`):
 - primeiro um arco suave para cima da página;
 - se ele cruza uma página, um traço rente ao canto de uma delas;
-- só então um arco mais alto.
+- depois um arco mais alto;
+- e, se todos cruzam, o que menos cruza: o fio passa por trás de uma página, mas nunca dá a volta na mesa.
 
 Nada pende nem balança: quando um nó se move, o traço desliza até a nova forma. O traço é um contorno preenchido de
 espessura variável (`src/lib/ink.ts`, `perfect-freehand`): cheio onde a pena pousa, mais fino no meio, com uma leve
@@ -314,8 +315,10 @@ mesmo fio parado, porque o azul só aparece em movimento.
   - O fio é escrito pela pena (1,1 s, depois de 380 ms).
 
   O que já estava na mesa quando a cena abre só está.
-- A câmera voa (D42): ela se afasta um pouco, desliza e se aproxima, em 0,9–2 s. Ao seguir a história, espera 1,2 s de
-  calma e descansa 2,6 s entre dois voos.
+- A câmera voa (D42): ela se afasta um pouco, desliza e se aproxima, em 0,9–2 s. Ao seguir a história:
+  - trabalhar conta depois de 1,5 s, e parar depois de 3 s;
+  - espera 1,2 s de calma e descansa 4 s entre dois voos;
+  - fica parada se todos já estão na tela.
 - Ponto "trabalhando": 1,6 s de respiração.
 - Espera por você: um anel que pulsa.
 - Com `prefers-reduced-motion`, nada se move; só a cor muda.
