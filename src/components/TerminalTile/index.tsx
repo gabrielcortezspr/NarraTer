@@ -1,5 +1,7 @@
 import { memo, useEffect, useRef, useCallback, useState } from "react";
 import NodeHandles from "@/components/ui/NodeHandles";
+import { NIB_AT, PLATE_H } from "@/lib/quill";
+import { entering } from "@/lib/entrance";
 import { NodeResizer, useStore } from "@xyflow/react";
 import { X, FolderOpen, Clock, Plug, RotateCcw, Crown, MessageSquare, SquarePen } from "lucide-react";
 import { useComposerStore } from "@/stores/composer";
@@ -59,6 +61,9 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
   const sessionUsage = useUsageStore((s) => s.sessions[id]);
   const claudePlan = useUsageStore((s) => (agentType === "claude" ? s.providers.claude : undefined));
   const [showEditorMenu, setShowEditorMenu] = useState(false);
+  // Entering the scene now (not already on the desk): the page rises and the
+  // name is written in (D42)
+  const [enter] = useState(() => entering(id));
   const [showQueueMenu, setShowQueueMenu] = useState(false);
 
   // Attaches the managed terminal (xterm/PTY live outside React — unmounting
@@ -104,56 +109,49 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
   );
 
   return (
-    <div
-      className="group relative flex flex-col w-full h-full rounded-xl overflow-hidden bg-surface border border-line transition-shadow duration-150"
-      style={{
-        // Selected: the narrator's pen; waiting on you: the bookmark
-        boxShadow: selected
-          ? "var(--ring-accent), var(--shadow-tile)"
-          : sessionStatus === "attention"
-            ? "var(--ring-warn), var(--shadow-tile)"
-            : "var(--shadow-tile)",
-      }}
-    >
-      {/* At work: a turn of blue ink runs around the tile's border (D37) */}
-      {sessionStatus === "running" && <div className="narrater-tile-working" aria-hidden />}
-
+    <div className={`group relative flex flex-col w-full h-full ${enter ? "narrater-enter" : ""}`}>
       <NodeResizer
         minWidth={360}
-        minHeight={220}
+        minHeight={240}
         isVisible={selected}
         lineStyle={{ borderColor: "transparent" }}
         handleStyle={{ width: 8, height: 8, borderRadius: 2, border: "1.5px solid var(--accent)", background: "var(--surface)" }}
       />
 
-      {/* Header: the character. Name in the narrator's voice (serif), the role
-          and the program in italics below, the state narrated on the right;
-          actions only on hover (docs/design.md, "Personagens") */}
-      <div className="flex items-center gap-2.5 h-[46px] pl-3 pr-2 shrink-0 cursor-grab active:cursor-grabbing select-none border-b border-line">
+      {/* The name plate (D42): the character's name written on the desk, above
+          its page, not a window's title bar. The state dot is where the pen
+          rests: lines to other characters leave from it (NodeHandles, quill.ts).
+          Name in the narrator's voice, role and program in italics, the state
+          narrated; actions only on hover (docs/design.md, "Personagens") */}
+      <div
+        className="relative flex items-center gap-2 shrink-0 cursor-grab active:cursor-grabbing select-none pr-1"
+        style={{ height: PLATE_H, paddingLeft: NIB_AT.x + 9 }}
+      >
+        <span className="absolute -translate-x-1/2 -translate-y-1/2 flex" style={{ left: NIB_AT.x, top: NIB_AT.y }}>
+          <StatusDot status={sessionStatus} />
+        </span>
+
         {/* The avatar opens the character's page (F6); double-click on the name too */}
         <button
           title={`${data.label}'s page — ${preset.label}`}
           aria-label={`Open ${data.label}'s page`}
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); useAgentPanelStore.getState().open(id); }}
-          className="nodrag relative shrink-0 flex items-center justify-center w-7 h-7 rounded-full hover:ring-2 hover:ring-accent/30 transition-shadow"
+          className="nodrag shrink-0 flex items-center justify-center w-[22px] h-[22px] rounded-full hover:ring-2 hover:ring-accent/30 transition-shadow"
           style={{ color: accentColor, background: `color-mix(in srgb, ${accentColor} 13%, transparent)` }}
         >
-          <preset.Icon size={14} />
-          <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-surface p-[2px] flex">
-            <StatusDot status={sessionStatus} />
-          </span>
+          <preset.Icon size={12} />
         </button>
 
-        <span className="flex flex-col min-w-0 leading-tight">
+        <span className={`flex items-baseline gap-2 min-w-0 leading-none ${enter ? "narrater-enter-name" : ""}`}>
           <span
-            className="font-serif text-[15px] font-semibold text-ink truncate"
+            className={`font-serif text-[17px] font-semibold truncate ${selected ? "text-accent-text" : "text-ink"}`}
             title={`${data.label} · ${preset.label}${data.model ? ` · ${data.model}` : ""} — double-click for the character's page`}
             onDoubleClick={(e) => { e.stopPropagation(); useAgentPanelStore.getState().open(id); }}
           >
             {data.label}
           </span>
-          <span className="font-serif italic text-[12.5px] text-ink-muted truncate">
+          <span className="font-serif italic text-[13px] text-ink-muted truncate">
             {data.roleName && (
               <span
                 className="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle"
@@ -168,7 +166,7 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
 
         <span className="flex-1" />
 
-        {/* The state, narrated (the dot on the avatar is the signal) */}
+        {/* The state, narrated (the dot at the pen's rest is the signal) */}
         {(sessionStatus === "running" || sessionStatus === "attention") && (
           <span
             className={`shrink-0 font-serif italic text-[13px] group-hover:hidden ${
@@ -334,6 +332,21 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
         </div>
       </div>
 
+      {/* The character's page: its terminal (and the overview card) */}
+      <div
+        className="relative flex-1 min-h-0 flex flex-col rounded-xl overflow-hidden bg-term border border-line transition-shadow duration-150"
+        style={{
+          // Selected: the narrator's pen; waiting on you: the bookmark
+          boxShadow: selected
+            ? "var(--ring-accent), var(--shadow-tile)"
+            : sessionStatus === "attention"
+              ? "var(--ring-warn), var(--shadow-tile)"
+              : "var(--shadow-tile)",
+        }}
+      >
+      {/* At work: a turn of blue ink runs around the page's border (D37) */}
+      {sessionStatus === "running" && <div className="narrater-tile-working" aria-hidden />}
+
       {/* Terminal body (hidden at low zoom — LOD) */}
       <div
         ref={termDivRef}
@@ -369,7 +382,7 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
 
       {/* Process exited: elegant overlay with in-place restart */}
       {sessionStatus === "exited" && (
-        <div className="absolute inset-x-0 top-[47px] bottom-0 z-10 flex flex-col items-center justify-center gap-3 bg-bg/70 backdrop-blur-sm nodrag">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-bg/70 backdrop-blur-sm nodrag">
           <span className="font-serif italic text-[15px] text-ink-2">{data.label} has left the scene</span>
           <span className="text-xs text-ink-muted">
             Process exited{typeof exitCode === "number" ? ` · code ${exitCode}` : ""}
@@ -383,7 +396,8 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
           </button>
         </div>
       )}
-      {/* Handles on all four sides, hidden until hover (D18) */}
+      </div>
+      {/* Where the pen rests: lines start and end at the name (D42) */}
       <NodeHandles />
     </div>
   );

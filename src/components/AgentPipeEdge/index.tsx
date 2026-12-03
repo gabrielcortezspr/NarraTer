@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from "react";
 import type { EdgeProps } from "@xyflow/react";
-import { useRope } from "@/lib/useRope";
+import { useQuill } from "@/lib/useQuill";
 import { useTerminalsStore } from "@/stores/terminals";
 import { useCanvasStore } from "@/stores/canvas";
 import { pairKey, useLedgerStore } from "@/stores/ledger";
@@ -11,9 +11,9 @@ import { useActivityStore } from "@/stores/activity";
 const FAILED_ANSWERS = new Set(["failed", "timeout", "cancelled", "exited"]);
 
 // A "line of dialogue" between two characters (docs/design.md, "O grafo"),
-// drawn in fountain-pen ink (D36) along a rope (src/lib/rope.ts, D18):
-// anchored on the sides that face each other, hanging with a little slack,
-// swaying when a node moves and going around other nodes.
+// drawn in fountain-pen ink (D36) by the narrator's quill (src/lib/quill.ts,
+// D42): from one name to the other, an arc around the cards in between.
+// - entering the scene: the pen writes it from the first name to the second;
 // - at rest: a hand-drawn ink line, no label;
 // - an endpoint working: the ink is still wet (the pen colour breathes on it);
 // - a line is spoken: the pen writes it from one end to the other, in its
@@ -21,7 +21,7 @@ const FAILED_ANSWERS = new Set(["failed", "timeout", "cancelled", "exited"]);
 // - messages queued: a yellow chip with the count at the middle;
 // - hover: the names of both ends ("A ↔ B").
 function AgentPipeEdge({ id, source, target, selected }: EdgeProps) {
-  const { ready, d: edgePath, mid, ink, bleed, pathRef, midRef, inkRef, bleedRef } = useRope(source, target);
+  const { ready, d: edgePath, mid, ink, bleed, writing, pathRef, midRef, inkRef, bleedRef } = useQuill(id, source, target);
 
   const pending = useTerminalsStore((s) => (s.queues[target] ?? []).length);
   const targetStatus = useTerminalsStore((s) => s.sessions[target]?.status);
@@ -71,7 +71,7 @@ function AgentPipeEdge({ id, source, target, selected }: EdgeProps) {
       <path ref={pathRef} d={edgePath} stroke="transparent" strokeWidth={16} fill="none" />
 
       {/* The line itself, in ink */}
-      <InkLine id={id} ink={ink} bleed={bleed} bleedRef={bleedRef} tone={tone} selected={selected} strength={0.8} wet={working && !pulsing} inkRef={inkRef} />
+      <InkLine id={id} ink={ink} bleed={bleed} bleedRef={bleedRef} tone={tone} selected={selected} strength={0.8} wet={working && !pulsing} inkRef={inkRef} writing={writing} centre={edgePath} pathRef={pathRef} />
 
       {/* A line is spoken: the pen writes it end to end, then the ink dries */}
       {pulsing && (

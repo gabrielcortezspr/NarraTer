@@ -67,7 +67,7 @@ lineStyle={{ borderColor: "transparent" }}
         onMouseDown={(e) => e.stopPropagation()}
       />
 
-      {/* Handles on all four sides, hidden until hover (D18) */}
+      {/* Where the pen rests: lines start and end by the name (D42) */}
 
       <NodeHandles />
     </div>

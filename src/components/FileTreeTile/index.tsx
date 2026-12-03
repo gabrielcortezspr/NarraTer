@@ -196,7 +196,7 @@ function FileTreeTile({ id, data, selected }: NodeProps<FileTreeNode>) {
         )}
       </div>
 
-      {/* Handles on all four sides, hidden until hover (D18) */}
+      {/* Where the pen rests: lines start and end by the name (D42) */}
 
       <NodeHandles />
     </div>

@@ -1,3 +1,6 @@
+import QuillConnectionLine from "@/components/QuillConnectionLine";
+import { alreadyThere } from "@/lib/entrance";
+import { framingOf, glide } from "@/lib/camera";
 import { lazy, Suspense, useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { useActivityStore } from "@/stores/activity";
 import {
@@ -122,7 +125,8 @@ function CanvasInner() {
   }, [edges, nodes.length, visibleNodes, currentFloor]);
   const { active: activeTool, setTool } = useToolStore();
   const undoSketch = useSketchStore((s) => s.undo);
-  const { screenToFlowPosition, fitView, getViewport, setViewport } = useReactFlow();
+  const rf = useReactFlow();
+  const { screenToFlowPosition, fitView, getViewport, setViewport } = rf;
 
   // The sidebar ("waiting on the narrator", the cast) asks to bring a character
   // into view; the canvas owns the viewport, so it listens here.
@@ -133,11 +137,13 @@ function CanvasInner() {
       const { onNodesChange, nodes: all } = useCanvasStore.getState();
       if (!all.some((n) => n.id === id)) return;
       onNodesChange(all.map((n) => ({ id: n.id, type: "select" as const, selected: n.id === id })));
-      fitView({ nodes: [{ id }], maxZoom: 1.1, duration: 250 });
+      // The camera flies there (D42), the same way it follows the story
+      const to = framingOf(rf, [id], 0.18, 1.1);
+      if (to) void glide(rf, to, { minMs: 600, maxMs: 1400 });
     };
     window.addEventListener("narrater:reveal-node", onReveal);
     return () => window.removeEventListener("narrater:reveal-node", onReveal);
-  }, [fitView]);
+  }, [rf]);
 
   const drawMode = activeTool === "draw";
   const placementMode = PLACEMENT_TOOLS.has(activeTool);
@@ -167,6 +173,14 @@ function CanvasInner() {
       requestAnimationFrame(() => (saved ? setViewport(saved) : fitView({ padding: 0.2 })));
     }
   }, [hydrated, scene, currentFloor, fitView, getViewport, setViewport]);
+
+  // What a scene has when it opens was already there: only what arrives after
+  // enters the scene (written in by the pen, D42)
+  useEffect(() => {
+    if (!hydrated) return;
+    const { nodes: ns, edges: es } = useCanvasStore.getState();
+    alreadyThere([...ns.map((n) => n.id), ...es.map((e) => `edge:${e.id}`)]);
+  }, [hydrated, scene, currentFloor]);
 
   // New nodes spawn at the center of the current viewport, slightly jittered
   // so consecutive spawns don't stack exactly.
@@ -374,7 +388,7 @@ function CanvasInner() {
         nodesDraggable={!drawMode}
         nodesConnectable={!drawMode}
         connectionMode={ConnectionMode.Loose}
-        connectionLineType={ConnectionLineType.Straight}
+        connectionLineComponent={QuillConnectionLine}
         connectionRadius={28}
         className="bg-canvas-bg"
         proOptions={{ hideAttribution: true }}

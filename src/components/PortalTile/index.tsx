@@ -1,5 +1,7 @@
 import { memo, useState, useCallback, useRef, useEffect } from "react";
 import NodeHandles from "@/components/ui/NodeHandles";
+import { NIB_AT, PLATE_H } from "@/lib/quill";
+import { entering } from "@/lib/entrance";
 import { NodeResizer } from "@xyflow/react";
 import { X, Globe, RotateCw, ExternalLink, ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { useCanvasStore } from "@/stores/canvas";
@@ -36,6 +38,8 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
   const [status, setStatus] = useState<Status>("connecting");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Entering the scene now: the page rises and its name is written in (D42)
+  const [enter] = useState(() => entering(id));
   const inputRef = useRef<HTMLInputElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -127,10 +131,7 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
   );
 
   return (
-    <div
-      className="flex flex-col w-full h-full rounded-xl overflow-hidden bg-surface border border-line transition-shadow duration-150"
-      style={{ boxShadow: selected ? "var(--ring-accent), var(--shadow-tile)" : "var(--shadow-tile)" }}
-    >
+    <div className={`group relative flex flex-col w-full h-full ${enter ? "narrater-enter" : ""}`}>
       <NodeResizer
         minWidth={320}
         minHeight={240}
@@ -139,20 +140,36 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
         handleStyle={{ width: 8, height: 8, borderRadius: 2, border: "1.5px solid var(--accent)", background: "var(--surface)" }}
       />
 
-      {/* Name + address bar (also the drag handle) */}
+      {/* The name plate (D42): the page's name written on the desk, the pen
+          resting on the globe (lines leave from there) */}
       <div
-        className="flex items-center gap-1.5 px-2.5 py-2 shrink-0 cursor-grab select-none"
-        
+        className="relative flex items-center gap-2 shrink-0 cursor-grab active:cursor-grabbing select-none pr-1"
+        style={{ height: PLATE_H, paddingLeft: NIB_AT.x + 10 }}
         title={data.title}
       >
-        {loading ? (
-          <Loader2 size={12} className="shrink-0 animate-spin text-ink-2" />
-        ) : (
-          <Globe size={12} className="shrink-0 text-ink-2" />
-        )}
-        <span className="font-serif text-[14px] font-semibold shrink-0 max-w-[110px] truncate text-ink">
+        <span className="absolute -translate-x-1/2 -translate-y-1/2 flex text-ink-2" style={{ left: NIB_AT.x, top: NIB_AT.y }}>
+          {loading ? <Loader2 size={13} className="animate-spin" /> : <Globe size={13} />}
+        </span>
+        <span className={`font-serif text-[17px] font-semibold truncate leading-none ${selected ? "text-accent-text" : "text-ink"} ${enter ? "narrater-enter-name" : ""}`}>
           {data.label}
         </span>
+        <span className="flex-1" />
+        <button
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); removeNode(id); }}
+          className="text-ink-muted hover:text-danger-text transition-colors p-1 rounded nodrag shrink-0 opacity-0 group-hover:opacity-100"
+          title="Close portal"
+        >
+          <X size={13} />
+        </button>
+      </div>
+
+      {/* The page itself: address bar and the tab */}
+      <div
+        className="relative flex-1 min-h-0 flex flex-col rounded-xl overflow-hidden bg-surface border border-line transition-shadow duration-150"
+        style={{ boxShadow: selected ? "var(--ring-accent), var(--shadow-tile)" : "var(--shadow-tile)" }}
+      >
+      <div className="flex items-center gap-1.5 px-2.5 py-1.5 shrink-0 border-b border-line">
         {[
           { icon: <ArrowLeft size={11} />, title: "Back", run: () => portalHistory(id, -1) },
           { icon: <ArrowRight size={11} />, title: "Forward", run: () => portalHistory(id, 1) },
@@ -186,14 +203,6 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
           title="Open in external browser"
         >
           <ExternalLink size={11} />
-        </button>
-        <button
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={(e) => { e.stopPropagation(); removeNode(id); }}
-          className="text-ink-muted hover:text-danger-text transition-colors p-0.5 rounded nodrag shrink-0"
-          title="Close portal"
-        >
-          <X size={12} />
         </button>
       </div>
 
@@ -250,8 +259,8 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
         )}
       </div>
 
-      {/* Handles on all four sides, hidden until hover (D18) */}
-
+      </div>
+      {/* Where the pen rests: lines start and end by the name (D42) */}
       <NodeHandles />
     </div>
   );

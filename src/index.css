@@ -315,37 +315,83 @@ html, body, #root {
   50% { opacity: 0.45; transform: scale(0.82); }
 }
 
-/* Alças de conexão: escondidas até o hover do nó; crescem e ganham halo */
+/* Onde a pena descansa (D42): um ponto só, junto do nome. Invisível em repouso
+   (o ponto de estado do personagem já está ali); no hover do nó vira um anel de
+   tinta, e cresce com o halo da caneta quando se arrasta uma fala até ele. */
 .react-flow__handle.narrater-handle,
 .react-flow__handle {
-  width: 10px;
-  height: 10px;
-  background: var(--surface);
-  border: 1.5px solid var(--line-strong);
-  opacity: 0;
-  transition: opacity 120ms var(--ease), width 120ms var(--ease), height 120ms var(--ease),
-    border-color 120ms, box-shadow 120ms;
+  width: 14px;
+  height: 14px;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  transition: width 140ms var(--ease), height 140ms var(--ease), border-color 140ms, box-shadow 140ms;
 }
 .react-flow__node:hover .react-flow__handle,
-.react-flow__node.selected .react-flow__handle,
-.react-flow__handle.connectingfrom,
-.react-flow__handle.connectingto {
-  opacity: 1;
+.react-flow__node.selected .react-flow__handle {
+  border-color: rgb(var(--ink-rgb) / 0.35);
 }
 .react-flow__handle:hover,
+.react-flow__handle.connectingfrom,
 .react-flow__handle.connectingto {
-  width: 14px !important;
-  height: 14px !important;
+  width: 20px !important;
+  height: 20px !important;
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.22);
+  box-shadow: 0 0 0 5px rgb(var(--accent-rgb) / 0.18);
 }
 
-/* Linha enquanto se arrasta uma conexão */
-.react-flow__connection-path {
-  stroke: var(--accent) !important;
-  stroke-width: 1.5;
-  stroke-dasharray: 4 4;
+/* Entrar em cena (D42): a página sobe do papel e o nome é escrito pela pena,
+   da esquerda para a direita. Só para o que chega enquanto o narrador olha
+   (src/lib/entrance.ts); o que já estava na mesa só está. */
+.narrater-enter {
+  animation: narrater-enter 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+@keyframes narrater-enter {
+  from { opacity: 0; transform: translateY(14px) scale(0.975); filter: blur(3px); }
+  60% { filter: blur(0); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.narrater-enter-name {
+  animation: narrater-enter-name 760ms cubic-bezier(0.45, 0, 0.25, 1) 160ms both;
+}
+@keyframes narrater-enter-name {
+  from { clip-path: inset(-4px 100% -4px 0); }
+  to { clip-path: inset(-4px 0 -4px 0); }
+}
+/* Um fio entrando em cena: a máscara descobre a tinta de um nome ao outro,
+   no passo da gota da pena (InkLine), e a tinta azul seca em preto. */
+.narrater-pen-mask {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 26;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation-name: narrater-pen-write;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  animation-fill-mode: forwards;
+}
+@keyframes narrater-pen-write {
+  to { stroke-dashoffset: 0; }
+}
+.narrater-ink-drying {
+  opacity: 0.9;
+  animation: narrater-ink-drying 900ms ease-out forwards;
+}
+@keyframes narrater-ink-drying {
+  to { opacity: 0; }
+}
+.narrater-dots-write {
+  animation: narrater-dots-write 900ms ease-out 300ms both;
+}
+@keyframes narrater-dots-write {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .narrater-enter, .narrater-enter-name, .narrater-dots-write { animation: none; }
+  .narrater-pen-mask { animation: none; stroke-dashoffset: 0; }
+}
+
 
 /* Minimapa e controles: camada de controle (vidro) */
 .react-flow__minimap {

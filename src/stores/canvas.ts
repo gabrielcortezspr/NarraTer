@@ -9,6 +9,7 @@ import type { Drawing, FloorMeta, FloorStatusLine, SceneData, SceneNode } from "
 import { disposeTerminal, replaceTerminal, startTerminal, spawnOptsFor } from "@/lib/terminalManager";
 import type { AgentType } from "@/lib/agents";
 import { toast } from "@/stores/toasts";
+import { sceneOpening } from "@/lib/entrance";
 
 export interface TerminalNodeData extends Record<string, unknown> {
   agentType: AgentType;
@@ -532,6 +533,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
     const sl = sliceOf(name);
     if (!sl) return; // not running: it reads the file when it opens
     const next = hydrate(await loadScene(name));
+    sceneOpening();
     const keep = new Set(next.nodes.filter((n) => n.type === "terminal").map((n) => n.id));
     sl.nodes.filter((n) => n.type === "terminal" && !keep.has(n.id)).forEach((n) => disposeTerminal(n.id));
     if (isOnScreen(name)) {
@@ -555,6 +557,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
 
   setFloor: (id) => {
     if (id !== GROUND && !get().floors.some((f) => f.id === id)) return;
+    sceneOpening();
     set({ currentFloor: id });
   },
 
@@ -825,6 +828,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
   },
 
   loadScene: async (name) => {
+    sceneOpening(); // what is on its desk was already there: no entrance (D42)
     undoStack.length = 0;
     redoStack.length = 0;
     const st = get();
@@ -850,6 +854,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
       // A missing file loads as an empty scene (backend); an error is a file
       // that couldn't be read: show nothing and don't auto-save over it
       slice = hydrate(await loadScene(name));
+      sceneOpening();
     } catch (e) {
       console.error(`can't load "${name}":`, e);
       toast.error(`Couldn't open workspace "${name}" — its file was left untouched; right-click it → Backups… to restore one: ${e}`);

@@ -3,6 +3,7 @@ import NodeHandles from "@/components/ui/NodeHandles";
 import { NodeResizer } from "@xyflow/react";
 import { X, StickyNote, Radio, Check, Copy } from "lucide-react";
 import { useCanvasStore } from "@/stores/canvas";
+import { entering } from "@/lib/entrance";
 import type { NoteNodeData } from "@/stores/canvas";
 import type { Node, NodeProps } from "@xyflow/react";
 
@@ -10,6 +11,8 @@ type NoteNode = Node<NoteNodeData, "note">;
 
 function NoteTile({ id, data, selected }: NodeProps<NoteNode>) {
   const [content, setContent] = useState(data.content ?? "");
+  // A note written into the margin now drops onto the desk (D42)
+  const [enter] = useState(() => entering(id));
   const updateNodeData = useCanvasStore((s) => s.updateNodeData);
   const removeNode = useCanvasStore((s) => s.removeNode);
   const prevExternalContent = useRef(data.content);
@@ -67,7 +70,7 @@ function NoteTile({ id, data, selected }: NodeProps<NoteNode>) {
 
   return (
     <div
-      className="flex flex-col w-full h-full overflow-hidden transition-shadow duration-150 bg-note border border-note-line"
+      className={`flex flex-col w-full h-full overflow-hidden transition-shadow duration-150 bg-note border border-note-line ${enter ? "narrater-enter" : ""}`}
       style={{
         // A note in the margin: ruled notepaper, a folded top-left corner
         // (docs/design.md, "Nota na margem")
@@ -164,7 +167,7 @@ lineStyle={{ borderColor: "transparent" }}
         onMouseDown={(e) => e.stopPropagation()}
       />
 
-      {/* Handles on all four sides, hidden until hover (D18) */}
+      {/* Where the pen rests: lines start and end by the name (D42) */}
 
       <NodeHandles />
     </div>

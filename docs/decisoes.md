@@ -36,7 +36,7 @@ Cada entrada tem seis campos:
 | Escopo do produto | D04, D05, D25, D26 |
 | Processo | D09, D19 |
 | Orquestração | D22, D23 |
-| Design | D13, D14, D15, D16, D18, D27, D28, D29 |
+| Design | D13, D14, D15, D16, D18, D27, D28, D29, D36, D37, D38, D42 |
 | Uso pessoal e relato | D30, D31 |
 | Segurança (voltar atrás) | D41 |
 
@@ -1765,3 +1765,75 @@ ora). Dois personagens na mesma pasta voltam juntos.
 
 **Revisar se:** o depósito crescer demais no uso (aí, poda dos rascunhos velhos); o primeiro rascunho de uma pasta
 grande travar a sensação de início de turno; ou um agente real editar antes do rascunho (medir com `turn_eval`).
+
+## D42 · O nome sai da janela e os fios vão de nome a nome, escritos pela pena; a câmera voa
+
+`2026-12-03` · design · `src/lib/quill.ts`, `src/lib/useQuill.ts`, `src/lib/camera.ts`, `src/lib/entrance.ts`,
+`src/components/{TerminalTile,PortalTile,InkLine,QuillConnectionLine}`, `src/hooks/useFollowStory.ts`
+
+**Contexto.** "O nosso front tá quase idêntico ao do Maestri... mudamos tanto mas ainda parecemos uma cópia; uma coisa
+que pega muito é como ele se conecta nesses blocos." `[observado]` No `ui:shot` de 2026-12-02, cada personagem era uma
+janela com barra de título, e as cordas penduradas (D18) saíam das bordas entre caixas encostadas. É exatamente a
+forma do Maestri, que chama as conexões de *ropes* (`[citado]` `pesquisa/maestri.md`). A tinta (D36, D37) mudou a cor
+do fio, não a forma. Também: "o vídeo ficou terrível porque a mudança de câmera é tudo muito brusca", e a criação da
+orquestração deveria ser "mais suave, com animação da tinta da caneta indo até lá".
+
+**Decisão.**
+- **O nome fica na mesa, não na janela.** O personagem é uma placa e uma página. A placa tem 36 px, sem fundo: o ponto
+  de estado, o avatar, o nome em serifa de 17 px, *papel · programa* e o estado narrado. A página embaixo (`bg-term`,
+  raio de 14 px) é só o terminal. O portal segue o mesmo desenho. A nota continua nota.
+- **Um ponto da pena por nó** (`NIB_AT`, 12×17 px do canto): é o ponto de estado. Todas as alças ficam ali (os ids
+  antigos dos quatro lados continuam, para as arestas salvas). Em repouso, invisível; no hover, um anel de tinta.
+- **O fio é um traço de pena de nome a nome** (`quill.ts`), não uma corda:
+  - primeiro um arco suave para cima da página;
+  - se todos os arcos baixos cruzam uma página, um traço que passa rente ao canto de uma delas;
+  - só então os arcos altos.
+
+  As pontas não ganham folga. É determinístico. Quando um nó se move, o traço desliza até a nova forma (uma
+  aproximação de 28% por quadro). Nada pende nem balança.
+- **Entrar em cena** (`entrance.ts`). O que chega enquanto o narrador olha:
+  - a página sobe do papel (620 ms, de 14 px abaixo, sem desfoque no fim);
+  - o nome é escrito da esquerda para a direita (760 ms);
+  - o fio é escrito pela pena de um nome ao outro: uma máscara descobre a tinta, e uma gota azul vai na frente
+    (1,1 s, depois de 380 ms);
+  - a tinta azul seca em preto.
+
+  O que já estava na mesa quando a cena abre não anima, nem quando volta à vista.
+- **A câmera voa** (`camera.ts`, o caminho de van Wijk e Nuij, com ρ = 1,25). Para um alvo longe, ela se afasta um
+  pouco no caminho, desliza e se aproxima, em 0,9–2 s com aceleração suave. Quem segue a história (I10) espera a
+  história assentar (1,2 s), descansa 2,6 s entre dois voos, inclui quem acabou de entrar em cena e não se move se a
+  vista já mostra os personagens certos. O clique no elenco usa o mesmo voo.
+- Ao arrastar uma fala nova, a linha é o mesmo arco, na tinta da caneta.
+
+**Alternativas consideradas.**
+- *Manter as cordas e mudar só o estilo*: foi a D36. A forma continuou sendo a do Maestri, e o usuário notou.
+- *Roteamento ortogonal (estilo diagrama)*: já recusado na D18. Rígido e técnico, contra "a mesa do narrador".
+- *Linhas retas de centro a centro*: passam por baixo das páginas e somem.
+- *Só trocar a moldura da janela (outro cabeçalho)*: continua sendo uma janela com título, o que lê como Maestri e
+  como sistema operacional, não como um nome escrito numa página.
+- *`fitView` com duração maior*: continua um deslize reto, que atravessa a mesa no mesmo zoom. E não resolve o pulo
+  quando o estado pisca, que pede o respiro.
+
+**Evidência.**
+- `[observado]` `npm run ui:shot` (Dia e Noite): nomes na mesa, arcos de nome a nome, sem fio cruzando página.
+- `[medido]` `node bench/ui/entrada.cjs`: o Narrador recruta um personagem pela CLI (falso). O fio novo nasce com a
+  máscara da pena, e ela some depois. Há 4 personagens na mesa, e os quadros de 150 ms a 3,4 s mostram a página
+  subindo, o nome, a pena e a câmera.
+- `[medido]` `node bench/ui/follow.cjs`: as quatro verificações do I10 continuam passando com o voo.
+- `[medido]` `npm run ui:perf` (`bench/ui/perf-fios.cjs`): a cena de 30 personagens, com um deles se movendo pelo
+  store a ~30 vezes por segundo, duas rodadas de cada.
+  - Corda (antes): 48,9 / 52,3 e 48,6 / 53,3 fps.
+  - Pena, na primeira versão: 25–41 fps. Cada fio refazia o caminho contra todos os nós a cada movimento de qualquer
+    um.
+  - Pena, com cada fio olhando só os nós perto dele (`near`) e parando a contagem quando já perdeu: 58,1 / 59,3 e
+    56,8 / 58,4 fps.
+
+  Parado, 60 fps nos três casos. Chromium headless sem GPU: o número compara rodadas, não o app real.
+
+**Consequência.** A D18 deixa de valer para a forma (o código de `rope.ts` fica para o desenho do caminho e o teste de
+colisão), e a D36 vale sobre o traço da pena. Um fio pode dar uma volta longa quando o ponto da pena está do lado
+oposto ao do outro personagem; isso é aceito como o gesto de quem liga dois nomes numa página.
+
+**Revisar se:** usuários se perderem com fios longos (aí, um segundo ponto de ancoragem por lado); o `ui:perf` cair
+abaixo de 50 fps arrastando; ou a entrada em cena atrapalhar quando o Diretor monta muitas páginas de uma vez
+(aí, entradas escalonadas).

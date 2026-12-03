@@ -1,13 +1,13 @@
 import { memo } from "react";
 import type { EdgeProps } from "@xyflow/react";
-import { useRope } from "@/lib/useRope";
+import { useQuill } from "@/lib/useQuill";
 
 // Agent → note: a dotted line of ink (D36, docs/design.md "O grafo"), the way
 // one points from the text to a note in the margin. A reference, not a
 // conversation: it never animates; it darkens on hover.
 function AgentNoteEdge({ id, source, target, selected }: EdgeProps) {
-  // A rope too (D18): anchored on the facing sides, around other nodes
-  const { ready, d: edgePath, pathRef } = useRope(source, target);
+  // Written by the quill too (D42): from the name to the note, around the cards
+  const { ready, d: edgePath, writing, pathRef } = useQuill(id, source, target);
   if (!ready) return null;
 
   return (
@@ -16,7 +16,7 @@ function AgentNoteEdge({ id, source, target, selected }: EdgeProps) {
       <path
         ref={pathRef}
         id={id}
-        className="narrater-ink"
+        className={writing ? "narrater-ink narrater-dots-write" : "narrater-ink"}
         d={edgePath}
         stroke={selected ? "rgb(var(--ink-blue-rgb))" : "rgb(var(--ink-rgb))"}
         strokeWidth={2.2}

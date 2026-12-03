@@ -153,12 +153,15 @@ documentação.
 
 ## Componentes
 
-**Personagem (`TerminalTile`).**
-- Cabeçalho de 46 px com:
-  - um avatar redondo com o ícone na cor de identidade e o ponto de estado no canto;
-  - o **nome** em serifa 15 px;
-  - embaixo, *papel · programa · modelo* em itálico;
+**Personagem (`TerminalTile`; D42).** Uma placa e uma página, não uma janela com barra de título:
+- **A placa** (36 px, sem fundo, escrita direto na mesa):
+  - o ponto de estado no ponto da pena (12×17 px do canto), de onde saem os fios;
+  - o avatar redondo de 22 px com o ícone na cor de identidade;
+  - o **nome** em serifa de 17 px (na tinta da caneta quando selecionado);
+  - *papel · programa · modelo* em itálico ao lado;
   - à direita, o estado narrado (*is at work*, *waits for you*) em serifa itálica.
+- **A página** embaixo (`bg-term`, raio de 14 px, `shadow-tile`) é só o terminal; os anéis e a volta de tinta ficam
+  nela.
 - As ações aparecem no hover.
 - Quem espera por você ganha o anel `tile-warn`.
 - O terminal é `--term`, com a paleta do tema (`xtermTheme()`), opaca (`allowTransparency:
@@ -229,7 +232,8 @@ written* e o anel da caneta.
 **Narrate to (`Composer`).** Página flutuante com *Narrate to* em itálico e o nome do personagem
 como chip da caneta. O texto vai em sans; para shell, em mono.
 
-**Portal (`PortalTile`).** O nome em serifa e a barra de endereço em sans. O que o agente mudou
+**Portal (`PortalTile`; D42).** O mesmo desenho do personagem: na placa, o globo no ponto da pena e o nome em
+serifa; na página, a barra de endereço em sans e a aba. O que o agente mudou
 numa página aparece com marca-texto (etapa U1).
 
 **Vazio (`EmptyState`; D35).** *Every story starts with a premise.* Uma página (`bg-surface`, raio de 14 px,
@@ -259,16 +263,21 @@ personagem. Contém:
 Sem Diretor, a página mostra o formulário do vazio.
 
 **Seguir a história (barra de ferramentas; I10).** Um botão redondo com o olho (`ScanEye`), aceso pela caneta
-(`bg-accent/20`) quando ligado. A vista desliza (700 ms) até quem começa a trabalhar, todos de uma vez, ou até
-quem acabou. Nunca enquanto o narrador mexe (2,5 s de calma), e mexer na vista à mão desliga.
+(`bg-accent/20`) quando ligado. A câmera voa (D42) até quem trabalha e quem acabou de entrar em cena, todos de uma
+vez, ou até quem acabou; espera a história assentar e não se move se a vista já os mostra. Nunca enquanto o narrador mexe (2,5 s de calma), e mexer na vista à mão desliga.
 
 ## O grafo
 
-As conexões são **traços de tinta de caneta-tinteiro** (D36), desenhados sobre a física de corda
-(D18): saem do lado voltado para o outro nó, pendem com folga, contornam nós e balançam ao arrastar.
-O traço é um contorno preenchido de espessura variável (`src/lib/ink.ts`, `perfect-freehand`): cheio
-onde a pena pousa, mais fino no meio, com uma leve variação de pressão própria de cada fio e uma
-ponta afilada onde ela sai. Uma sombra suave por baixo é a tinta sangrando no papel.
+As conexões são **traços de pena de nome a nome** (D42), em tinta de caneta-tinteiro (D36). Cada nó tem um ponto
+da pena (`NIB_AT`, junto do nome), e o fio vai de um ponto ao outro (`src/lib/quill.ts`):
+- primeiro um arco suave para cima da página;
+- se ele cruza uma página, um traço rente ao canto de uma delas;
+- só então um arco mais alto.
+
+Nada pende nem balança: quando um nó se move, o traço desliza até a nova forma. O traço é um contorno preenchido de
+espessura variável (`src/lib/ink.ts`, `perfect-freehand`): cheio onde a pena pousa, mais fino no meio, com uma leve
+variação de pressão própria de cada fio e uma ponta afilada onde ela sai. Uma sombra suave por baixo é a tinta
+sangrando no papel. Ao arrastar uma fala nova, a linha é o mesmo arco, na tinta da caneta.
 
 **Três tintas, e cada uma é um estado** (D37):
 
@@ -291,13 +300,22 @@ mesmo fio parado, porque o azul só aparece em movimento.
 | Personagem trabalhando (o tile) | — | Uma volta de tinta azul corre pela borda (3,2 s por volta) |
 | Fio com fila | — | Chip `queue` com o número de falas |
 | Hover | A tinta escurece até 100% e aparece "A ↔ B" | — |
-| Alças | Invisíveis | Aparecem no hover do tile; halo da caneta |
+| Fio entrando em cena | — | A pena escreve de um nome ao outro: a tinta aparece atrás de uma gota azul (1,1 s), e o azul seca em preto |
+| Ponto da pena (alça) | Invisível (o ponto de estado está ali) | Anel de tinta no hover do nó; cresce com o halo da caneta ao arrastar |
 
 ## Movimento
 
 - Hover e cor: 120 ms `ease-out`.
 - Painéis: 180 ms `var(--ease)`.
 - Uma fala: a caneta escreve o fio em ~0,7 s e a tinta seca em ~0,6 s (1,3 s ao todo).
+- Entrar em cena (D42): só o que chega enquanto o narrador olha.
+  - A página sobe do papel (620 ms).
+  - O nome é escrito da esquerda para a direita (760 ms).
+  - O fio é escrito pela pena (1,1 s, depois de 380 ms).
+
+  O que já estava na mesa quando a cena abre só está.
+- A câmera voa (D42): ela se afasta um pouco, desliza e se aproxima, em 0,9–2 s. Ao seguir a história, espera 1,2 s de
+  calma e descansa 2,6 s entre dois voos.
 - Ponto "trabalhando": 1,6 s de respiração.
 - Espera por você: um anel que pulsa.
 - Com `prefers-reduced-motion`, nada se move; só a cor muda.

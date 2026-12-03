@@ -115,6 +115,7 @@
         { path: "src/cart.test.ts", status: "modified", added: 22, removed: 1 },
         { path: "notes/plano.md", status: "untracked", added: null, removed: null } ] };
       case "preferences_get": return { persistent_sessions: true, auto_teams: false };
+      case "cost_list": case "drafts_list": return [];
       case "pty_spawn": setTimeout(() => window.__emit("pty_output", { id: args.id, data: out[args.id] || "$ " }), 400);
         // In the empty scene the new character keeps booting: its cue stays on the node (premissa-cena.cjs)
         if (!window.__MOCK_EMPTY) setTimeout(() => window.__emit("pty_status", { id: args.id, status: args.id === "Dev" ? "running" : args.id === "Reviewer" ? "attention" : "idle" }), 600);
