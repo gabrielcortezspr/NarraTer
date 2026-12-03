@@ -1,0 +1,63 @@
+"""Edita a gravação bruta do vídeo de demonstração (bench/video/README.md):
+trechos com velocidade e zoom suave (zoompan sobre a imagem em 2x, para não
+tremer), concatenados em 1920x1080 a 30 fps.
+
+  python3 bench/video/editar.py BRUTO.mp4 SAIDA.mp4
+
+Cada trecho: (início, fim, velocidade, (zoom0, cx0, cy0), (zoom1, cx1, cy1)),
+centro em píxels da tela 1920x1080."""
+import subprocess, sys, os, tempfile
+
+BRUTO, SAIDA = sys.argv[1], sys.argv[2]
+FULL = (1.0, 960, 540)
+CORTES = [
+    # a premissa sendo digitada, de perto
+    (9.0, 17.6, 1.6, (1.75, 1092, 470), (1.75, 1092, 470)),
+    # modelo, pasta e "Set the scene", abrindo para a mesa
+    (17.6, 23.0, 1.8, (1.75, 1000, 560), (1.0, 960, 540)),
+    # o Diretor começa e abre o portal
+    (26.0, 40.0, 3.5, FULL, (1.15, 1100, 560)),
+    # o elenco entra e o Redator escreve na página
+    (44.0, 62.0, 3.0, FULL, (1.25, 1150, 520)),
+    # o Revisor confere e o Redator relata
+    (80.0, 87.0, 2.0, (1.2, 1300, 600), FULL),
+    # a mesa inteira e a espiada no Redator
+    (128.5, 138.0, 1.8, FULL, (1.6, 420, 420)),
+    # a página do Redator: relatos e o custo
+    (144.0, 156.0, 2.4, (1.0, 960, 540), (1.45, 1600, 420)),
+    # the story so far
+    (182.6, 187.4, 1.4, (1.3, 1500, 500), (1.3, 1500, 500)),
+    # vista geral e a Noite
+    (188.4, 197.0, 1.5, (1.15, 1060, 560), FULL),
+]
+
+def ease(p):
+    return f"(({p})*({p})*(3-2*({p})))"
+
+tmp = tempfile.mkdtemp()
+parts = []
+for i, (a, b, speed, (z0, x0, y0), (z1, x1, y1)) in enumerate(CORTES):
+    n = max(1, round((b - a) / speed * 30))
+    p = ease(f"min(on/{n - 1 if n > 1 else 1},1)")
+    z = f"{z0}+({z1}-{z0})*{p}"
+    cx = f"2*({x0}+({x1}-{x0})*{p})"
+    cy = f"2*({y0}+({y1}-{y0})*{p})"
+    vf = (
+        f"trim=start={a}:end={b},setpts=(PTS-STARTPTS)/{speed},fps=30,"
+        f"scale=3840:2160:flags=lanczos,"
+        f"zoompan=z='{z}':x='max(0,min(iw-iw/zoom,{cx}-iw/zoom/2))':y='max(0,min(ih-ih/zoom,{cy}-ih/zoom/2))'"
+        f":d=1:s=1920x1080:fps=30,setsar=1"
+    )
+    out = os.path.join(tmp, f"p{i:02d}.mp4")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", BRUTO, "-vf", vf, "-frames:v", str(n), "-an",
+                    "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", out], check=True)
+    parts.append(out)
+    print(f"trecho {i}: {a}-{b}s a {speed}x -> {n / 30:.1f}s", flush=True)
+
+lista = os.path.join(tmp, "lista.txt")
+open(lista, "w").write("".join(f"file '{p}'\n" for p in parts))
+total = sum(max(1, round((b - a) / s * 30)) for a, b, s, *_ in CORTES) / 30
+subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", lista,
+                "-vf", f"fade=in:st=0:d=0.4,fade=out:st={total - 0.6:.2f}:d=0.6",
+                "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", SAIDA], check=True)
+print(f"{SAIDA}: {total:.1f}s")
