@@ -9,5 +9,5 @@ Gravação de uso do app real (Claude Code de verdade), sem texto por cima, para
 3. `python3 bench/video/editar.py BRUTO.mp4 SAIDA.mp4`: cortes, velocidade e zoom suave (`CORTES` no topo,
    em segundos da gravação bruta).
 
-Visto na tomada de 2026-12-02: terminais ficam em branco em zooms intermediários e a câmera pula quando o
-leitor de estado pisca; os trechos foram escolhidos para evitar isso.
+Tomada 4 (2026-12-03, depois da D42): a câmera faz ~4 voos suaves por minuto; ainda aparece um terminal em branco
+por um instante quando a página dele volta à vista.

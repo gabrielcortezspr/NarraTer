@@ -10,25 +10,30 @@ import subprocess, sys, os, tempfile
 
 BRUTO, SAIDA = sys.argv[1], sys.argv[2]
 FULL = (1.0, 960, 540)
+# Tomada 4 (2026-12-03, D42: nomes na mesa, fios de pena, câmera que voa)
 CORTES = [
     # a premissa sendo digitada, de perto
-    (9.0, 17.6, 1.6, (1.75, 1092, 470), (1.75, 1092, 470)),
+    (4.7, 10.7, 1.4, (1.75, 1092, 470), (1.75, 1092, 470)),
     # modelo, pasta e "Set the scene", abrindo para a mesa
-    (17.6, 23.0, 1.8, (1.75, 1000, 560), (1.0, 960, 540)),
-    # o Diretor começa e abre o portal
-    (26.0, 40.0, 3.5, FULL, (1.15, 1100, 560)),
-    # o elenco entra e o Redator escreve na página
-    (44.0, 62.0, 3.0, FULL, (1.25, 1150, 520)),
-    # o Revisor confere e o Redator relata
-    (80.0, 87.0, 2.0, (1.2, 1300, 600), FULL),
-    # a mesa inteira e a espiada no Redator
-    (128.5, 138.0, 1.8, FULL, (1.6, 420, 420)),
-    # a página do Redator: relatos e o custo
-    (144.0, 156.0, 2.4, (1.0, 960, 540), (1.45, 1600, 420)),
+    (10.7, 16.0, 1.6, (1.75, 1000, 560), FULL),
+    # o Diretor trabalha (a câmera já o segue)
+    (16.5, 33.0, 4.0, FULL, (1.1, 960, 520)),
+    # o elenco entra em cena e a pena escreve os fios
+    (33.6, 42.0, 1.2, FULL, (1.3, 1000, 560)),
+    # o Dev escreve na página
+    (42.0, 56.0, 3.0, FULL, (1.15, 1000, 600)),
+    # o Revisor confere
+    (56.0, 76.0, 5.0, FULL, FULL),
+    # a fala que falha fica vermelha; o Diretor relata
+    (76.0, 90.0, 2.8, FULL, (1.1, 1100, 560)),
+    # a mesa inteira e a espiada no Dev
+    (105.5, 111.6, 1.5, FULL, (1.6, 420, 560)),
+    # a página do Dev
+    (112.0, 117.6, 1.6, FULL, (1.45, 1600, 420)),
     # the story so far
-    (182.6, 187.4, 1.4, (1.3, 1500, 500), (1.3, 1500, 500)),
+    (118.4, 123.6, 1.4, (1.3, 1500, 500), (1.3, 1500, 500)),
     # vista geral e a Noite
-    (188.4, 197.0, 1.5, (1.15, 1060, 560), FULL),
+    (124.2, 132.0, 1.5, (1.15, 1060, 560), FULL),
 ]
 
 def ease(p):
