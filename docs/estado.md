@@ -5,30 +5,30 @@ Máximo de ~30 linhas: se passar disso, algo aqui deveria estar num commit ou nu
 
 ## Última sessão
 
-2026-12-02, Gabriel com Claude Code, na `main`. Pesquisa de features de outras ADEs (`docs/pesquisa/ades.md` §5,
-etapa I do backlog) e quatro delas feitas: custo em tokens por turno (D40), rascunhos anteriores para voltar um
-turno ou a cena (D41), espiar pelo elenco (I8) e a câmera que segue a história (I10).
-Antes, em 2026-12-01: fios de tinta e três tintas por estado (D36–D38), terminal de Dia em peso 500 (D39).
+2026-12-04, Gabriel com Claude Code, na `main`. Nomes simples na tela e na CLI (D47), README novo com tour, e
+**Me** (D48): cofre cifrado com as informações do usuário (fatos, arquivos, contas, segredos) que todo agente usa
+pela CLI `narrater me`, por cena e por fio, com segredo usado (`fill`, `run`) e nunca lido.
 
 ## Onde parou
 
-- Rascunho e custo medidos no app real com Claude Code (`docs/pesquisa/dados/d41`); câmera medida com
-  `node bench/ui/follow.cjs`; espiada e rascunhos vistos no `ui:shot` (Dia e Noite).
-- `costs.jsonl` grava desde hoje: é o histórico para comparar um agente só com orquestração em trabalho real (D22).
+- Auditoria de confidencialidade do Me feita no app real (Xvfb, HOME isolado), tabela na D48. Fechou: DevTools do
+  Chrome por pipe (era porta TCP aberta a qualquer agente), `run` executado pelo app, checagem de árvore de
+  processos contra roubo de token, `suggest` sem vazar entre cenas, URL com senha mascarada na cena, redação de
+  formas codificadas, `fill` checa antes de perguntar.
+- Testado só com terminais `shell` e uma página local; não com um agente real usando o Me numa tarefa.
 
 ## Próximo passo
 
-Usar os rascunhos numa cena real e decidir a poda do depósito (`<data>/narrater/drafts`, só cresce). Depois, das
-candidatas da etapa I: o roteiro vivo em três páginas (I1) e o crítico (I2), que estendem a premissa (D35).
-Pendente de antes: medir o arrasto numa cena grande no app real (D38).
+Usar o Me numa tarefa real (ex.: atualizar o LinkedIn com login por `fill`) com Claude Code e Codex, e ver se a
+skill `narrater-me` basta para eles acharem e usarem os itens. Depois decidir se a checagem de árvore de
+processos vale para toda a CLI (hoje um token roubado ainda passa fora do Me — limite na D48).
 
 ## Decisões pendentes
 
-- Herdadas: relato como notificação do sistema (U1); Automatic teams; O3.
+- Herdadas: relato como notificação do sistema (U1); Automatic teams; O3; poda de `drafts` (D41).
 
 ## Lembrar
 
-- Neste notebook não há Xvfb, xdotool nem tmux. O E2E roda na tela do usuário com HOME separado (as credenciais do
-  Claude entram por link). O Playwright do `ui:shot` não é global: use `NODE_PATH` com um `npm i playwright@1.49.1`.
-- A cena "Linkedin" antiga do usuário aponta para `~/Projects/NarraTer/Area de Teste` (cópia velha do repositório).
+- Este contêiner tem Xvfb, xdotool, tmux e google-chrome; o E2E do Me rodou aqui com `TMUX_TMPDIR` isolado.
+- O Playwright do `ui:shot` não é global: use `NODE_PATH` com um `npm i playwright@1.49.1` se faltar.
 - App real: `npx tauri build --no-bundle`; ou `./iniciar.sh`. Não usar `pkill -f` com padrão da própria linha.

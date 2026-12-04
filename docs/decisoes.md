@@ -2149,12 +2149,11 @@ Roteiro em `/tmp` (não versionado), resultados `[medido]`:
 | *Loose* lê o `NARRATER_TOKEN` de *Wired* em `/proc/<pid>/environ` e pede ao Me como `t1` | **recusado** pela checagem de árvore de processos (o mesmo token ainda passa em `narrater list`: ver Limites) |
 | de fora de qualquer terminal, com o ambiente inteiro de *Wired* | recusado |
 | `me run Token -- sh -c 'echo $T; echo … \| base64; echo $T >&2; exit 4'` | o cartão mostrou `/usr/bin/sh` e o comando inteiro; stdout e stderr com `[secret: Token]`; código 4 repassado; **o base64 saiu** (limite do comando aprovado, visível no cartão) |
-| `browser evaluate` antes do `fill` | `fill` recusado (página "suja") — *antes* de pedir aprovação só depois da correção `probe` |
-| senha num campo `type=email` | recusado |
+| `browser evaluate` antes do `fill`; página em `127.0.0.1` para um item de `localhost`; senha num campo `type=email` | os três recusados; depois da correção `probe`, **sem cartão** (o usuário nem é perguntado) |
 | depois do `fill`: `evaluate …value`, `html` | recusados |
 | `snapshot` | lista o campo sem valor |
 | clicar no "show" do site e depois `screenshot`, `snapshot`, `text` | os três recusados ("shown as text") |
-| enviar o formulário GET; `browser info` / `evaluate location.search` | URL com `p=[secret: Site]` |
+| enviar o formulário GET; `browser info` / `evaluate location.search`; arquivo da cena | URL com `p=[secret: Site]` nos três (a cena, depois da correção) |
 | trancar o Me; `me get Name`, `me run` | recusados; aviso ao usuário |
 | `ss`/`/proc/net/tcp`: sockets em LISTEN da árvore do Chrome | nenhum com o pipe; com `--remote-debugging-port=0` aparece um (verificação do teste `chrome_over_a_private_pipe`) |
 | `activity.jsonl` | seis eventos `me` (*read Address*, *ran \`…\`*, *typed Site's password on localhost*), nenhum valor |
@@ -2176,6 +2175,7 @@ JSON-escapado); o cartão do `fill` antes das checagens.
 - O token de um terminal, lido de `/proc`, ainda serve para se passar por ele **fora** do Me (`[medido]`:
   `narrater list` como *Wired*). Fora do escopo do D48; a mesma checagem de árvore de processos poderia valer para
   toda a CLI.
+- A redação só existe com o Me destravado: uma URL com senha que chegue depois de trancar vai em claro para a cena.
 - O Chrome guarda no próprio histórico e cache a URL de um formulário GET com senha (`[medido]`), como qualquer
   navegador; logins reais usam POST.
 - Arquivos entregues (`me file`) são cópias legíveis pelo usuário até o Me trancar: o agente que os pediu pode
