@@ -1,202 +1,315 @@
-# NarraTer
+<div align="center">
 
-*Narrator + Terminal.*
+# ✒️ NarraTer
 
-An infinite canvas for terminals and AI agents on Linux. Every terminal is a
-node; you place agents on the canvas, connect the ones that may talk to each
-other, and watch them work. Delegations travel along the connections, answers
-and reports come back, and notes sit next to the agents that read them.
+### *Narrator + Terminal*
 
-A **scene** can be closed and reopened: leave, come back tomorrow, and your
-agents are exactly where you left them.
+**An infinite canvas where your terminals and AI agents work side by side, and you tell the story.**
+
+<sub>Linux · Tauri 2 · Rust · React</sub>
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/canvas-night.png">
+  <img src="docs/img/canvas-day.png" alt="A NarraTer scene: three agents wired together on a paper-and-ink canvas, with a folder, a browser and a camera" width="100%">
+</picture>
+
+<br>
+
+[What it is](#-what-it-is) ·
+[A tour](#-a-tour) ·
+[How it works](#-how-it-works) ·
+[Everything it does](#-everything-it-does) ·
+[The CLI](#-the-cli-agents-use) ·
+[Run it](#-run-it)
+
+</div>
 
 ---
 
-In practice: NarraTer is a spatial manager for terminals and AI agents on
-Linux — an infinite canvas, like Figma but for terminals, where you position
-sessions, wire agents together, and watch them collaborate. Inspired by
-[Maestri](https://www.themaestri.app/en) (macOS-only); NarraTer brings the
-concept to Linux.
+## 📖 What it is
 
-## Features
+Every terminal has a voice of its own. A shell does exactly what it's told. Claude thinks out loud.
+Codex keeps its head down and writes. Each of them is good on its own, but put them in a room and
+**someone has to decide who speaks to whom**.
 
-- **Start a scene from a goal**: a new scene asks *What should this scene get
-  done?* ("Keep my LinkedIn profile up to date with what I'm building"). Pick
-  the Lead's agent and model and press *Start*. NarraTer places one agent, the
-  Lead, and gives it the goal as soon as it is ready. The Lead decides who else
-  is needed (alone by default; a team only with a reason), opens browsers for
-  any website (you sign in there yourself), writes the plan in a "Goal" note
-  and starts working. The *Goal* page (in the sidebar, above the cast) shows
-  the goal, the cast and the browsers, and takes a new goal. Each scene without
-  a project gets its own folder in `~/narrater-scenes/`.
-- **Infinite canvas** with pan/zoom, undo/redo, a floating toolbar and a
-  Ctrl+K command palette.
-- **Terminals as nodes**: spawn Shell, Claude Code, Codex, Gemini CLI,
-  OpenCode or any custom command anywhere on the canvas, each in its own
-  working directory (xterm.js frontend, real PTYs in the Rust backend, with
-  zoom-aware culling and level-of-detail rendering). Every terminal of a scene
-  runs whether or not it's on screen.
-- **Reports when an agent finishes**: hand an agent a task (through the
-  composer, the chat, a routine or by typing in its terminal) and, when it's
-  done, NarraTer tells you — "*Redator finished.*", how long it took and what it
-  said at the end (read from Claude Code's transcript when there is one) — in a
-  notice and in *Activity*. No approval step, no cooperation from the
-  agent: the end of the turn comes from its screen.
-- **Activity** (Ctrl+J, or the pulse button in the toolbar): a history of
-  every agent state (working, ready, needs you), every ask from request to
-  answer (with how long it took and whether the answer came from the agent's
-  transcript or its screen), direct messages, starts and exits. NarraTer writes
-  it itself as things happen, never an agent, to
-  `~/.config/narrater/activity.jsonl`, so it survives restarts. Filter by agent,
-  by kind, or click an ask's `#id` to follow that one request.
-- **Six node types**: terminal, note, text, file tree, attachment and browser.
-- **Browsers**: a browser is a real Chrome tab rendered live on the
-  canvas (headless Chrome over the DevTools Protocol). You browse it like a
-  normal tab; agents wired to it automate it with `narrater browser …` —
-  accessibility-style snapshots with `@e1` refs, clicks, forms, keys,
-  screenshots, console logs, responsive resize and user-agent presets.
-  Requires Google Chrome or Chromium.
-- **Agents from any vendor talk to each other**: connect two terminals and
-  either side can `narrater ask` the other. The prompt is typed into the
-  target's terminal when it's idle, and `ask` returns what the target's
-  screen shows once its turn is over — the target needs no plugin, hook or
-  special protocol, so Claude can ask Codex, Gemini can ask a shell, and so on.
-  `--no-wait` returns an ask id instead of blocking, and `narrater wait`
-  collects answers as they finish; asks survive an app restart.
-  See [docs/narrater-cli.md](docs/narrater-cli.md).
-- **Lead mode**: turn it on for an agent (crown in its header) and it can
-  assemble a team by itself — `narrater recruit` spawns teammates next to it
-  (any preset, any role), `--replace` swaps a teammate's agent in place,
-  `dismiss` removes one, and `narrater role …` manages role presets.
-- **Team generator**: `narrater team create --template dev-reviewer --task "…"
-  --reason "…"` builds a whole team at once — terminals with agent, model and
-  role, the wiring and a task note with its acceptance check. Shapes: solo,
-  dev-reviewer, dev-qa, readers, parallel-devs. Turn on **Automatic teams**
-  (team button in the toolbar) to let agents build one when a task is worth it;
-  one agent stays the default, because in our benchmark a single agent beat
-  every team on time with the same result.
-- **Acceptance checks**: `narrater ask "Dev" "…" --check "make test"` — NarraTer
-  runs the check after the agent's turn and reports `failed` with the output
-  instead of trusting the agent's "done".
-- **Routines**: scheduled prompts or commands fired into a terminal (or
-  desktop reminders) — `--every 30m`, `--daily 09:00`, `--weekly
-  mon,fri@09:00`, `--once …`, with an optional pre-run script whose output
-  fills the prompt. A backend scheduler, idle-gated delivery, and a Routines
-  panel in the sidebar.
-- **Chat with your agents**: the chat button on an agent opens a panel with
-  seven color threads, attachments and inline images; the agent replies with
-  `narrater say`, sends progress updates, and replays a thread with
-  `narrater recall` after a restart.
-- **Shared notes**: agents create, read and edit sticky notes connected to
-  them (`narrater note …`) and can wire agents and notes together
-  (`narrater connect`).
-- **Roles**: reusable role presets (name, color, instructions). A role reaches
-  the agent as `CLAUDE.md` + `AGENTS.md` in `<project>/.narrater/roles/<id>/`,
-  where the agent is started — every agent CLI loads its instruction file
-  natively. A role can be flagged **delegate-only (orchestrator)**: the agent
-  only coordinates (Claude Code also loses its file-editing tools). The
-  default roles are **Leader** (delegate-only) and **Developer**.
-- **Scenes (scenes)**: auto-saved (1s debounce, Ctrl+S to flush) as JSON
-  under `~/.config/narrater/scenes/` and restored on load. Each can have a
-  working directory and be filed under sidebar groups and folders.
-- **Branches**: levels inside a scene. When the scene's directory is a git
-  repository a branch is a `git worktree` on its own branch, so agents can
-  experiment there without touching your checkout — and still talk to the
-  agents on other branches.
-- **Sticky notes, sketch layer and edge history** for annotating and auditing
-  what your agents did.
+That someone is you. NarraTer gives you a desk with endless room:
 
-## Stack
+- 🖋 **Place** terminals and agents anywhere on an infinite canvas.
+- 🔗 **Connect** the ones that may talk. A line between two agents is permission, and nothing else gets through.
+- 👀 **Watch** the work happen: who is working, who is ready, who needs you, and what each one changed.
 
-- [Tauri 2](https://tauri.app/) — Rust backend (PTY management,
-  Unix-socket IPC between agents, scene persistence)
-- React 18 + TypeScript + Vite — frontend
-- [@xyflow/react](https://reactflow.dev/) (React Flow) — canvas
-- [xterm.js](https://xtermjs.org/) — terminal rendering (WebGL addon)
-- Zustand — state (the store is the single source of truth for the canvas)
-- Tailwind CSS + Framer Motion — styling and animation
+Close the app, come back tomorrow, and every agent is exactly where you left it. A **scene**
+remembers its layout, its notes and its history.
 
-## Running the app
+> [!TIP]
+> You don't have to place anyone by hand. Open an empty scene, write **what it should get done**,
+> and press *Start*. A **Lead** agent reads the goal, decides whether it needs help, opens the
+> browsers it needs, writes the plan in a note, and gets going.
 
-### Prerequisites
+---
 
-- Node.js (18+) and npm
-- Rust (stable) — `rustup` recommended
-- The [Tauri 2 Linux system dependencies](https://tauri.app/start/prerequisites/).
-  On Ubuntu/Debian:
+## 🎬 A tour
+
+<div align="center">
+  <img src="docs/img/tour.gif" alt="Animated tour: peeking at an agent from the sidebar, opening Activity, an agent's details with its changes and earlier versions, and switching to Night" width="100%">
+  <br>
+  <sub>Peek at an agent from the cast · read <b>Activity</b> · open an agent's details · turn on <b>Night</b></sub>
+</div>
+
+<br>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/img/goal.png" alt="An empty scene asking what it should get done">
+      <p align="center"><b>Start with a goal</b><br><sub>Write what you want done and pick the Lead's agent and model. The Lead handles the rest.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/img/activity.png" alt="The Activity panel at night">
+      <p align="center"><b>Activity</b><br><sub>Every state, every question and answer, every exit, written down as it happens.</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <img src="docs/img/details.png" alt="An agent's details: its changes, earlier versions and checks">
+      <p align="center"><b>An agent's details</b><br><sub>What it did, the files it changed, what it cost in tokens, and earlier versions you can restore with one click.</sub></p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 🧭 How it works
+
+**The terminal is the universal API.** NarraTer never asks an agent to install a plugin, speak a
+protocol or run a hook. It reads the screen the way you do. That is why Claude can ask Codex, Gemini
+can ask a shell, and any CLI you bring will just work.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant L as 🧠 Lead (Claude Code)
+    participant N as ✒️ NarraTer
+    participant D as 🛠 Dev (Codex)
+    L->>N: narrater ask "Dev" "Add a coupon to the cart" --check "npm test"
+    Note over N: Is there a line between Lead and Dev?<br/>No line, no conversation.
+    N-->>N: waits until Dev's screen is idle
+    N->>D: types the prompt into Dev's terminal
+    Note over D: works… (NarraTer watches the screen)
+    D-->>N: turn is over: the screen settles
+    N-->>N: runs npm test (the acceptance check)
+    N->>L: Dev's answer + "check passed" (or the failing output)
+```
+
+<details>
+<summary><b>Under the hood</b>, in four steps</summary>
+
+<br>
+
+1. **A screen for every terminal.** Each PTY is mirrored into a headless terminal emulator in the
+   Rust backend (`src-tauri/src/screen.rs`). From what's on that screen NarraTer works out each
+   agent's state: **working** (the screen is moving, or a footer says `esc to interrupt`), **ready**
+   (settled) or **needs you** (a permission menu or a y/n prompt).
+2. **A CLI and a skill.** At startup NarraTer installs the `narrater` CLI in `~/.local/bin`, plus
+   skills in `~/.claude/skills` and `~/.agents/skills` that Claude Code, Codex, Gemini CLI and
+   OpenCode all read. Each terminal gets its own identity and token, and the CLI talks JSON over a
+   private Unix socket.
+3. **Questions wait their turn.** A prompt waits in the target's queue until it is idle, gets typed
+   in (bracketed paste when the program supports it), and the call returns once the target's turn is
+   over. Questions survive an app restart. A timeout never resends anything.
+4. **Lines are permission.** Every request from the CLI is checked against the canvas: if two agents
+   aren't connected, they can't reach each other.
+
+</details>
+
+---
+
+## ✨ Everything it does
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h4>🗺 The canvas</h4>
+      Infinite pan and zoom, undo/redo, a floating toolbar, a <kbd>Ctrl</kbd>+<kbd>K</kbd> palette, a sketch layer, and a camera that can follow whoever starts or finishes a turn.
+    </td>
+    <td width="33%" valign="top">
+      <h4>💻 Any agent, any CLI</h4>
+      Shell, Claude Code, Codex, Gemini CLI, OpenCode or any command, each in its own folder, with real PTYs. Every terminal in a scene keeps running when it's off screen.
+    </td>
+    <td width="33%" valign="top">
+      <h4>🗣 Agents that talk</h4>
+      <code>narrater ask</code> between connected agents, from any vendor to any other. <code>--no-wait</code> and <code>narrater wait</code> let one question become several running in parallel.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>👑 Lead mode</h4>
+      Turn it on for an agent and it can build its own team: <code>recruit</code> teammates, swap one's agent in place, <code>dismiss</code> another, manage roles.
+    </td>
+    <td valign="top">
+      <h4>✅ Acceptance checks</h4>
+      <code>--check "make test"</code> runs after the agent's turn. NarraTer reports <i>failed</i> with the output instead of taking "done" on faith.
+    </td>
+    <td valign="top">
+      <h4>🔔 It tells you when it's done</h4>
+      <i>"Dev finished."</i> How long it took, what it said at the end, and what it cost. No approval step, and nothing needed from the agent.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>🌐 Browsers on the canvas</h4>
+      A real Chrome tab, live on the canvas, with a profile that remembers your logins. Agents drive it with snapshots and <code>@e1</code> refs, clicks, forms, keys, screenshots and console logs.
+    </td>
+    <td valign="top">
+      <h4>🪟 Desktop apps as pages</h4>
+      <code>narrater app open gimp</code> runs a program on a screen of its own and shows it on the canvas. Start a web server in a terminal and its page opens next to it.
+    </td>
+    <td valign="top">
+      <h4>🌿 Branches</h4>
+      Separate canvases inside one scene. In a git repository each branch gets its own <code>git worktree</code>, so agents can experiment without touching your checkout, then you merge the work back with <code>land</code>.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>🗂 Notes, folders and a shelf</h4>
+      Notes that agents read and write, live folder trees marked with who changed what, a camera, and a shelf of things to drag onto the canvas.
+    </td>
+    <td valign="top">
+      <h4>⏰ Routines</h4>
+      Prompts or commands on a schedule (<code>--every 30m</code>, <code>--daily 09:00</code>, <code>--weekly mon,fri@09:00</code>), delivered only when the terminal is idle.
+    </td>
+    <td valign="top">
+      <h4>⏪ Earlier versions</h4>
+      Before every turn NarraTer saves the agent's folder. Restore one agent, or the whole scene, to any earlier moment.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>💬 Chat</h4>
+      Color-coded threads with each agent, with attachments and images. Agents reply with <code>narrater say</code> and catch up with <code>narrater recall</code>.
+    </td>
+    <td valign="top">
+      <h4>🎭 Roles and teams</h4>
+      Reusable roles delivered as <code>CLAUDE.md</code> + <code>AGENTS.md</code> in the folder where the agent starts. <code>narrater team create</code> builds a whole team, with its connections, in one go.
+    </td>
+    <td valign="top">
+      <h4>🌗 Day and Night</h4>
+      Paper and ink by day, warm paper under a lamp at night. Literata for names, Inter for controls, JetBrains Mono for what the agents type.
+    </td>
+  </tr>
+</table>
+
+> [!NOTE]
+> **One agent is the default, on purpose.** In our benchmark, a single agent beat every team on
+> time and matched them on results. Teams are there when a task really splits: independent parts,
+> a reviewer who needs a fresh context, or work too big for one context.
+
+---
+
+## ⌨️ The CLI agents use
+
+Every agent inside NarraTer can use `narrater`. Here's what a Lead's turn can look like:
+
+```sh
+# Who can I reach?
+narrater list
+
+# Hand off a task, and don't take "done" on faith
+narrater ask "Dev" "Add a 10% coupon to the cart total" --check "npm test"
+
+# Ask two agents at once, then collect the answers as they arrive
+narrater ask --batch '{"Dev": "fix the double coupon", "Reviewer": "review src/cart.ts"}' --no-wait
+narrater wait
+
+# Open the app's page on the canvas and look at it
+narrater browser create http://localhost:5173 "App"
+narrater browser screenshot "App"
+
+# Give risky work its own git worktree, and staff it
+narrater branch create "Checkout v2"
+narrater recruit "Tester" --preset codex --branch "Checkout v2"
+
+# Leave a note on the canvas for the next agent
+narrater note create "1. cart total  2. coupon  3. README" --name "Plan"
+```
+
+The full reference is in [docs/narrater-cli.md](docs/narrater-cli.md), and `narrater help <command>`
+explains any command.
+
+---
+
+## 🚀 Run it
+
+<details open>
+<summary><b>Prerequisites</b></summary>
+
+<br>
+
+- Node.js 18+ and npm
+- Rust (stable), installed with `rustup`
+- The [Tauri 2 Linux dependencies](https://tauri.app/start/prerequisites/). On Ubuntu/Debian:
 
   ```sh
   sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
     libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
   ```
 
-### Quick start
+- Optional: Google Chrome or Chromium for browsers on the canvas; `xvfb x11vnc websockify novnc` (or
+  xpra 4+) for desktop apps as pages.
+
+</details>
+
+### One command
 
 ```sh
 ./iniciar.sh                    # builds only when the code changed, then opens the app
-./iniciar.sh --dev              # development mode (hot reload)
-./iniciar.sh --instalar-atalho  # adds "NarraTer" to the application menu
+./iniciar.sh --dev              # development mode with hot reload
+./iniciar.sh --instalar-atalho  # adds NarraTer to your application menu
 ```
 
-The first run builds the release binary (several minutes); later runs open at
-once. The log is in `~/.local/state/narrater/iniciar.log`.
+The first run builds the release binary, which takes a few minutes; after that the app opens at once.
 
-### Run (development)
+### By hand
 
 ```sh
-npm install        # first time only
-npm run tauri dev
+npm install && npm run tauri dev   # development
+npm run tauri build                # release build → src-tauri/target/release/
 ```
-
-This starts the Vite dev server on `http://localhost:1420` and launches the
-desktop window with hot reload. The first run compiles the Rust backend and
-takes a few minutes; subsequent runs start in seconds.
-
-### Build (production)
-
-```sh
-npm run tauri build
-```
-
-The bundled binary and packages land in `src-tauri/target/release/`.
 
 ### Tests
 
 ```sh
-cd src-tauri && cargo test   # Rust backend tests
+cd src-tauri && cargo test   # backend
 npx tsc --noEmit             # frontend typecheck
+npm run check:design         # colors, text sizes and wording on screen
+npm run ui:shot              # screenshots of the real frontend (Day and Night)
 ```
 
-## How agent communication works
+---
 
-The terminal is the universal API, so nothing depends on which AI runs inside it.
+## 🧱 Built with
 
-1. **Screen model.** Every PTY is mirrored into a headless terminal emulator
-   (`vt100`) in the backend (`src-tauri/src/screen.rs`). From the rendered
-   screen it derives each terminal's turn state — `working` (screen changing,
-   or a busy footer like `esc to interrupt`), `idle` (settled), or
-   `attention` (a permission menu / y-n prompt) — and whether the program
-   enabled bracketed paste. Shells are `working` while a foreground job runs.
-2. **CLI + skill.** At boot NarraTer installs the `narrater` CLI in
-   `~/.local/bin` and a `narrater` skill in `~/.claude/skills` and
-   `~/.agents/skills` (read by Claude Code, Codex, Gemini CLI, OpenCode…).
-   Each terminal gets `NARRATER_ID`, `NARRATER_TOKEN` and `NARRATER_SOCKET`;
-   the CLI speaks JSON over a private Unix socket
-   (`/tmp/narrater-<pid>/narrater.sock`).
-3. **ask.** The prompt waits in the target's queue until it's idle, is typed
-   in as `[narrater from X]: …` (bracketed paste when the program enabled
-   it), and the call blocks until the target settles; it returns the screen.
-   If the target messages the caller back meanwhile (`narrater ask "X" …`),
-   that resolves the waiting ask instead (the *ask back* pattern, for answers
-   longer than a screen). `check` reads a screen, `--raw` types keys,
-   `--batch` fans out in parallel.
-4. **Connections** are undirected and only gate who can reach whom.
+| | |
+|---|---|
+| **[Tauri 2](https://tauri.app/) + Rust** | PTYs, the screen model, the queue, Unix-socket IPC, git worktrees, saving scenes |
+| **React 18 + TypeScript + Vite** | the interface |
+| **[React Flow](https://reactflow.dev/)** | the canvas |
+| **[xterm.js](https://xtermjs.org/)** | terminals, rendered with WebGL |
+| **Zustand** | state (the store owns the graph) |
+| **Tailwind CSS + Framer Motion** | styling and motion |
 
-## Distribution goal
+---
 
-`sudo apt install narrater` — a `.deb` via GitHub Releases plus an APT
-repository, and Flatpak for universal Linux distribution.
+<div align="center">
 
-## License
+**Where it's going:** `sudo apt install narrater`, with a `.deb` on GitHub Releases, an APT repository and Flatpak.
 
-Not yet defined.
+<sub>License not yet defined.</sub>
+
+<br>
+
+*Every terminal has a voice. NarraTer lets you direct them.* ✒️
+
+</div>
