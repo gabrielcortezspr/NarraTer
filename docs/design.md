@@ -290,12 +290,11 @@ vez, ou até quem acabou; espera a história assentar e não se move se a vista 
 
 ## O grafo
 
-As conexões são **traços de pena de nome a nome** (D42), em tinta de caneta-tinteiro (D36). Cada nó tem um ponto
-da pena (`NIB_AT`, junto do nome), e o fio vai de um ponto ao outro (`src/lib/quill.ts`):
-- primeiro um arco suave para cima da página;
-- se ele cruza uma página, um traço rente ao canto de uma delas;
-- depois um arco mais alto;
-- e, se todos cruzam, o que menos cruza: o fio passa por trás de uma página, mas nunca dá a volta na mesa.
+As conexões são **traços de pena entre as páginas** (D44, que revisa a D42), em tinta de caneta-tinteiro (D36). O
+fio sai do meio do lado de um nó que está de frente para o outro e chega no lado que olha de volta, numa curva só
+(`src/lib/quill.ts`): dos pares de lados que se encaram, ganha o traço mais curto que não passa por baixo de outra
+página. Um fio pode passar por trás de uma página, mas nunca contorna a mesa. O ponto da pena (`NIB_AT`, junto do
+nome) continua sendo onde se começa a arrastar uma fala nova.
 
 Nada pende nem balança: quando um nó se move, o traço desliza até a nova forma. O traço é um contorno preenchido de
 espessura variável (`src/lib/ink.ts`, `perfect-freehand`): cheio onde a pena pousa, mais fino no meio, com uma leve

@@ -22,7 +22,7 @@ export const bodyOf = (r: Rect): Rect => ({ x: r.x, y: r.y + PLATE_H, w: r.w, h:
 
 const SAMPLES = 28;
 /** What a segment of stroke under a card costs, in px of stroke length. */
-const CROSS = 350;
+const CROSS = 260;
 const PAD = 14;
 
 function cubic(a: Vec, c1: Vec, c2: Vec, b: Vec, t: number): Vec {
@@ -87,50 +87,60 @@ export function through(a: Vec, w: Vec, b: Vec): Vec[] {
   });
 }
 
+type Side = "top" | "right" | "bottom" | "left";
+const SIDES: Side[] = ["top", "right", "bottom", "left"];
+const NORMAL: Record<Side, Vec> = { top: { x: 0, y: -1 }, right: { x: 1, y: 0 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 } };
+
+/** Where a line meets a side of the node: the middle of that side. */
+function portOf(r: Rect, side: Side): Vec {
+  switch (side) {
+    case "top": return { x: r.x + r.w / 2, y: r.y };
+    case "bottom": return { x: r.x + r.w / 2, y: r.y + r.h };
+    case "left": return { x: r.x, y: r.y + r.h / 2 };
+    case "right": return { x: r.x + r.w, y: r.y + r.h / 2 };
+  }
+}
+
+/** The stroke from port `a` (leaving along `na`) to port `b` (arriving along `nb`). */
+function stroke(a: Vec, na: Vec, b: Vec, nb: Vec): Vec[] {
+  const d = Math.hypot(b.x - a.x, b.y - a.y);
+  const k = Math.min(160, Math.max(28, d * 0.38));
+  const c1 = { x: a.x + na.x * k, y: a.y + na.y * k };
+  const c2 = { x: b.x + nb.x * k, y: b.y + nb.y * k };
+  return Array.from({ length: SAMPLES }, (_, i) => cubic(a, c1, c2, b, i / (SAMPLES - 1)));
+}
+
 /**
- * The line from node `from` to node `to`: from nib to nib, the shortest pen
- * stroke that stays off the cards (`others` are the other nodes; the two ends
- * count only below their plates). First a plain arc, bowed up the page; if
- * every gentle arc crosses a card, a stroke that slips past the corner of one
- * (between two cards), then a taller arc; and if all of them cross, the one
- * that crosses least: a line may pass behind a page, never loop the desk.
- * Deterministic: the same layout always gives the same stroke.
+ * The line from node `from` to node `to` (D44): it leaves from the side that
+ * faces the other node and arrives on the side that faces back, in one soft
+ * curve. Of the sides that face each other, the shortest stroke that stays
+ * off the other cards wins; a line may pass behind a page, but never loops
+ * around the desk to avoid one (D42's nib-to-nib lines did, and read as a
+ * tangle). Deterministic: the same layout always gives the same stroke.
  */
 export function quillLine(from: Rect, to: Rect, all: Rect[]): Vec[] {
-  const a = nibOf(from), b = nibOf(to);
-  const dist = Math.hypot(b.x - a.x, b.y - a.y);
-  // Only the cards near the stroke matter (the tallest arc stays in this box):
-  // in a scene of 30 characters, testing them all made dragging drop frames
-  const others = all.filter((r) => near(r, a, b));
-  const ends = [bodyOf(from), bodyOf(to)];
+  const ca = { x: from.x + from.w / 2, y: from.y + from.h / 2 };
+  const cb = { x: to.x + to.w / 2, y: to.y + to.h / 2 };
+  const others = all.filter((r) => near(r, ca, cb));
   let best: Vec[] | null = null;
   let bestScore = Infinity;
-  const consider = (pts: Vec[], cost: number) => {
-    // Every bit of stroke under a card costs as much as 350 px of ink around
-    // it: a line may slip behind a page rather than loop around the desk
-    // (stop counting once it can't beat the best so far)
-    const score = hits(pts, ends, others, Math.floor(bestScore / CROSS) + 1) * CROSS + length(pts) + cost;
+  for (const sa of SIDES) for (const sb of SIDES) {
+    const a = portOf(from, sa), b = portOf(to, sb);
+    const na = NORMAL[sa], nb = NORMAL[sb];
+    // Each end must face the other: no stroke that starts by turning away
+    if (na.x * (b.x - a.x) + na.y * (b.y - a.y) <= 0) continue;
+    if (nb.x * (a.x - b.x) + nb.y * (a.y - b.y) <= 0) continue;
+    const pts = stroke(a, na, b, nb);
+    const score = length(pts) + hits(pts, [], others, Math.floor(bestScore / CROSS) + 1) * CROSS;
     if (score < bestScore) { bestScore = score; best = pts; }
-  };
-  // Bows up the page, down, and the two S shapes
-  const shapes: Array<[number, number, number]> = [[1, 1, 0], [-1, -1, 40], [1, -1, 70], [-1, 1, 70]];
-  const bows = (ks: number[]) => {
-    for (const k of ks) for (const [s1, s2, cost] of shapes) {
-      const h = 24 + dist * k;
-      consider(arc(a, b, s1 * h, s2 * h), cost);
-    }
-  };
-  bows([0.16, 0.28, 0.42]);
-  if (bestScore < CROSS) return best!;
-  // Past the corner of a card: through the gap next to it
-  const m = PAD + 10;
-  for (const r of [...others, ...ends]) {
-    for (const w of [
-      { x: r.x - m, y: r.y - m }, { x: r.x + r.w + m, y: r.y - m },
-      { x: r.x - m, y: r.y + r.h + m }, { x: r.x + r.w + m, y: r.y + r.h + m },
-    ]) consider(through(a, w, b), 60);
   }
-  if (bestScore < CROSS) return best!;
-  bows([0.6]);
-  return best ?? arc(a, b, 24 + dist * 0.16);
+  if (best) return best;
+  // Overlapping cards: centre to centre, the side nearest the other
+  const horiz = Math.abs(cb.x - ca.x) * from.h > Math.abs(cb.y - ca.y) * from.w;
+  const sa: Side = horiz ? (cb.x > ca.x ? "right" : "left") : cb.y > ca.y ? "bottom" : "top";
+  const sb: Side = horiz ? (cb.x > ca.x ? "left" : "right") : cb.y > ca.y ? "top" : "bottom";
+  return stroke(portOf(from, sa), NORMAL[sa], portOf(to, sb), NORMAL[sb]);
 }
+
+/** The middle of a node, for the "is it near this line" test. */
+export const centreOf = (r: Rect): Vec => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });

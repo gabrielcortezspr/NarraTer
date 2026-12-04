@@ -1907,3 +1907,30 @@ câmera do computador como um portal. Livro e Montagem ficam como vistas extras,
 **Revisar se:** o usuário perder notas por não ver que estão atrás da página (aí, contador na placa); a câmera não
 abrir no app real com GStreamer instalado (aí, captura nativa); ou o arrasto da prateleira conflitar com soltar
 arquivos de fora.
+
+## D44 · O fio sai do lado que encara o outro nó, não do nome (revisa a D42)
+
+**Contexto.** Com a D42, todo fio saía e chegava no ponto da pena, no canto de cima à esquerda, junto do nome. Vendo
+a cena com a pasta, a câmera e o portal (D43), o usuário achou feio: "ta tipo contornando tudo". Com um ponto só por
+nó, um fio para um nó abaixo ou à direita precisa subir até o canto e dar a volta pelas páginas. Na captura, o
+Narrador→pasta e o Dev→Revisor faziam arcos largos pela esquerda da mesa.
+
+**Decisão.** Cada nó tem quatro portas, no meio de cada lado. O fio liga uma porta de cada nó, só entre lados que se
+encaram (a normal de cada porta aponta para a outra), numa curva cúbica com as tangentes saindo perpendiculares ao
+lado. Dos pares possíveis, ganha o traço mais curto mais um custo por trecho sob outra página (260 px). Se as páginas
+se sobrepõem, o fio vai de centro a centro pelo lado mais próximo. A tinta, a pena e a entrada continuam as da D42.
+
+**Alternativas recusadas.**
+- *Manter de nome a nome, com desvio melhor:* o problema é o ponto de partida. Com o nome no canto, qualquer
+  vizinho abaixo vira volta.
+- *Portas em qualquer ponto da borda (de centro a centro):* os fios ficam em ângulos tortos e se cruzam perto das
+  quinas. O meio do lado é previsível e lê como diagrama limpo.
+- *Roteamento ortogonal (cotovelos):* lê como fluxograma de sistema, não como traço de pena.
+
+**Evidência.**
+- `[observado]` `npm run ui:shot`: na mesma cena da captura do usuário, os fios são curtos e diretos (Narrador→Dev
+  lado a lado, Dev→Revisor de baixo para cima, Revisor→câmera, Dev→pasta), sem volta pela mesa.
+- `[medido]` `npm run ui:perf` (30 personagens, um arrastado): 56,2 fps, p95 de 33 ms, contra 55,9 fps da D42.
+
+**Revisar se:** muitos fios chegarem na mesma porta e ficarem ilegíveis (aí, espalhar as portas ao longo do lado);
+ou o usuário sentir falta de ver de quem é o fio pelo nome (aí, uma marca da pena no nome quando o fio está em foco).

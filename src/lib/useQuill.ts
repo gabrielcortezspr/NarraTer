@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInternalNode, useStore, type InternalNode } from "@xyflow/react";
 import { midpoint, ropePath, type Rect, type Vec } from "@/lib/rope";
-import { near, nibOf, quillLine } from "@/lib/quill";
+import { centreOf, near, quillLine } from "@/lib/quill";
 import { inkOutline, seedOf, NIB, BLEED } from "@/lib/ink";
 import { entering } from "@/lib/entrance";
 
@@ -39,7 +39,7 @@ export function useQuill(id: string, source: string, target: string, nib: number
     const a = rectOf(s.nodeLookup.get(source));
     const b = rectOf(s.nodeLookup.get(target));
     if (!a || !b) return "";
-    const na = nibOf(a), nb = nibOf(b);
+    const na = centreOf(a), nb = centreOf(b);
     let key = "";
     s.nodeLookup.forEach((n) => {
       if (n.hidden || n.id === source || n.id === target) return;
