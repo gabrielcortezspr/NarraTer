@@ -38,7 +38,7 @@ export default function Toaster() {
               {t.kind === "story" ? (
                 <span className="flex flex-col gap-1 min-w-0">
                   <span className="font-serif text-[15px] text-ink">
-                    <b className="font-semibold">{t.title}</b> <span className="italic text-ok-text">finished.</span>
+                    <b className="font-semibold">{t.title}</b> <span className={`italic ${t.verb ? "text-warn-text" : "text-ok-text"}`}>{t.verb ?? "finished."}</span>
                   </span>
                   {t.text && <span className="font-serif italic text-[13.5px] text-ink-2 leading-snug break-words">{t.text}</span>}
                   {t.action && (

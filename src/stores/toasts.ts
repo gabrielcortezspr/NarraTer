@@ -11,6 +11,8 @@ export interface Toast {
   text: string;
   /** "story" toasts: who (in the narrator's voice) and a way to read more */
   title?: string;
+  /** "story" toasts: what the one in the title did (default: finished) */
+  verb?: string;
   action?: { label: string; run: () => void };
 }
 
@@ -20,7 +22,7 @@ const STORY_TTL_MS = 14000;
 
 interface ToastsStore {
   toasts: Toast[];
-  push: (kind: ToastKind, text: string, extra?: Pick<Toast, "title" | "action">) => void;
+  push: (kind: ToastKind, text: string, extra?: Pick<Toast, "title" | "verb" | "action">) => void;
   dismiss: (id: string) => void;
 }
 
@@ -44,6 +46,6 @@ export const toast = {
   warning: (text: string) => useToastsStore.getState().push("warning", text),
   success: (text: string) => useToastsStore.getState().push("success", text),
   /** A character reports back (D30): its name, what it said, a link to the story */
-  story: (title: string, text: string, action?: Toast["action"]) =>
-    useToastsStore.getState().push("story", text, { title, action }),
+  story: (title: string, text: string, action?: Toast["action"], verb?: string) =>
+    useToastsStore.getState().push("story", text, { title, action, verb }),
 };

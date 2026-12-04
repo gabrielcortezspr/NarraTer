@@ -277,6 +277,8 @@ pub struct FillReq {
     pub domain: String,
     /// "password" or "username": the kind of field it may go into
     pub field: &'static str,
+    /// Only check the page (site, https, field, no agent script): nothing is typed
+    pub probe: bool,
 }
 
 pub type BoxFut<T> = Pin<Box<dyn Future<Output = T> + Send>>;
@@ -729,8 +731,11 @@ impl Me {
         // Longest first, so a secret containing another is scrubbed whole
         secrets.sort_by_key(|i| std::cmp::Reverse(i.value.len()));
         for i in secrets {
-            if out.contains(i.value.as_str()) {
-                out = out.replace(i.value.as_str(), &format!("[secret: {}]", i.name));
+            // Also as a URL or a form or JSON would carry it (a GET form puts it in the address)
+            for form in encodings(&i.value) {
+                if out.contains(form.as_str()) {
+                    out = out.replace(form.as_str(), &format!("[secret: {}]", i.name));
+                }
             }
         }
         out
@@ -947,10 +952,24 @@ impl Me {
                 item.name
             );
         }
+        if username && item.username.is_empty() {
+            return format!("Error: '{}' has no username", item.name);
+        }
+        let req = |value: Zeroizing<String>, probe: bool| FillReq {
+            from: who.id.clone(),
+            browser: browser.trim().to_string(),
+            target: target.trim().to_string(),
+            value,
+            domain: item.domain.clone(),
+            field: if username { "username" } else { "password" },
+            probe,
+        };
+        // Check the page before asking: the user is never asked about a fill
+        // that would be refused anyway (and the real fill checks again)
+        if let Err(e) = (host.fill)(req(Zeroizing::new(String::new()), true)).await {
+            return format!("Error: {} — nothing was typed", e.trim_start_matches("Error: "));
+        }
         let value = if username {
-            if item.username.is_empty() {
-                return format!("Error: '{}' has no username", item.name);
-            }
             Zeroizing::new(item.username.clone())
         } else {
             let detail = format!("type the password into {} on {}", shown_arg(browser.trim()), item.domain);
@@ -962,14 +981,7 @@ impl Me {
                 Err(e) => return e,
             }
         };
-        let req = FillReq {
-            from: who.id.clone(),
-            browser: browser.trim().to_string(),
-            target: target.trim().to_string(),
-            value,
-            domain: item.domain.clone(),
-            field: if username { "username" } else { "password" },
-        };
+        let req = req(value, false);
         match (host.fill)(req).await {
             Ok(_) => {
                 let what = if username { "username" } else { "password" };
@@ -1106,6 +1118,28 @@ impl Me {
             Err(e) => format!("Error: {}", e),
         }
     }
+}
+
+/// A secret as text may carry it: as is, percent-encoded (upper and lower
+/// case hex, with %20 or + for spaces) and JSON-escaped.
+fn encodings(v: &str) -> Vec<String> {
+    let pct = |upper: bool, plus: bool| -> String {
+        v.bytes()
+            .map(|b| match b {
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+                b' ' if plus => "+".into(),
+                _ if upper => format!("%{:02X}", b),
+                _ => format!("%{:02x}", b),
+            })
+            .collect()
+    };
+    let json = serde_json::to_string(v).unwrap_or_default();
+    let mut all = vec![v.to_string(), pct(true, false), pct(true, true), pct(false, false), pct(false, true), json[1..json.len().saturating_sub(1)].to_string()];
+    all.sort();
+    all.dedup();
+    // Longest first, so one form doesn't leave pieces of another
+    all.sort_by_key(|f| std::cmp::Reverse(f.len()));
+    all.into_iter().filter(|f| !f.is_empty()).collect()
 }
 
 /// How long an approved command may run, and how much of its output comes back.
@@ -1310,7 +1344,7 @@ mod tests {
         let record = move |t: &str| records.lock().unwrap().push(t.to_string());
         let filled = Arc::clone(&fake.filled);
         let fill = move |r: FillReq| -> BoxFut<Result<String, String>> {
-            filled.lock().unwrap().push((r.browser.clone(), r.value.to_string(), r.domain.clone()));
+            if !r.probe { filled.lock().unwrap().push((r.browser.clone(), r.value.to_string(), r.domain.clone())); }
             Box::pin(async { Ok("ok".to_string()) })
         };
         let host = Host { emit: &emit, record: &record, fill: &fill };
@@ -1485,6 +1519,12 @@ mod tests {
         // Redaction scrubs any value that would reach an agent
         let text = "token ghp_SECRETVALUE123 and pass hunter2-linkedin";
         assert_eq!(me.redact(text), "token [secret: GitHub token] and pass [secret: LinkedIn]");
+        // …also as a URL or JSON carries it
+        me.save(ItemInput { name: "Bank".into(), kind: Kind::Secret, value: Some("p@ss w+rd\"x".into()), ..Default::default() }).unwrap();
+        for leak in ["?p=p%40ss%20w%2Brd%22x", "?p=p%40ss+w%2Brd%22x", "?p=p%40ss%20w%2brd%22x", r#"{"p":"p@ss w+rd\"x"}"#] {
+            let out = me.redact(leak);
+            assert!(out.contains("[secret: Bank]") && !out.contains("ss"), "{} -> {}", leak, out);
+        }
         me.lock();
         assert_eq!(me.redact(text), text);
     }

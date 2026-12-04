@@ -302,10 +302,12 @@ async fn pump_events(
     portal: Weak<Portal>,
     mut events: tokio::sync::mpsc::UnboundedReceiver<CdpEvent>,
 ) {
+    // The canvas saves a page's URL and title in the scene file: a password
+    // from Me in them (a login form sent with GET) is masked first (D48)
     let state = |url: Option<String>, title: Option<String>, loading: Option<bool>| StateEvent {
         id: id.clone(),
-        url,
-        title,
+        url: url.map(|u| crate::me::me().redact(&u)),
+        title: title.map(|t| crate::me::me().redact(&t)),
         loading,
         error: None,
     };
@@ -770,7 +772,7 @@ impl BrowserState {
                     .into(),
             );
         }
-        let at = eval(&portal, page::SECRET_FIELD, json!({ "sel": req.target, "field": req.field })).await?;
+        let at = eval(&portal, page::SECRET_FIELD, json!({ "sel": req.target, "field": req.field, "probe": req.probe })).await?;
         let host = at["host"].as_str().unwrap_or("");
         let protocol = at["protocol"].as_str().unwrap_or("");
         let local = host == "localhost" || host == "127.0.0.1";
@@ -779,6 +781,9 @@ impl BrowserState {
         }
         if !crate::me::host_matches(host, &req.domain) {
             return Err(format!("this page is on {}, not {} — Me only types it on its own site", host, req.domain));
+        }
+        if req.probe {
+            return Ok("ok".into());
         }
         insert_text(&portal, &req.value).await?;
         if req.field == "password" {

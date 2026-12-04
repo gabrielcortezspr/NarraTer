@@ -145,6 +145,7 @@ pub const SECRET_FIELD: &str = r#"(N, A) => {
     throw new Error(`${A.sel} is not a password field (type=${type}) — a password from Me only goes into one`);
   if (A.field === 'username' && !['text', 'email', 'tel', 'search', ''].includes(type))
     throw new Error(`${A.sel} is not a username field (type=${type})`);
+  if (A.probe) return { host: location.hostname, protocol: location.protocol };
   el.focus();
   el.value = ''; N.fire(el, 'input', 'change');
   if (A.field === 'password') el.setAttribute('data-narrater-secret', '');

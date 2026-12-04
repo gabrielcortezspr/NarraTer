@@ -2129,5 +2129,59 @@ API universal (D01): qualquer agente que roda comandos o usa, sem MCP nem flag d
   recebe o valor cru. Rodar no app fecha isso.
 - *"Allow for this scene" também no `run`:* um comando aprovado pode fazer qualquer coisa com o valor; aprovar o
   próximo sem ler é aprovar no escuro.
+- *Pedir aprovação antes de checar a página (primeira versão do `fill`):* o usuário via cartões de pedidos que
+  seriam recusados de qualquer jeito, o que ensina a aprovar sem ler. Agora o `fill` checa a página primeiro
+  (`probe`) e checa de novo ao digitar.
 - *Um "artefato de orquestração" separado por cena:* o escopo por cena de cada item já cobre o pedido ("tal cena tem
   acesso a X"); outro objeto seria mais um conceito sem ganho (o usuário concordou).
+
+**Auditoria de confidencialidade** (pedida pelo usuário; app real de release, Xvfb, HOME isolado, dois terminais
+`shell` — *Wired* ligado ao nó Me, *Loose* não —, uma página local com formulário de login, e um cofre criado e
+preenchido pela interface com xdotool: fato privado, fato público, conta em `localhost`, segredo sem site).
+Roteiro em `/tmp` (não versionado), resultados `[medido]`:
+
+| Ataque | Resultado |
+|---|---|
+| `cat vault.json`; grep de cada valor (e da senha mestra) em `~/.config`, `~/.local/share`, `$XDG_RUNTIME_DIR`, log do app | só cifra; nenhum valor em claro (fora o caso GET abaixo) |
+| *Loose* (sem fio): `me list`, `me get Address` (privado), `me fill` | lista só o público e conta 3 ocultos; privado e conta recusados |
+| *Wired*: `me get Token` (segredo); `me get Site` (conta) | recusado; conta dá só usuário e site |
+| socket cru (Python) pedindo o segredo | recusado, sem valor |
+| *Loose* lê o `NARRATER_TOKEN` de *Wired* em `/proc/<pid>/environ` e pede ao Me como `t1` | **recusado** pela checagem de árvore de processos (o mesmo token ainda passa em `narrater list`: ver Limites) |
+| de fora de qualquer terminal, com o ambiente inteiro de *Wired* | recusado |
+| `me run Token -- sh -c 'echo $T; echo … \| base64; echo $T >&2; exit 4'` | o cartão mostrou `/usr/bin/sh` e o comando inteiro; stdout e stderr com `[secret: Token]`; código 4 repassado; **o base64 saiu** (limite do comando aprovado, visível no cartão) |
+| `browser evaluate` antes do `fill` | `fill` recusado (página "suja") — *antes* de pedir aprovação só depois da correção `probe` |
+| senha num campo `type=email` | recusado |
+| depois do `fill`: `evaluate …value`, `html` | recusados |
+| `snapshot` | lista o campo sem valor |
+| clicar no "show" do site e depois `screenshot`, `snapshot`, `text` | os três recusados ("shown as text") |
+| enviar o formulário GET; `browser info` / `evaluate location.search` | URL com `p=[secret: Site]` |
+| trancar o Me; `me get Name`, `me run` | recusados; aviso ao usuário |
+| `ss`/`/proc/net/tcp`: sockets em LISTEN da árvore do Chrome | nenhum com o pipe; com `--remote-debugging-port=0` aparece um (verificação do teste `chrome_over_a_private_pipe`) |
+| `activity.jsonl` | seis eventos `me` (*read Address*, *ran \`…\`*, *typed Site's password on localhost*), nenhum valor |
+
+Brechas achadas e fechadas na auditoria: a porta do DevTools; `run` entregando o valor ao processo que pede;
+roubo de token entre terminais; `suggest` revelando e sobrescrevendo itens de outras cenas; **a URL de um
+formulário GET com a senha salva em claro no arquivo da cena** (agora a URL e o título que o backend manda ao
+canvas passam por `redact`); a redação só pegava o valor literal (agora também percent-encoded, com `+`, e
+JSON-escapado); o cartão do `fill` antes das checagens.
+
+**Limites que ficam** (`[inferido]` salvo indicação):
+- Um comando aprovado no `run` faz o que quiser com o valor (`[medido]`: base64). O cartão mostra o comando
+  inteiro, com o caminho do programa; aprovar é responsabilidade do usuário.
+- O processo de um agente roda como o usuário: pode digitar no terminal de outro agente pelo tmux do NarraTer, ou
+  falsificar cliques no X11 (xdotool) e aprovar um cartão. O Me protege contra agentes fazendo o trabalho, não
+  contra malware com as permissões do usuário. Em Wayland o clique falso não funciona.
+- Com Yama `ptrace_scope=1` (padrão do Ubuntu), um agente não depura o app (é descendente dele, não ancestral);
+  com `0`, poderia ler a memória do app destravado.
+- O token de um terminal, lido de `/proc`, ainda serve para se passar por ele **fora** do Me (`[medido]`:
+  `narrater list` como *Wired*). Fora do escopo do D48; a mesma checagem de árvore de processos poderia valer para
+  toda a CLI.
+- O Chrome guarda no próprio histórico e cache a URL de um formulário GET com senha (`[medido]`), como qualquer
+  navegador; logins reais usam POST.
+- Arquivos entregues (`me file`) são cópias legíveis pelo usuário até o Me trancar: o agente que os pediu pode
+  copiá-los para onde quiser.
+- Se o site copia a senha para outro elemento ao mostrá-la, a trava do "show" não percebe.
+
+**Revisar se:** um agente real precisar de um segredo que nenhum dos dois usos cobre (aí, um terceiro uso
+específico, nunca `get`); se o NarraTer passar a rodar em Wayland por padrão (o risco do clique falso cai); se a
+checagem de árvore de processos recusar terminais legítimos (tmux com pane respawnado, `sudo`, containers locais).

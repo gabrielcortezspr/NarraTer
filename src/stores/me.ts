@@ -74,9 +74,9 @@ export function initMe() {
     useMeStore.setState((s) => ({ asks: s.asks.filter((a) => a.id !== e.payload.id) })),
   );
   void listen<{ agent: string }>("me_locked", (e) =>
-    toast.story(`${e.payload.agent} asked for Me`, "Me is locked, so nothing was read. Unlock it if you want your agents to use it.", {
+    toast.story(e.payload.agent, "Me is locked, so nothing was read. Unlock it if you want your agents to use it.", {
       label: "Open Me",
       run: () => useMeStore.getState().setOpen(true),
-    }),
+    }, "asked for Me."),
   );
 }
