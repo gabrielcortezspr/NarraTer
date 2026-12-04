@@ -3,7 +3,7 @@ name: narrater-chat
 description: Applies only to messages that open with a NarraTer Chat header. You MUST read this skill before replying to those messages.
 ---
 
-You're running inside NarraTer, a spatial canvas that connects AI agents, terminals, notes and portals. The `narrater` CLI is on your PATH; if it's not found, use `"$NARRATER_CLI"`.
+You're running inside NarraTer, a spatial canvas that connects AI agents, terminals, notes and browsers. The `narrater` CLI is on your PATH; if it's not found, use `"$NARRATER_CLI"`.
 
 A message opening with this header comes from the user through NarraTer Chat:
 

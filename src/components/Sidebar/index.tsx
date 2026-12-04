@@ -22,7 +22,7 @@ import { useTerminalsStore } from "@/stores/terminals";
 import { liveSlices } from "@/stores/canvas";
 import type { TerminalNodeData } from "@/stores/canvas";
 import { presetOf } from "@/lib/agents";
-import { WORDS, NARRATED, FAILED_CHECK, sceneNumeral, actName } from "@/lib/narrative";
+import { WORDS, NARRATED, FAILED_CHECK } from "@/lib/narrative";
 import { useActivityStore } from "@/stores/activity";
 import type { ActivityEvent } from "@/lib/tauri";
 import { useThemeStore, type ThemeChoice } from "@/lib/theme";
@@ -168,11 +168,11 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
               onClick={() => switchWorkspace(name)}
               title={name}
               aria-label={`Scene ${name}`}
-              className={`w-8 h-7 rounded-md font-serif text-[12.5px] tabular-nums transition-colors ${
+              className={`w-8 h-7 rounded-md text-[12.5px] transition-colors ${
                 name === current ? "bg-accent/10 text-accent-text font-semibold" : "text-ink-muted hover:text-ink hover:bg-hover"
               }`}
             >
-              {sceneNumeral(i + 1)}
+              {name.slice(0, 2)}
             </button>
           ))}
           <div className="w-6 my-1 border-t border-line" />
@@ -221,7 +221,6 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
                   <WorkspaceItem
                     key={name}
                     name={name}
-                    numeral={sceneNumeral(list.indexOf(name) + 1)}
                     dir={layout.scenes[name]?.dir ?? undefined}
                     active={name === current}
                     running={running.has(name)}
@@ -399,14 +398,14 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
           )}
           <button
             onClick={() => { setEnvFor(contextMenu.name); setContextMenu(null); }}
-            title="Run this workspace's agents on this machine, an SSH server or a Docker container"
+            title="Run this scene's agents on this machine, an SSH server or a Docker container"
             className="flex items-center gap-2 w-full px-3 py-1.5 text-xs text-ink hover:bg-hover hover:text-ink transition-colors"
           >
             <Server size={12} /> Environment…
           </button>
           <button
             onClick={() => { setBackupsFor(contextMenu.name); setContextMenu(null); }}
-            title="Earlier versions of this workspace's canvas"
+            title="Earlier versions of this scene's canvas"
             className="flex items-center gap-2 w-full px-3 py-1.5 text-xs text-ink hover:bg-hover hover:text-ink transition-colors"
           >
             <History size={12} /> Backups…
@@ -420,7 +419,7 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
                   .then(() => toast.success(`'${name}' stopped — its agents start again when you open it`))
                   .catch((e) => toast.error(String(e)));
               }}
-              title="This workspace keeps running in the background — stop its terminals and routines"
+              title="This scene keeps running in the background — stop its terminals and routines"
               className="flex items-center gap-2 w-full px-3 py-1.5 text-xs text-ink hover:bg-hover hover:text-ink transition-colors"
             >
               <Square size={12} /> Stop agents
@@ -459,7 +458,6 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
 interface WorkspaceItemProps {
   name: string;
   /** Chapter-style number of the scene (I, II, III…) */
-  numeral: string;
   /** Working directory (tooltip) */
   dir?: string;
   active: boolean;
@@ -478,7 +476,7 @@ interface WorkspaceItemProps {
 }
 
 function WorkspaceItem({
-  name, numeral, dir, active, running, remote, isRenaming, renameValue, renameInputRef,
+  name, dir, active, running, remote, isRenaming, renameValue, renameInputRef,
   onRenameChange, onRenameSubmit, onRenameCancel, onClick, onContextMenu,
 }: WorkspaceItemProps) {
   if (isRenaming) {
@@ -512,10 +510,6 @@ function WorkspaceItem({
           : "text-ink-2 hover:text-ink hover:bg-hover"
         }`}
     >
-      {/* The scene's number, like a chapter */}
-      <span className={`font-serif text-[12px] w-6 shrink-0 tabular-nums ${active ? "text-accent-text" : "text-ink-muted"}`}>
-        {numeral}
-      </span>
       <span className={`font-serif text-[15px] truncate ${active ? "font-semibold" : ""}`}>{name}</span>
       {running && !active && (
         <span title="Running in the background" className="w-1.5 h-1.5 rounded-full shrink-0 bg-ok self-center" />
@@ -625,7 +619,7 @@ function WaitingSection({ onSwitch }: { onSwitch: (name: string) => Promise<void
       {failures.map((e) => (
         <button
           key={failureKey(e)}
-          title="Open its checks — the line will leave this list"
+          title="Open its checks — it will leave this list"
           onClick={() => {
             markSeen(failureKey(e));
             revealNode(e.terminal);
@@ -705,14 +699,14 @@ function CastSection() {
       {/* The premise: directing the scene as a whole (D35) */}
       <button
         onClick={() => usePremiseStore.getState().setOpen(!usePremiseStore.getState().open)}
-        title="What this scene is for, who the Director cast, and a new direction"
+        title="What this scene should get done, and the agents the Lead picked"
         className="w-full flex items-start gap-2 px-1.5 py-1.5 mb-2 rounded-md hover:bg-hover text-left min-w-0"
       >
         <Feather size={13} className="text-ink-muted shrink-0 mt-0.5" />
         <span className="min-w-0">
           <span className="block text-[13px] text-ink font-medium">{WORDS.premise}</span>
           <span className="block font-serif italic text-[12.5px] text-ink-muted line-clamp-2">
-            {premise ?? "None yet — set one and a Director takes the scene."}
+            {premise ?? "None yet. Set one and a Lead agent takes it from there."}
           </span>
         </span>
       </button>
@@ -738,7 +732,7 @@ function CastSection() {
               onMouseEnter={(e) => rest(n.id, e.currentTarget)}
               onMouseLeave={release}
               onFocus={(e) => rest(n.id, e.currentTarget)}
-              aria-label={`${d.label} ${NARRATED[status]}: open the character's page`}
+              aria-label={`${d.label} ${NARRATED[status]}: open details`}
               className="flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-hover text-left min-w-0"
             >
               <StatusDot status={status} />
@@ -800,17 +794,15 @@ function ActsList() {
           <button
             key={f.id}
             onClick={() => setFloor(f.id)}
-            title={f.branch ? `${f.name || "Ground"} — on ${f.branch}` : f.name || "The ground floor"}
+            title={f.branch ? `${f.name || "Main"} — ${f.branch}` : f.name || "The scene's own folder"}
             className={`flex items-baseline gap-2 w-full px-2 py-1 rounded-md text-left transition-colors ${
               on ? "text-ink bg-hover" : "text-ink-2 hover:text-ink hover:bg-hover"
             }`}
           >
-            <span className={`font-serif italic text-[13px] shrink-0 ${on ? "text-accent-text" : "text-ink-muted"}`}>{actName(i + 1)}</span>
-            <span className="font-serif text-[13.5px] truncate">{f.name}</span>
-            {f.branch && (
-              <span className="ml-auto flex items-center gap-1 min-w-0 font-mono text-[11px] text-ink-muted truncate">
-                <GitBranch size={10} className="shrink-0" /> {f.branch}
-              </span>
+            <GitBranch size={12} className={`shrink-0 self-center ${on ? "text-accent-text" : "text-ink-muted"}`} />
+            <span className="text-[13px] truncate">{i === 0 ? "main" : f.name}</span>
+            {f.branch && f.branch !== f.name && (
+              <span className="ml-auto min-w-0 font-mono text-[11px] text-ink-muted truncate">{f.branch}</span>
             )}
           </button>
         );
@@ -930,7 +922,7 @@ function ShelfSection({ compact = false }: { compact?: boolean }) {
         })}
         <button
           onClick={() => setNaming("")}
-          title="Run a program on the desk (gimp, libreoffice…): it opens as a page"
+          title="Run a desktop program (gimp, libreoffice…) on the canvas"
           className="flex items-center gap-2 w-full px-2 py-1 rounded-md text-left text-ink-2 hover:text-ink hover:bg-hover select-none"
         >
           <AppWindow size={13} className="shrink-0 text-ink-muted" />
@@ -950,7 +942,7 @@ function ShelfSection({ compact = false }: { compact?: boolean }) {
             }}
             onBlur={() => setNaming(null)}
             placeholder="gimp (Enter)"
-            aria-label="Program to run on the desk"
+            aria-label="Program to run on the canvas"
             className="mx-1 mt-0.5 bg-term border border-line text-ink text-[12px] font-mono rounded-md px-2 py-1 focus:outline-none focus:border-accent/60"
           />
         )}

@@ -21,9 +21,8 @@ uma decisão, e só depois o componente.
 
 ## As regras
 
-**A pergunta de toda tela: isso conta a história?** O usuário é o narrador, cada agente é um
-personagem, o workspace é uma cena, o canvas é a mesa. A identidade é tom, não enfeite: nunca à
-custa de legibilidade.
+**Simples primeiro (D47).** O tema é visual (papel e tinta, três vozes); as palavras são as mais
+comuns que dizem a coisa. A identidade é tom, não enfeite: nunca à custa de legibilidade.
 
 **Cor só por token.**
 - Use classes (`bg-surface`, `bg-side`, `text-ink`, `text-ink-2`, `text-ink-muted`,
@@ -53,25 +52,14 @@ custa de legibilidade.
 (`uppercase tracking-[0.08em]`) e números pequenos. Nunca abaixo de 11 px. Contraste do texto com
 informação: 4,5:1 ou mais, nos dois temas.
 
-**Vocabulário.** As palavras vêm de `src/lib/narrative.ts` (`WORDS`, `NARRATED`):
+**Vocabulário (D47).** As palavras vêm de `src/lib/narrative.ts` (`WORDS`, `NARRATED`) e são
+**simples e gerais**: *agent*, *scene* (sem numeração), *Cast*, *Activity*, *Send to*, *note*,
+*Needs you*, *Goal*, *Lead*, *Browser*/*App*, *Branch* (base: *main*), *Shelf*. Nada de nome do
+Maestri (Maestro, Portal, Floor) nem cenografia (Act I, premise, narrator, margin, desk) na tela —
+o `check:design` recusa. Palavra nova entra primeiro em `narrative.ts`.
 
-| Termo técnico | Na tela |
-|---|---|
-| terminal | character |
-| workspace | scene (I, II, III) |
-| agentes da cena | cast |
-| ask | line |
-| Activity | *The story so far* |
-| composer | *Narrate to* |
-| note | note in the margin |
-| needs you | *waiting on the narrator* |
-| aprovação | *The narrator decides.* |
-
-O termo técnico fica no `title` (tooltip), na CLI e na documentação. Palavra nova da história
-entra primeiro em `narrative.ts`.
-
-**Estados narrados.** Personagens *enter the scene*, *are at work*, *are ready*, *wait for you*,
-*leave the scene*. O ponto colorido é o sinal; a frase em serifa itálica é a narração.
+**Estados.** *is starting*, *is working*, *is ready*, *needs you*, *has exited*. O ponto colorido
+é o sinal; a frase em serifa itálica diz o estado.
 
 **Forma.** Raio de 14 px nos tiles e painéis, 8 px nos botões e campos, cápsula nos chips. Três
 níveis de sombra (`shadow-tile`, `shadow-float`, anéis `tile-active`/`tile-warn`), e nenhum

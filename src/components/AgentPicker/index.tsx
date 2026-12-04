@@ -264,7 +264,7 @@ export default function AgentPicker({ open, defaultCwd, onConfirm, onClose }: Pr
                 />
                 <div className="flex-1">
                   <span className={`flex items-center gap-1.5 text-xs font-medium ${maestro ? "text-warn-text" : "text-ink-2"}`}>
-                    <Crown size={12} /> Maestro mode
+                    <Crown size={12} /> Lead mode
                   </span>
                   <p className="text-ink-muted text-2xs mt-1 leading-snug">
                     Lets this agent recruit and dismiss teammates on the canvas, manage roles and

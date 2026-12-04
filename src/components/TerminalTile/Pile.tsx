@@ -59,8 +59,8 @@ export function PostIts({ id }: { id: string }) {
         <button
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); add(); }}
-          title="Stick a new note behind this character"
-          aria-label="Stick a new note behind this character"
+          title="Attach a new note to this agent"
+          aria-label="Attach a new note to this agent"
           className="nodrag h-[38px] pt-[12px] px-2.5 flex items-start gap-1 rounded-b-[4px] border border-dashed border-note-line text-note-text font-serif italic text-[13px] opacity-0 group-hover:opacity-100 hover:bg-note transition-opacity"
         >
           <Plus size={12} className="mt-[3px]" /> {WORDS.newPostIt}
@@ -161,7 +161,7 @@ function PostItSheet({ noteId, owner, onClose }: { noteId: string; owner: string
         ref={textRef}
         value={d.content}
         onChange={(e) => updateNodeData(noteId, { content: e.target.value })}
-        placeholder="Write in the margin…"
+        placeholder="Write a note…"
         className="flex-1 resize-none bg-transparent text-ink font-serif text-[14.5px] px-4 pt-1 pb-2 outline-none placeholder-ink-faint"
         style={{
           lineHeight: "24px",
@@ -174,7 +174,7 @@ function PostItSheet({ noteId, owner, onClose }: { noteId: string; owner: string
       <div className="flex items-center gap-1 px-2 py-1.5 shrink-0 border-t border-note-line">
         <button
           onClick={leaveOnDesk}
-          title="Take it from behind the page and leave it on the desk, with its dotted line"
+          title="Move the note out to the canvas, connected by a dotted line"
           className="h-7 px-2.5 rounded-md text-[12px] text-note-text hover:bg-hover transition-colors"
         >
           {WORDS.leaveOnDesk}
@@ -212,8 +212,8 @@ export function DogEar({ turned, changed, onTurn }: { turned: boolean; changed: 
     <button
       onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => { e.stopPropagation(); onTurn(); }}
-      title={turned ? "Turn the page back to its screen" : "Turn the page over: what changed and the earlier drafts"}
-      aria-label={turned ? "Turn the page back" : "Turn the page over"}
+      title={turned ? "Back to the terminal" : "Flip: changes and earlier versions"}
+      aria-label={turned ? "Flip back" : "Flip to history"}
       className="nodrag group/ear absolute right-0 bottom-0 z-[15] flex items-end gap-1.5 pl-2"
     >
       <span

@@ -359,7 +359,7 @@ fn restore_folder(repo: &Repo, id: &str, label: &str) -> Result<usize, String> {
         ts: crate::pty::now_ms(),
         terminal: String::new(),
         label: label.into(),
-        reason: format!("before returning to the draft of {}", target.label),
+        reason: format!("before restoring {}", target.label),
     };
     repo.snapshot(&meta)?;
     let now = repo.head().ok_or("No drafts")?;
@@ -374,7 +374,7 @@ pub fn drafts_restore(terminal: String, id: String, state: tauri::State<'_, crat
         return Err(format!("{} still at work here; wait for the turn to end or stop it first", busy.join(", ")));
     }
     let repo = Repo::open(&folder)?;
-    let removed = restore_folder(&repo, &id, "the narrator")?;
+    let removed = restore_folder(&repo, &id, "the user")?;
     Ok(format!("Back to that draft ({} new files removed). What was there is kept as a draft.", removed))
 }
 
@@ -399,7 +399,7 @@ pub fn drafts_restore_scene(terminals: Vec<String>, at: u64, state: tauri::State
         let Ok(repo) = Repo::open(&f) else { continue };
         let target = repo.list()?.into_iter().find(|d| d.ts <= at);
         if let Some(d) = target {
-            restore_folder(&repo, &d.id, "the narrator")?;
+            restore_folder(&repo, &d.id, "the user")?;
             done.push(f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default());
         }
     }

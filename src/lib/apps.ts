@@ -1,7 +1,7 @@
 // Desktop programs as pages on the desk (D46): the backend (apps.rs) starts
 // the program on a screen of its own and serves it as a web page; here that
 // page becomes a portal (the narrator sees and uses the program, the
-// character wired to it drives it with `narrater portal`). The command is
+// character wired to it drives it with `narrater browser`). The command is
 // saved with the page, so the program starts again when the scene is opened
 // and its page is seen.
 import { appClose, appOpen, portalNavigate, portalOpen } from "@/lib/tauri";

@@ -13,8 +13,9 @@
 #   1. cor só por token: nada de hex, rgb()/rgba() com números, nem classes da
 #      paleta do Tailwind (bg-white, text-amber-400…) fora dos arquivos de tema;
 #   2. nada de texto menor que 11 px (text-[8px]…text-[10px]);
-#   3. o vocabulário do Narrador: rótulos técnicos soltos na tela ("Activity",
-#      "Needs you", "Workspaces") viram as palavras de src/lib/narrative.ts.
+#   3. o vocabulário (D47): as palavras da tela vêm de src/lib/narrative.ts, e
+#      nomes emprestados do Maestri (Maestro, Portal, Floor, Workspace) ou a
+#      cenografia antiga (Act I, premise, the narrator) não voltam para o JSX.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT" || exit 1
@@ -60,11 +61,11 @@ for f in "${files[@]}"; do
   while IFS= read -r l; do add "$f:$l  → texto < 11 px: use text-2xs (11 px, só meta) ou ≥ 12 px"; done \
     < <(grep -nE "text-\[(([0-9]|10)(\.[0-9]+)?)px\]|fontSize:\s*(['\"])?([0-9]|10)(px)?['\",}]" "$f" | cut -c1-140)
 
-  # 3. vocabulário (só JSX: texto entre tags ou em title/placeholder)
+  # 3. vocabulário (só JSX: texto entre tags ou em title/placeholder/aria-label)
   case "$f" in
     *.tsx)
-      while IFS= read -r l; do add "$f:$l  → vocabulário: use WORDS/NARRATED de src/lib/narrative.ts (CLAUDE.md, \"A identidade\")"; done \
-        < <(grep -nE ">\s*(Activity|Needs you|Workspaces?|Message queue|New terminal)\s*<|(placeholder|aria-label)=\"(Activity|Needs you|Write a prompt)" "$f" | cut -c1-140)
+      while IFS= read -r l; do add "$f:$l  → vocabulário (D47): use WORDS de src/lib/narrative.ts; nada de Maestro/Portal/Floor/Workspace/Act/premise"; done \
+        < <(grep -nE ">[^<{]*\b(Maestro|Portals?|Floors?|Workspaces?|Act [IVX]+|[Pp]remise|[Nn]arrator)\b[^<{]*<|(title|placeholder|aria-label)=\"[^\"]*\b(Maestro|Portals?|Floors?|Workspaces?|[Pp]remise|[Nn]arrator)\b" "$f" | cut -c1-140)
       ;;
   esac
 done

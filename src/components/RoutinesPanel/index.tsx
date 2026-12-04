@@ -38,7 +38,7 @@ export default function RoutinesPanel() {
 
       {routines.length === 0 ? (
         <p className="text-2xs text-ink-muted mt-1.5 px-1 leading-snug">
-          None yet — an agent in Maestro mode schedules them with{" "}
+          None yet — an agent in Lead mode schedules them with{" "}
           <code className="text-ink-muted">narrater routine create</code>.
         </p>
       ) : (

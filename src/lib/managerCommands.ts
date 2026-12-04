@@ -20,7 +20,7 @@ const RECRUIT_SIZE = { width: 520, height: 360 };
 const ROLE_COLORS = INK_LIST;
 
 const NOT_MAESTRO =
-  "Error: this terminal is not the Maestro — the user must turn on Maestro mode on your terminal " +
+  "Error: this terminal is not the Lead — the user must turn on Lead mode on your terminal " +
   "(the crown in its header) to unlock this command";
 
 export const MANAGER_ACTIONS = new Set([
@@ -142,7 +142,7 @@ async function recruit(ctx: Ctx): Promise<string> {
     if (!str(ctx.params.preset) && !str(ctx.params.command)) {
       return "Error: --replace swaps the agent, so it needs --preset (or --command)";
     }
-    if (str(ctx.params.workspace).trim()) return "Error: --replace swaps the agent in place — --workspace doesn't apply";
+    if (str(ctx.params.workspace).trim()) return "Error: --replace swaps the agent in place — --scene doesn't apply";
     const { agents } = reachOf(sl.nodes, sl.edges, ctx.req.from);
     const target = findByName(agents, replaceRef, "agent");
     if (typeof target === "string") return target;
@@ -172,7 +172,7 @@ async function recruit(ctx: Ctx): Promise<string> {
   if (wsRef) {
     const list = useWorkspacesStore.getState().list;
     const ws = list.find((w) => w === wsRef) ?? list.find((w) => w.toLowerCase() === wsRef.toLowerCase());
-    if (!ws) return `Error: no workspace named '${wsRef}' — \`narrater workspace list\` shows them`;
+    if (!ws) return `Error: no scene named '${wsRef}' — \`narrater scene list\` shows them`;
     if (ws !== ctx.scene) return recruitInWorkspace(ctx, ws, { ...agent, ...modelPatch }, role, dir, name, floorRef);
   }
 
@@ -181,7 +181,7 @@ async function recruit(ctx: Ctx): Promise<string> {
   let floorId = floorOf(ctx.me);
   if (floorRef) {
     const f = findFloor(floorRef, ctx.scene);
-    if (!f) return `Error: no floor named '${floorRef}' — \`narrater floor list\``;
+    if (!f) return `Error: no branch named '${floorRef}' — \`narrater branch list\``;
     floorId = f === "ground" ? GROUND : f.id;
   }
   const floorNodes = sl.nodes.filter((n) => floorOf(n) === floorId);
@@ -202,7 +202,7 @@ async function recruit(ctx: Ctx): Promise<string> {
   );
   store.addEdge({ id: `edge-${crypto.randomUUID().slice(0, 8)}`, source: ctx.req.from, target: id, type: "agent-pipe" }, ctx.scene);
   const d = fresh(ctx).nodes.find((n) => n.id === id)?.data as TerminalNodeData;
-  const where = floorRef ? ` on floor '${floorRef}'${cwd ? ` (working in ${cwd})` : ""}` : "";
+  const where = floorRef ? ` on branch '${floorRef}'${cwd ? ` (working in ${cwd})` : ""}` : "";
   return (
     `ok: recruited '${label}' (${describe(d)})${where}, connected to you. It may still be booting — ` +
     `your first \`narrater ask "${label}" "..."\` waits until it's ready.`
@@ -210,10 +210,10 @@ async function recruit(ctx: Ctx): Promise<string> {
 }
 
 /**
- * Recruits into another workspace (Maestri's `recruit --workspace`): the
+ * Recruits into another workspace (Maestri's `recruit --scene`): the
  * workspace starts running if it wasn't, the terminal joins its ground (or
  * `--floor` there) working in that project's directory, and a
- * cross-workspace link wires it to the caller — addressed as `Name @ Workspace`.
+ * cross-workspace link wires it to the caller — addressed as `Name @ Scene`.
  */
 async function recruitInWorkspace(
   ctx: Ctx,
@@ -227,11 +227,11 @@ async function recruitInWorkspace(
   const store = useCanvasStore.getState();
   await store.wakeScene(ws);
   const sl = sliceOf(ws);
-  if (!sl) return `Error: workspace '${ws}' couldn't be started`;
+  if (!sl) return `Error: scene '${ws}' couldn't be started`;
   let floorId = GROUND;
   if (floorRef) {
     const f = findFloor(floorRef, ws);
-    if (!f) return `Error: workspace '${ws}' has no floor named '${floorRef}'`;
+    if (!f) return `Error: scene '${ws}' has no branch named '${floorRef}'`;
     floorId = f === "ground" ? GROUND : f.id;
   }
   const cwd = dir || floorDir(floorId, ws) || undefined;
@@ -252,15 +252,15 @@ async function recruitInWorkspace(
   );
   await linkAdd({ id: ctx.req.from, scene: ctx.scene, label: labelOf(ctx.me) }, { id, scene: ws, label });
   const d = sliceOf(ws)?.nodes.find((n) => n.id === id)?.data as TerminalNodeData;
-  const floorPart = floorRef ? ` on floor '${floorRef}'` : "";
+  const floorPart = floorRef ? ` on branch '${floorRef}'` : "";
   return (
-    `ok: recruited '${label}' (${describe(d)}) in workspace '${ws}'${floorPart}` +
+    `ok: recruited '${label}' (${describe(d)}) in scene '${ws}'${floorPart}` +
     `${cwd ? ` (working in ${cwd})` : ""}, linked to you — address it as \`${label} @ ${ws}\`. ` +
     `It may still be booting — your first \`narrater ask "${label} @ ${ws}" "..."\` waits until it's ready.`
   );
 }
 
-/** A teammate in another workspace linked to the caller, by `Name @ Workspace` or bare name. */
+/** A teammate in another workspace linked to the caller, by `Name @ Scene` or bare name. */
 async function remoteTeammate(ctx: Ctx, ref: string): Promise<{ id: string; label: string; scene: string } | null> {
   const wanted = ref.trim().toLowerCase();
   const [namePart, scenePart] = wanted.includes("@") ? wanted.split("@").map((x) => x.trim()) : [wanted, ""];
@@ -407,10 +407,10 @@ function floorList(ctx: Ctx): string {
   const count = (id: string) => nodes.filter((n) => floorOf(n) === id).length;
   const mine = floorOf(ctx.me);
   const here = (id: string) => (id === mine ? "  ← you" : "");
-  const lines = [`Ground  ${ws.dirOf(ws.current) ?? "(no directory)"}  (${count(GROUND)} nodes)${here(GROUND)}`];
+  const lines = [`Main  ${ws.dirOf(ws.current) ?? "(no directory)"}  (${count(GROUND)} nodes)${here(GROUND)}`];
   for (const f of floors) {
     const pr = f.pull_request ? `PR #${f.pull_request.number}${f.pull_request.same_repo ? "" : " (fork copy)"}  ` : "";
-    const iso = f.branch ? `${pr}branch ${f.branch}  ${f.copy ? "copy " : ""}${f.dir}` : "plain (shares the ground directory)";
+    const iso = f.branch ? `${pr}git branch ${f.branch}  ${f.copy ? "copy " : ""}${f.dir}` : "plain (shares the main directory)";
     lines.push(`${f.name}  ${iso}  (${count(f.id)} nodes)${here(f.id)}`);
   }
   // Status lines under each level that has one
@@ -437,7 +437,7 @@ async function floorCreate(ctx: Ctx): Promise<string> {
     }, ctx.scene);
     const isolated = fresh(ctx).floors.find((f) => f.name === name)?.branch;
     return (
-      `ok: ${summary}. Staff it with \`narrater recruit "Name" --floor "${name}"\`` +
+      `ok: ${summary}. Staff it with \`narrater recruit "Name" --branch "${name}"\`` +
       (isolated ? "; land or delete it only when the user asks." : ".")
     );
   } catch (e) {
@@ -448,13 +448,13 @@ async function floorCreate(ctx: Ctx): Promise<string> {
 /** The floor named in `name` (not Ground), for land/delete from the ground level. */
 function groundOnlyTarget(ctx: Ctx, verb: string): { id: string; name: string } | string {
   if (floorOf(ctx.me) !== GROUND) {
-    return `Error: a floor is ${verb === "land" ? "landed" : "deleted"} from the ground level — run it from a terminal on Ground, not from a floor`;
+    return `Error: a branch is ${verb === "land" ? "landed" : "deleted"} from main — run it from a terminal on Main, not from a branch`;
   }
   const ref = str(ctx.params.name).trim();
-  if (!ref) return `Usage: narrater floor ${verb} "Name"`;
+  if (!ref) return `Usage: narrater branch ${verb} "Name"`;
   const f = findFloor(ref, ctx.scene);
-  if (!f) return `Error: no floor named '${ref}' — \`narrater floor list\``;
-  if (f === "ground") return `Error: the ground level can't be ${verb === "land" ? "landed" : "deleted"}`;
+  if (!f) return `Error: no branch named '${ref}' — \`narrater branch list\``;
+  if (f === "ground") return `Error: main can't be ${verb === "land" ? "landed" : "deleted"}`;
   return { id: f.id, name: f.name };
 }
 
@@ -478,23 +478,23 @@ async function floorDeleteCmd(ctx: Ctx): Promise<string> {
   if (typeof target === "string") return target;
   try {
     const summary = await deleteFloorFully(target.id, ctx.params.keep_branch === true, ctx.params.force === true);
-    return `ok: deleted floor '${target.name}' and everything on it — ${summary}`;
+    return `ok: deleted branch '${target.name}' and everything on it — ${summary}`;
   } catch (e) {
     return `Error: ${e instanceof Error ? e.message : e}`;
   }
 }
 
-/** `narrater floor status` — any terminal, for its own floor; --floor is the Maestro's. */
+/** `narrater branch status` — any terminal, for its own floor; --floor is the Maestro's. */
 function floorStatusCmd(ctx: Ctx): string {
   const p = ctx.params;
   let id = floorOf(ctx.me);
   const floorRef = str(p.floor).trim();
   if (floorRef) {
     if (!ctx.meData.maestro) {
-      return "Error: only the Maestro can post another floor's status — drop --floor to post your own floor's";
+      return "Error: only the Lead can post another branch's status — drop --branch to post your own branch's";
     }
     const f = findFloor(floorRef, ctx.scene);
-    if (!f) return `Error: no floor named '${floorRef}' — \`narrater floor list\``;
+    if (!f) return `Error: no branch named '${floorRef}' — \`narrater branch list\``;
     id = f === "ground" ? GROUND : f.id;
   }
   const text = str(p.text).trim();

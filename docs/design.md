@@ -16,12 +16,12 @@ https://claude.ai/artifact/S9DdE1jSCBbhJaHU8WCJK2.
 
 ## A ideia
 
-O nome é *Narrator + Terminal*. O usuário é o **narrador**, cada agente é um **personagem**, o
-workspace é uma **cena**, as conversas entre agentes são **falas**, as notas ficam **na margem**, e o
-canvas é a **mesa do narrador**: papel e tinta. Daí as regras:
+O nome é *Narrator + Terminal*. O canvas é a **mesa do narrador**: papel e tinta. Desde D47 o tema
+mora no visual, não nos nomes: na tela, as palavras são simples (*agent*, *scene*, *Cast*, *Activity*,
+*Lead*, *Browser*, *Branch*, *Shelf*). Daí as regras:
 
-1. **Isso conta a história?** É a pergunta que toda tela, texto e feature nova responde. A
-   identidade é tom, não enfeite: nunca à custa de legibilidade.
+1. **Simples primeiro.** Toda palavra na tela é a mais comum que diz a coisa (D47). A identidade é
+   tom visual, não enfeite nem cenografia: nunca à custa de legibilidade.
 2. **A mesa recua, os personagens aparecem.** A moldura (capa, toolbar, minimapa) é quieta. Quem
    chama atenção é o conteúdo: os personagens e o que eles dizem.
 3. **Cor é estado, não decoração.** A caneta do narrador marca seleção, trabalho e falas; o
@@ -126,21 +126,28 @@ Números que mudam usam `tabular-nums`. **Nada abaixo de 11 px.**
 As palavras moram em `src/lib/narrative.ts`. O termo técnico fica no tooltip, na CLI e na
 documentação.
 
+Desde D47 as palavras são **simples e gerais**: o tema fica no visual (papel, tinta, as três vozes), não
+em cenografia nos rótulos. Nada de nome emprestado do Maestri (Maestro, Portal, Floor/andar) e nada de
+numeração de ato.
+
 | No código | Na tela |
 |---|---|
-| terminal / agente | *character*: nome em serifa, papel e programa em itálico (*developer · Codex*) |
-| workspace | *scene*, numerada como capítulo (I, II, III) |
-| agentes da cena | *Cast of this scene* |
-| `ask` | uma *line*: *“…?”* sobre a aresta; no log, *X turned to Y* |
-| log de atividade | *The story so far*, em prosa |
-| compositor de prompt | *Narrate to* **Nome** … *what happens next…* |
-| nota | *note in the margin* |
-| fila de atenção | *Waiting on the narrator* |
+| terminal / agente | *agent*: nome em serifa, papel e programa em itálico (*developer · Codex*) |
+| workspace | *scene*, sem numeração |
+| agentes da cena | *Cast* |
+| `ask` | uma pergunta: *“…?”* sobre a aresta; no log, *X asked Y* |
+| log de atividade | *Activity* |
+| compositor de prompt | *Send to* **Nome** … *what next…* |
+| nota | *note* |
+| fila de atenção | *Needs you* |
 | tarefa terminada | *X finished the task.* (o relato, D30) |
-| aprovação (reservado, hoje sem uso) | *The narrator decides.* |
-| para que serve a cena (D35) | *The premise*; criá-la é *Set the scene*; mudá-la é *Give a new direction* |
-| o agente que monta a cena | *Director* (um personagem Maestro, com a premissa) |
-| estados | *enters the scene*, *is at work*, *is ready*, *waits for you*, *has left the scene* |
+| aprovação (reservado, hoje sem uso) | *You decide.* |
+| para que serve a cena (D35) | *Goal*; criá-la é *Start*; mudá-la é *Change the goal* |
+| o agente que monta a cena | *Lead* (o modo de quem pode criar e dirigir outros agentes) |
+| página web / programa no canvas (`portal`) | *Browser* / *App* |
+| andar (`floor`) | *Branch*; o nível de base é *main* |
+| prateleira | *Shelf* |
+| estados | *is starting*, *is working*, *is ready*, *needs you*, *has exited* |
 
 ## Forma
 

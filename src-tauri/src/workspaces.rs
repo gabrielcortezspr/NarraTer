@@ -206,7 +206,7 @@ fn render(layout: &Layout, current: Option<&str>) -> String {
             indent,
             name,
             meta.dir.as_deref().unwrap_or("(no directory)"),
-            if floors > 0 { format!("  ({} floor{})", floors, if floors == 1 { "" } else { "s" }) } else { String::new() },
+            if floors > 0 { format!("  ({} branch{})", floors, if floors == 1 { "" } else { "s" }) } else { String::new() },
             if Some(name) == current { "  ← you are here" } else { "" },
         )
     };
@@ -320,7 +320,7 @@ fn scene_path(name: &str) -> PathBuf {
 fn valid_name(name: &str) -> Result<&str, String> {
     let n = name.trim();
     if n.is_empty() || n.contains('/') || n.starts_with('.') {
-        return Err("a workspace name can't be empty, start with '.' or contain '/'".into());
+        return Err("a scene name can't be empty, start with '.' or contain '/'".into());
     }
     Ok(n)
 }
@@ -329,7 +329,7 @@ fn s<'a>(p: &'a Value, k: &str) -> Option<&'a str> {
     p.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty())
 }
 
-const NOT_MAESTRO: &str = "Error: this terminal is not the Maestro — the user must turn on Maestro mode on your terminal (the crown in its header) to unlock this command";
+const NOT_MAESTRO: &str = "Error: this terminal is not the Lead — the user must turn on Lead mode on your terminal (the crown in its header) to unlock this command";
 
 /// `narrater workspace …` (Maestro only).
 pub fn run_cli(app: &AppHandle, pty: &Arc<Mutex<PtyStateInner>>, from: &str, current: Option<String>, p: &Value) -> String {
@@ -341,14 +341,14 @@ pub fn run_cli(app: &AppHandle, pty: &Arc<Mutex<PtyStateInner>>, from: &str, cur
         "list" => Ok(render(&load(), current.as_deref())),
         "create" => {
             let name = valid_name(s(p, "name").unwrap_or(""))?.to_string();
-            let dir = existing_dir(s(p, "dir").ok_or("a workspace needs --dir PATH")?)?;
+            let dir = existing_dir(s(p, "dir").ok_or("a scene needs --dir PATH")?)?;
             if scene_names().contains(&name) {
-                return Err(format!("a workspace named '{}' already exists", name));
+                return Err(format!("a scene named '{}' already exists", name));
             }
             let data = match s(p, "from") {
                 Some(src) => {
                     if !scene_names().iter().any(|n| n == src) {
-                        return Err(format!("no workspace named '{}' — run `narrater workspace list`", src));
+                        return Err(format!("no scene named '{}' — run `narrater scene list`", src));
                     }
                     let raw = std::fs::read_to_string(scene_path(src)).unwrap_or_else(|_| "{\"nodes\":[],\"edges\":[]}".into());
                     let v: Value = serde_json::from_str(&raw).map_err(|e| format!("cannot read '{}': {}", src, e))?;
@@ -373,16 +373,16 @@ pub fn run_cli(app: &AppHandle, pty: &Arc<Mutex<PtyStateInner>>, from: &str, cur
                 return Err(e);
             }
             Ok(format!(
-                "ok: workspace '{}' created at {}{} — it's in the sidebar; terminals start when the user opens it",
+                "ok: scene '{}' created at {}{} — it's in the sidebar; terminals start when the user opens it",
                 name,
                 dir,
                 if s(p, "from").is_some() { format!(" (cloned from '{}')", s(p, "from").unwrap()) } else { String::new() }
             ))
         }
         "move" => {
-            let name = s(p, "name").ok_or("which workspace?")?.to_string();
+            let name = s(p, "name").ok_or("which scene?")?.to_string();
             if !scene_names().contains(&name) {
-                return Err(format!("no workspace named '{}' — run `narrater workspace list`", name));
+                return Err(format!("no scene named '{}' — run `narrater scene list`", name));
             }
             update(|l| {
                 let place = resolve_place(l, s(p, "group"), s(p, "folder"), root)?
@@ -392,24 +392,24 @@ pub fn run_cli(app: &AppHandle, pty: &Arc<Mutex<PtyStateInner>>, from: &str, cur
             })
         }
         "rename" => {
-            let old = s(p, "name").ok_or("which workspace?")?.to_string();
+            let old = s(p, "name").ok_or("which scene?")?.to_string();
             let new = valid_name(s(p, "new_name").unwrap_or(""))?.to_string();
             let names = scene_names();
             if !names.contains(&old) {
-                return Err(format!("no workspace named '{}' — valid names:\n{}", old, names.join("\n")));
+                return Err(format!("no scene named '{}' — valid names:\n{}", old, names.join("\n")));
             }
             if old == "default" {
-                return Err("the default workspace can't be renamed".into());
+                return Err("the default scene can't be renamed".into());
             }
             if names.iter().any(|n| n != &old && n.eq_ignore_ascii_case(&new)) {
-                return Err(format!("a workspace named '{}' already exists", new));
+                return Err(format!("a scene named '{}' already exists", new));
             }
             // The frontend renames it (scene file, routines, layout) so its
             // own state follows when it's the open one
             let _ = app.emit("workspace_rename_request", serde_json::json!({ "old": old, "new": new }));
             Ok(format!("ok: '{}' is now '{}'", old, new))
         }
-        _ => Err("unknown workspace command — run `narrater help workspace`".into()),
+        _ => Err("unknown scene command — run `narrater help scene`".into()),
     })();
     match result {
         Ok(text) => {
@@ -518,7 +518,7 @@ mod tests {
         assert!(nodes[0]["id"].as_str().unwrap().starts_with("terminal-"));
         assert_eq!(nodes[0]["cwd"], "/new/app");
         assert_eq!(nodes[2]["cwd"], "/elsewhere");
-        assert_eq!(nodes[3]["cwd"], "/new", "floor worktree dirs map onto the new root");
+        assert_eq!(nodes[3]["cwd"], "/new", "branch worktree dirs map onto the new root");
         assert_eq!(nodes[4]["path"], "/w/srcfoo", "a sibling path with the same prefix is not retargeted");
         let edges = out["edges"].as_array().unwrap();
         assert_eq!(edges.len(), 1, "edges to missing nodes are dropped");
@@ -547,7 +547,7 @@ pub fn workspace_set_environment(
     if environment.is_remote() {
         let scene = crate::scene::load_scene(name.clone()).unwrap_or_default();
         if scene.floors.iter().any(|f| f.worktree.is_some()) {
-            return Err("this workspace has git-isolated floors — land or delete them before it becomes remote".into());
+            return Err("this scene has git-isolated branches — land or delete them before it becomes remote".into());
         }
     }
     let old = environment_of(&name);

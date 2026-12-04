@@ -7,7 +7,7 @@ import {
 } from "@/lib/tauri";
 
 // Floors of the open scene: creation (git worktree when possible), status
-// lines, landing and removal, shared by the floor bar and `narrater floor …`.
+// lines, landing and removal, shared by the floor bar and `narrater branch …`.
 
 export interface CreateFloorOpts {
   /** Optional with pullRequest (defaults to "#42 Title") */
@@ -48,16 +48,16 @@ export function floorDir(floorId: string, scene?: string): string | null {
 
 export function findFloor(name: string, scene?: string): FloorMeta | "ground" | undefined {
   const wanted = name.trim().toLowerCase();
-  if (wanted === "ground") return "ground";
+  if (wanted === "ground" || wanted === "main") return "ground";
   return floorsOf(scene).find((f) => f.name.toLowerCase() === wanted);
 }
 
 /** Creates a floor on `scene` (default: on screen); returns its name and a one-line summary. */
 export async function createFloor(opts: CreateFloorOpts, scene?: string): Promise<{ name: string; summary: string }> {
-  const nameTaken = (n: string) => n.toLowerCase() === "ground" || !!findFloor(n, scene);
+  const nameTaken = (n: string) => ["ground", "main"].includes(n.toLowerCase()) || !!findFloor(n, scene);
   let name = opts.name.trim();
-  if (!name && !opts.pullRequest) throw new Error("the floor needs a name");
-  if (name && nameTaken(name)) throw new Error(`a floor named '${name}' already exists`);
+  if (!name && !opts.pullRequest) throw new Error("the branch needs a name");
+  if (name && nameTaken(name)) throw new Error(`a branch named '${name}' already exists`);
   const root = sceneDir(scene);
   const info = await floorPrepare({
     root, scene: sceneName(scene), name, branch: opts.branch, existingBranch: opts.existingBranch, noGit: opts.noGit,
@@ -82,8 +82,8 @@ export async function createFloor(opts: CreateFloorOpts, scene?: string): Promis
   const kind = info.copy ? "a copy of the repository" : "git-isolated worktree";
   const pr = info.pull_request ? ` reviewing pull request #${info.pull_request.number} (${info.pull_request.url})` : "";
   const summary = info.branch
-    ? `floor '${name}' created${pr} — ${kind} on branch '${info.branch}' at ${info.dir}${info.note ? `; ${info.note}` : ""}`
-    : `floor '${name}' created — ${info.note ?? "plain floor"}`;
+    ? `branch '${name}' created${pr} — ${kind} on git branch '${info.branch}' at ${info.dir}${info.note ? `; ${info.note}` : ""}`
+    : `branch '${name}' created — ${info.note ?? "plain branch"}`;
   return { name, summary };
 }
 
@@ -111,7 +111,7 @@ const NOTIFY_STATES = new Set<FloorState>(["blocked", "review", "done"]);
 const STATUS_MAX = 120;
 
 export function floorName(id: string): string {
-  if (id === GROUND) return "Ground";
+  if (id === GROUND) return "main";
   return floorById(id)?.name ?? id;
 }
 
@@ -184,9 +184,9 @@ export interface LandOpts {
  */
 export async function landFloor(id: string, opts: LandOpts): Promise<string> {
   const floor = floorById(id);
-  if (!floor) throw new Error("no such floor");
+  if (!floor) throw new Error("no such branch");
   if (!floor.worktree || !floor.branch) {
-    throw new Error(`'${floor.name}' is a plain floor — it has no branch to land; delete it instead`);
+    throw new Error(`'${floor.name}' is a plain branch — it has no git branch to land; delete it instead`);
   }
   const summary = await floorLand({ worktree: floor.worktree, branch: floor.branch, root: sceneDir(sceneOfFloor(id)), ...opts });
   if (!opts.keepFloor) useCanvasStore.getState().removeFloor(id);
@@ -194,16 +194,16 @@ export async function landFloor(id: string, opts: LandOpts): Promise<string> {
 }
 
 /**
- * Deletes a floor from the CLI (Maestri's `floor delete`): its nodes, its
+ * Deletes a floor from the CLI (Maestri's `branch delete`): its nodes, its
  * worktree and — unless keepBranch — its branch. Throws, with nothing
  * changed, when the worktree has uncommitted work and force is off.
  */
 export async function deleteFloorFully(id: string, keepBranch: boolean, force: boolean): Promise<string> {
   const floor = floorById(id);
-  if (!floor) throw new Error("no such floor");
+  if (!floor) throw new Error("no such branch");
   const summary = floor.worktree
     ? await floorDelete({ worktree: floor.worktree, branch: floor.branch ?? null, keepBranch, force })
-    : "plain floor (no worktree)";
+    : "plain branch (no worktree)";
   useCanvasStore.getState().removeFloor(id);
   return summary;
 }

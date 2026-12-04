@@ -153,7 +153,7 @@ lineStyle={{ borderColor: "transparent" }}
         ref={textareaRef}
         value={content}
         onChange={(e) => handleChange(e.target.value)}
-        placeholder="Write in the margin…"
+        placeholder="Write a note…"
         className="flex-1 resize-none bg-transparent text-ink font-serif text-[14.5px] px-4 pt-1 pb-3 outline-none
           placeholder-ink-faint nodrag nowheel"
         style={{

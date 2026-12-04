@@ -37,14 +37,15 @@ const LEDGER_REPLY_CAP: usize = 4000;
 const SKILLS: &[(&str, &str)] = &[
     ("narrater", include_str!("../assets/SKILL.md")),
     ("narrater-manager", include_str!("../assets/SKILL-manager.md")),
-    ("narrater-portal", include_str!("../assets/SKILL-portal.md")),
+    ("narrater-browser", include_str!("../assets/SKILL-browser.md")),
     ("narrater-routines", include_str!("../assets/SKILL-routines.md")),
-    ("narrater-workspace", include_str!("../assets/SKILL-workspace.md")),
+    ("narrater-scenes", include_str!("../assets/SKILL-scenes.md")),
     ("narrater-chat", include_str!("../assets/SKILL-chat.md")),
 ];
-/// Skills NarraTer no longer ships (Android device portals were dropped):
-/// removed wherever an older version installed them.
-pub const RETIRED_SKILLS: &[&str] = &["narrater-portal-devices"];
+/// Skills NarraTer no longer ships (Android device pages were dropped; portal and
+/// workspace were renamed to browser and scenes in D47): removed wherever an older
+/// version installed them.
+pub const RETIRED_SKILLS: &[&str] = &["narrater-portal-devices", "narrater-portal", "narrater-workspace"];
 /// The skills, as (name, SKILL.md) — also installed in remote workspaces.
 pub fn skills() -> Vec<(&'static str, &'static str)> {
     SKILLS.to_vec()
@@ -302,7 +303,7 @@ fn resolve_target(inner: &PtyStateInner, from: &str, to: &str) -> Result<(String
     if !inner.sessions.contains_key(&target_id) {
         if inner.booting.contains(&target_id) {
             return Err(format!(
-                "Error: '{}' is still starting (connecting to its workspace) — try again in a moment",
+                "Error: '{}' is still starting (connecting to its scene) — try again in a moment",
                 inner.address(&target_id, from)
             ));
         }

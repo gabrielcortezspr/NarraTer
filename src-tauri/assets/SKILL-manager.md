@@ -1,13 +1,13 @@
 ---
 name: narrater-manager
-description: Create, swap and dismiss agent terminals on the NarraTer canvas, manage agent roles, send desktop notifications. Use inside NarraTer when the user asks to assemble a team, delegate parallel work, spin up additional agents or terminals to help, swap a teammate's agent (e.g. Claude for Codex), or invoke Maestro mode.
+description: Create, swap and dismiss agent terminals on the NarraTer canvas, manage agent roles, send desktop notifications. Use inside NarraTer when the user asks to assemble a team, delegate parallel work, spin up additional agents or terminals to help, swap a teammate's agent (e.g. Claude for Codex), or invoke Lead mode.
 ---
 
-# NarraTer team orchestration (Maestro)
+# NarraTer team orchestration (Lead)
 
 You're running inside NarraTer, a spatial canvas that connects AI agents, terminals and notes. The `narrater` CLI is on your PATH (or use `"$NARRATER_CLI"`).
 
-These commands spawn agent terminals on the canvas, assign them roles and wire them together. They need **Maestro mode** on your terminal: if a command answers "this terminal is not the Maestro", the user must turn it on (the crown in your terminal's header). Recruits are auto-connected to you, so once one exists you delegate with `narrater ask "Name" "..."` (from the `narrater` skill) and follow it with `narrater check "Name"`.
+These commands spawn agent terminals on the canvas, assign them roles and wire them together. They need **Lead mode** on your terminal: if a command answers "this terminal is not the Lead", the user must turn it on (the crown in your terminal's header). Recruits are auto-connected to you, so once one exists you delegate with `narrater ask "Name" "..."` (from the `narrater` skill) and follow it with `narrater check "Name"`.
 
 ## Reuse before recruiting
 
@@ -37,7 +37,7 @@ agent's "done", says the work is finished.
 
 ## Commands
 
-### `narrater recruit "Name" [--preset P] [--model M] [--role R] [--floor F] [--workspace W] [--command C] [--dir PATH]`
+### `narrater recruit "Name" [--preset P] [--model M] [--role R] [--branch F] [--scene W] [--command C] [--dir PATH]`
 
 Spawns a terminal next to you, names it and connects it to you. Returns once it exists; your first `narrater ask` to it waits until the agent has booted.
 
@@ -45,9 +45,9 @@ Spawns a terminal next to you, names it and connects it to you. Returns once it 
 - **--model** — the model the recruit runs (its CLI's `--model`: sonnet, opus, gpt-5-codex…). Omitted: the CLI's default (or yours, when it copies you).
 - **--preset** — `narrater preset list` shows them (Claude Code, Codex, Gemini CLI, OpenCode, Shell, Custom). Omitted: a copy of yourself. Mixing vendors is fine — every agent speaks the same `narrater` protocol.
 - **--role** — an existing role (`narrater role list`, or `narrater role create` first). The recruit boots inside `.narrater/roles/<id>/` with the role as its CLAUDE.md / AGENTS.md.
-- **--floor** — place the recruit on another floor of this workspace (`narrater floor list`; `"Ground"` for the ground level). Without `--dir`, a git-isolated floor's recruit works in that floor's own checkout. The connection spans floors: `ask`, `check` and `dismiss` work the same.
-- **--workspace** — place the recruit in another workspace (its ground level, or `--floor` there; `narrater workspace list` shows them). The recruit starts in that workspace's directory and runs where that workspace runs, since it is that project's agent — the workspace starts running if it wasn't open. You address it as `Name @ Workspace`, exactly as `narrater list` prints it; `ask`, `check` and `dismiss` take that address.
-- **--command** — override the program (rarely needed). **--dir** — another working directory (must exist); default: yours (or the floor's / workspace's when you pass those).
+- **--branch** — place the recruit on another branch of this scene (`narrater branch list`; `"Main"` for main). Without `--dir`, a git-isolated branch's recruit works in that branch's own checkout. The connection spans branches: `ask`, `check` and `dismiss` work the same.
+- **--scene** — place the recruit in another scene (its main, or `--branch` there; `narrater scene list` shows them). The recruit starts in that scene's directory and runs where that scene runs, since it is that project's agent — the scene starts running if it wasn't open. You address it as `Name @ Scene`, exactly as `narrater list` prints it; `ask`, `check` and `dismiss` take that address.
+- **--command** — override the program (rarely needed). **--dir** — another working directory (must exist); default: yours (or the branch's / scene's when you pass those).
 
 ### `narrater recruit ["New Name"] --preset P --replace "Old"`
 
@@ -75,7 +75,7 @@ Desktop notification. Only when the user asked to be notified; otherwise assume 
 
 ## Workflow
 
-1. **Take stock** — `narrater list`. A Maestro also sees each teammate's own connections nested under it. Reuse whoever fits.
+1. **Take stock** — `narrater list`. A Lead also sees each teammate's own connections nested under it. Reuse whoever fits.
 2. **Plan the gaps** — which roles are genuinely missing.
 3. **Define roles** — `narrater role list`, `narrater role create` for the gaps.
 4. **Recruit** each missing teammate with a distinctive codename and `--role`.

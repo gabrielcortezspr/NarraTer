@@ -40,15 +40,15 @@ const STATUS_TEXT: Record<string, string> = {
   exited: "exited",
 };
 
-/** " · on floor X" when the agent lives on another floor than `from`. */
+/** " · on branch X" when the agent lives on another floor than `from`. */
 function floorNote(sl: SceneSlice, n: AppNode, fromFloor: string): string {
   const f = floorOf(n);
   if (f === fromFloor) return "";
-  const name = f === "ground" ? "Ground" : sl.floors.find((x) => x.id === f)?.name ?? f;
-  return ` · on floor ${name}`;
+  const name = f === "ground" ? "main" : sl.floors.find((x) => x.id === f)?.name ?? f;
+  return ` · on branch ${name}`;
 }
 
-/** Teammates in other workspaces linked to `from` (`recruit --workspace`). */
+/** Teammates in other workspaces linked to `from` (`recruit --scene`). */
 async function remoteAgentLines(from: string): Promise<string[]> {
   const links = await linksList().catch(() => []);
   const out: string[] = [];
@@ -57,7 +57,7 @@ async function remoteAgentLines(from: string): Promise<string[]> {
     if (!other) continue;
     const node = sliceOf(other.scene)?.nodes.find((n) => n.id === other.id);
     const label = node ? labelOf(node) : other.label;
-    const line = node ? agentLine(node).slice(labelOf(node).length) : " · not running (its workspace isn't open)";
+    const line = node ? agentLine(node).slice(labelOf(node).length) : " · not running (its scene isn't open)";
     out.push(`  - ${label} @ ${other.scene}${line}`);
   }
   return out;
@@ -83,7 +83,7 @@ async function listFor(sl: SceneSlice, from: string): Promise<string> {
     const d = me.data as TerminalNodeData;
     out.push(
       `You: ${labelOf(me)} (${presetOf(d.agentType).label})` +
-        `${d.roleName ? ` · role: ${d.roleName}` : ""}${maestro ? " · Maestro" : ""}` +
+        `${d.roleName ? ` · role: ${d.roleName}` : ""}${maestro ? " · Lead" : ""}` +
         `${team ? ` · team '${team}'` : ""}${autoTeams && !maestro ? " · Automatic teams on (`narrater help team`)" : ""}`
     );
   }
@@ -180,10 +180,10 @@ async function portalCreate(
   const me = sl.nodes.find((n) => n.id === req.from);
   if (me?.type !== "terminal") return "Error: unknown terminal";
   const url = normalizeUrl(str(params.url));
-  if (!url) return 'Usage: narrater portal create URL ["Name"] [--size WxH]';
+  if (!url) return 'Usage: narrater browser create URL ["Name"] [--size WxH]';
   const size = parseSize(str(params.size));
   if (typeof size === "string") return size;
-  const label = uniqueName(sl.nodes, "portal", str(params.name).trim() || "Portal");
+  const label = uniqueName(sl.nodes, "portal", str(params.name).trim() || "Browser");
   const id = store.addPortalNode(freeSpot(sl.nodes, me, PORTAL_SIZE), url, label, scene);
   store.addEdge({ id: `edge-${crypto.randomUUID().slice(0, 8)}`, source: req.from, target: id, type: "default" }, scene);
   // The backend must know the portal (and the link) before the next command
@@ -191,9 +191,9 @@ async function portalCreate(
   try {
     await portalOpen(id, url, size?.width, size?.height);
   } catch (e) {
-    return `ok: portal '${label}' created and connected to you, but the browser failed: ${e}`;
+    return `ok: browser '${label}' created and connected to you, but the browser failed: ${e}`;
   }
-  return `ok: portal '${label}' created at ${url}${size ? ` (${size.width}x${size.height})` : ""}, connected to you`;
+  return `ok: browser '${label}' created at ${url}${size ? ` (${size.width}x${size.height})` : ""}, connected to you`;
 }
 
 /** `narrater app open`: a desktop program on its own screen, as a page wired to the caller (D46). */
@@ -218,7 +218,7 @@ async function appOpenFor(
     const label = labelOf(sliceOf(scene)!.nodes.find((n) => n.id === page.id)!);
     store.addEdge({ id: `edge-${crypto.randomUUID().slice(0, 8)}`, source: req.from, target: page.id, type: "default" }, scene);
     await syncPortals();
-    return `ok: '${command}' runs in the page '${label}', connected to you. See it with \`narrater portal screenshot "${label}"\`; click with coordinates (\`narrater portal click "${label}" 350,200\`) and type with \`narrater portal type/key\`. \`narrater app close "${label}"\` stops it`;
+    return `ok: '${command}' runs in the page '${label}', connected to you. See it with \`narrater browser screenshot "${label}"\`; click with coordinates (\`narrater browser click "${label}" 350,200\`) and type with \`narrater browser type/key\`. \`narrater app close "${label}"\` stops it`;
   } catch (e) {
     return `Error: ${e}`;
   }
@@ -233,14 +233,14 @@ function edgeTypeFor(a: AppNode, b: AppNode): string {
 
 /** `narrater camera look`: a frame from a camera wired to the caller (D43). */
 async function cameraLook(req: CanvasRequest, cameras: AppNode[], name: string): Promise<string> {
-  if (cameras.length === 0) return "Error: no camera is wired to you — ask the narrator to put one on the desk and draw a line to you";
+  if (cameras.length === 0) return "Error: no camera is wired to you — ask the user to put one on the canvas and connect it to you";
   let cam: AppNode | string;
   if (name) cam = findByName(cameras, name, "camera");
   else if (cameras.length === 1) cam = cameras[0];
   else return `Error: ${cameras.length} cameras are wired to you — name one: ${cameras.map(labelOf).join(", ")}`;
   if (typeof cam === "string") return cam;
   const d = cam.data as CameraNodeData;
-  if (d.covered) return `Error: the narrator covered '${labelOf(cam)}' — nobody sees through it right now`;
+  if (d.covered) return `Error: the user covered '${labelOf(cam)}' — nobody sees through it right now`;
   try {
     const png = await lookThrough(cam.id, d.deviceId);
     const path = await cameraSaveFrame(labelOf(cam), png);
@@ -338,7 +338,7 @@ function handleRequest(req: CanvasRequest): string | Promise<string> {
       const portal = findByName(reach().portals, str(params.name), "portal");
       if (typeof portal === "string") return portal;
       store.removeNode(portal.id);
-      return `ok: portal '${labelOf(portal)}' closed`;
+      return `ok: browser '${labelOf(portal)}' closed`;
     }
 
     case "connect": {
@@ -351,7 +351,7 @@ function handleRequest(req: CanvasRequest): string | Promise<string> {
       if (typeof b === "string") return b;
       if (a.id === b.id) return "Error: can't connect something to itself";
       const portalMisuse = (x: AppNode, y: AppNode) => x.type === "portal" && y.type !== "terminal";
-      if (portalMisuse(a, b) || portalMisuse(b, a)) return "Error: a portal can only be wired to an agent";
+      if (portalMisuse(a, b) || portalMisuse(b, a)) return "Error: a browser can only be wired to an agent";
       const exists = edges.some(
         (e) => (e.source === a.id && e.target === b.id) || (e.source === b.id && e.target === a.id)
       );
@@ -407,7 +407,7 @@ const opened = new Map<string, string>();
 
 /** A program in a character's terminal started serving HTTP: a page on it
     goes on the desk next to that character, wired to it (it can drive it
-    with `narrater portal`). Nothing if a page wired to it already shows it. */
+    with `narrater browser`). Nothing if a page wired to it already shows it. */
 export async function openPortPage(ev: PortEvent): Promise<string | null> {
   const key = `${ev.id}|${ev.port}`;
   const known = opened.get(key);
@@ -430,7 +430,7 @@ export async function openPortPage(ev: PortEvent): Promise<string | null> {
   opened.set(key, id);
   await syncPortals();
   await portalOpen(id, url).catch(console.error);
-  toast.success(`${labelOf(me)} opened ${ev.program ? `${ev.program} on ` : ""}:${ev.port} — its page is on the desk`);
+  toast.success(`${labelOf(me)} opened ${ev.program ? `${ev.program} on ` : ""}:${ev.port} — it is open on the canvas`);
   return id;
 }
 

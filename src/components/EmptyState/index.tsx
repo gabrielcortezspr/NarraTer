@@ -21,7 +21,7 @@ export default function EmptyState({ onTerminal, center }: { onTerminal: () => v
         <div className="font-serif text-4xl font-semibold tracking-tight text-ink">
           Narra<span className="italic font-normal">Ter</span>
         </div>
-        <p className="font-serif italic text-[17px] text-ink-2">Every story starts with a premise.</p>
+        <p className="font-serif italic text-[17px] text-ink-2">Start with a goal.</p>
 
         <div className="pointer-events-auto select-text">
           <StageForm scene={scene} position={center} />
@@ -32,13 +32,13 @@ export default function EmptyState({ onTerminal, center }: { onTerminal: () => v
             onClick={onTerminal}
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[13px] text-ink-2 bg-surface border border-line hover:text-ink hover:border-line-strong transition-colors"
           >
-            <TerminalSquare size={14} /> Place a character yourself
+            <TerminalSquare size={14} /> Add an agent yourself
           </button>
           <button
             onClick={() => setTool("note")}
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[13px] text-ink-2 bg-surface border border-line hover:text-ink hover:border-line-strong transition-colors"
           >
-            <StickyNote size={14} /> Note in the margin
+            <StickyNote size={14} /> Add a note
           </button>
         </div>
 

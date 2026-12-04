@@ -164,7 +164,7 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); removeNode(id); }}
           className="text-ink-muted hover:text-danger-text transition-colors p-1 rounded nodrag shrink-0 opacity-0 group-hover:opacity-100"
-          title={data.app ? "Close the program and take its page off the desk" : "Close portal"}
+          title={data.app ? "Close the program" : "Close the browser"}
         >
           <X size={13} />
         </button>

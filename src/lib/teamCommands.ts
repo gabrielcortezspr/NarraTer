@@ -150,7 +150,7 @@ async function create(req: CanvasRequest): Promise<string> {
   }
   if (!meData.maestro && !prefs.auto_teams) {
     return "Error: team generation is off for you — the user can turn on Automatic teams in NarraTer (the team " +
-      "button in the toolbar), or Maestro mode on your terminal (the crown in its header)";
+      "button in the toolbar), or Lead mode on your terminal (the crown in its header)";
   }
 
   const members = resolveMembers(params, meData);
@@ -242,7 +242,7 @@ async function create(req: CanvasRequest): Promise<string> {
     `**Template:** ${template ? `${template.id} (${template.label})` : "custom spec"}`,
     `**Reason:** ${reason}`,
     template ? `**Expected cost:** ${template.cost}` : "",
-    `**By:** ${labelOf(me)}${meData.maestro ? " (Maestro)" : " (Automatic teams)"}, ${stamp}`,
+    `**By:** ${labelOf(me)}${meData.maestro ? " (Lead)" : " (Automatic teams)"}, ${stamp}`,
   ].filter(Boolean).join("\n"));
   link(req.from, whyId, "agent-note");
 
@@ -264,8 +264,8 @@ export async function handleTeam(req: CanvasRequest): Promise<string> {
     const me = sliceOf(sceneOfNode(req.from))?.nodes.find((n) => n.id === req.from);
     const d = me?.data as TerminalNodeData | undefined;
     const may = d?.team && !d.maestro ? "no (you are a member of a generated team)"
-      : d?.maestro ? "yes (Maestro)"
-      : prefs.auto_teams ? "yes (Automatic teams is on)" : "no (Automatic teams is off and you are not the Maestro)";
+      : d?.maestro ? "yes (Lead)"
+      : prefs.auto_teams ? "yes (Automatic teams is on)" : "no (Automatic teams is off and you are not the Lead)";
     return `${describeTemplates()}\n\nYou may generate a team: ${may}.\nDefault answer: solo (D22). See \`narrater help team\`.`;
   }
   return create(req);

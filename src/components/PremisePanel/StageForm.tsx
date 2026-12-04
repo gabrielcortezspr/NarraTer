@@ -60,7 +60,7 @@ export default function StageForm({
       setPremise("");
       onStaged?.();
     } catch (e) {
-      toast.error(`Could not set the scene: ${e}`);
+      toast.error(`Could not start: ${e}`);
     } finally {
       setBusy(false);
     }
@@ -142,7 +142,7 @@ export default function StageForm({
           disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         title="Ctrl+Enter"
       >
-        <Feather size={14} /> {busy ? "Setting the scene…" : WORDS.setScene}
+        <Feather size={14} /> {busy ? "Starting…" : WORDS.setScene}
       </button>
     </div>
   );

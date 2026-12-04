@@ -15,8 +15,8 @@ import { WORDS } from "@/lib/narrative";
 // focused or selected terminal. "New floor" (Maestro terminals) asks the
 // agent to give the task a floor of its own.
 
-/** Marks a prompt sent with "New floor" — the narrater-workspace skill acts on it. */
-const NEW_FLOOR_TAG = '<narrater-create-floor skill="narrater-workspace" />';
+/** Marks a prompt sent with "New branch" — the narrater-scenes skill acts on it. */
+const NEW_FLOOR_TAG = '<narrater-create-branch skill="narrater-scenes" />';
 
 interface Mention {
   name: string;
@@ -104,7 +104,7 @@ export default function Composer() {
     const local: Mention[] = [
       ...agents.map((a: AppNode) => ({ name: labelOf(a), kind: "agent" as const, hint: `narrater ask "${labelOf(a)}" "…"` })),
       ...notes.map((n) => ({ name: labelOf(n.node), kind: "note" as const, hint: `narrater note read "${labelOf(n.node)}"` })),
-      ...portals.map((p: AppNode) => ({ name: labelOf(p), kind: "portal" as const, hint: `narrater portal snapshot "${labelOf(p)}"` })),
+      ...portals.map((p: AppNode) => ({ name: labelOf(p), kind: "portal" as const, hint: `narrater browser snapshot "${labelOf(p)}"` })),
     ];
     return [...local, ...remote];
   }, [target, nodes, edges, remote]);
@@ -149,7 +149,7 @@ export default function Composer() {
       const { ahead, waiting } = await composerSend(target, body + footer + floorTag);
       setDraft(target, "");
       close();
-      const what = floorTag ? "New floor task" : "Prompt";
+      const what = floorTag ? "New branch task" : "Prompt";
       toast.success(
         ahead
           ? `${what} queued for ${data.label} — ${ahead} prompt(s) ahead; sent when it's idle`
@@ -246,7 +246,7 @@ export default function Composer() {
               void attachFromClipboard();
             }
           }}
-          placeholder={isShell ? "A command (multi-line ok)…" : "what happens next… @ to bring in a character, note or portal; paste a screenshot"}
+          placeholder={isShell ? "A command (multi-line ok)…" : "what next… @ to mention an agent, note or browser; paste a screenshot"}
           className={`w-full bg-transparent px-4 py-2 text-ink resize-none focus:outline-none leading-relaxed ${
             isShell ? "font-mono text-[13px]" : "text-[14px]"
           }`}
@@ -279,8 +279,8 @@ export default function Composer() {
                 disabled={!data.maestro}
                 title={
                   data.maestro
-                    ? "New floor: the agent creates a floor for this task and recruits a teammate there to do it"
-                    : "New floor needs Maestro mode on this terminal (the crown in its header)"
+                    ? "New branch: the agent creates a branch for this task and recruits a teammate there to do it"
+                    : "New branch needs Lead mode on this terminal (the crown in its header)"
                 }
                 className={`flex items-center gap-1 px-2 py-1 rounded-md border disabled:opacity-40 ${
                   newFloor && data.maestro
@@ -288,7 +288,7 @@ export default function Composer() {
                     : "border-line text-ink-muted hover:text-ink"
                 }`}
               >
-                <Layers size={11} /> New floor
+                <Layers size={11} /> New branch
               </button>
             )}
             <button

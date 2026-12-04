@@ -15,13 +15,13 @@ import {
 const PREFIX_TIMEOUT_MS = 2000;
 
 export const NAV_SHORTCUTS: Array<[string, string]> = [
-  ["Ctrl+Tab", "Recent workspaces (hold Ctrl, tap Tab, release)"],
-  ["Ctrl+Space  n / p", "Next / previous workspace"],
-  ["Ctrl+Space  1…9", "Workspace by position in the sidebar"],
-  ["Ctrl+Space  l", "Last workspace"],
-  ["Ctrl+Space  w", "Workspace switcher"],
+  ["Ctrl+Tab", "Recent scenes (hold Ctrl, tap Tab, release)"],
+  ["Ctrl+Space  n / p", "Next / previous scene"],
+  ["Ctrl+Space  1…9", "Scene by position in the sidebar"],
+  ["Ctrl+Space  l", "Last scene"],
+  ["Ctrl+Space  w", "Scene switcher"],
   ["Ctrl+Space  o / O", "Next / previous terminal (focuses it)"],
-  ["Ctrl+Space  f / F", "Next / previous floor"],
+  ["Ctrl+Space  f / F", "Next / previous branch"],
   ["Ctrl+Space  ?", "This list"],
   ["Ctrl+Shift+P", "Prompt composer for the focused terminal"],
 ];
@@ -246,7 +246,7 @@ function Picker({
             else if (e.key === "Enter" && items[sel]) onPick(items[sel]);
             else if (e.key === "Escape") onClose();
           }}
-          placeholder="Switch to workspace…"
+          placeholder="Switch to scene…"
           className="w-full bg-transparent px-3 py-2.5 text-sm text-ink border-b border-line focus:outline-none"
         />
         <div className="max-h-[50vh] overflow-y-auto p-1">
@@ -263,7 +263,7 @@ function Picker({
               {i < 9 && !q && <span className="ml-auto text-2xs font-mono text-ink-muted">{i + 1}</span>}
             </button>
           ))}
-          {items.length === 0 && <div className="px-3 py-2 text-xs text-ink-muted">No workspace matches</div>}
+          {items.length === 0 && <div className="px-3 py-2 text-xs text-ink-muted">No scene matches</div>}
         </div>
       </div>
     </div>

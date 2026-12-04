@@ -2014,3 +2014,60 @@ página guarda o comando (`app`, `app_dir`), e o programa recomeça quando a cen
 **Revisar se:** o caminho xpra falhar na máquina do usuário (aí, preferir VNC sempre); o usuário quiser vários
 programas na mesma tela (aí, uma tela por cena); ou o Wayland puro sem XWayland for comum (aí, um compositor
 aninhado com wayvnc).
+
+## D47 · Nomes simples na tela e na CLI, sem cenografia e sem nomes do Maestri
+
+**Contexto.** O usuário gosta do tema, mas achou o projeto "muito tematizado": atos numerados (Act I, II), *Cast of
+this scene*, *On the shelf*, *The story so far*. Pediu também que nada tenha nome vindo do Maestri: nada de Maestro,
+nada de Portal (e, pelo mesmo motivo, nada de Floor/andar, que é o *floor* do Maestri). Pediu "os nomes originais e
+mais simples".
+
+**Decisão.** O tema fica no visual (papel e tinta, Dia e Noite, Literata/Inter/JetBrains Mono, D27–D29) e sai dos
+nomes. Revisa o vocabulário de D28:
+
+| Antes | Agora |
+|---|---|
+| Act I, II, III; *ground floor* | o nome do branch, com ícone de git; a base é *main* |
+| *Cast of this scene* | *Cast* |
+| *On the shelf* | *Shelf* |
+| *The story so far* | *Activity* |
+| *Waiting on the narrator* / *The narrator decides* | *Needs you* / *You decide* |
+| *Narrate to* | *Send to* |
+| *The premise*, *Set the scene*, *Director* | *Goal*, *Start*, *Lead* |
+| Maestro / modo Maestro | Lead / modo Lead |
+| Portal | Browser (programa de desktop: App) |
+| Floor | Branch |
+| estados *enters the scene*, *is at work*, *waits for you*, *leaves the scene* | *is starting*, *is working*, *needs you*, *has exited* |
+
+Na CLI: `narrater browser`, `narrater branch`, `narrater scene`, com `--branch`, `--scene`, `--keep-open`,
+`--copy-main` e, em `branch create`, `--git-branch` para o branch do git. Os nomes antigos (`portal`, `floor`,
+`workspace`, `--floor`, `--workspace`, `--keep-floor`, `--copy-ground`, e `--branch` em `create`) continuam como
+apelidos silenciosos, e `ground` continua aceito como `main`. As skills instaladas viram `narrater-browser` e
+`narrater-scenes`; `narrater-portal` e `narrater-workspace` entram em `RETIRED_SKILLS` e são apagadas onde uma
+versão antiga as instalou. Os identificadores internos (`maestro`, nó `portal`, `floor`, ações `portal_*`, campos
+salvos) **não mudam**: cenas salvas abrem como antes.
+
+O `check:design` passa a recusar no JSX Maestro, Portal, Floor, Workspace, Act I…, premise e narrator.
+
+**Alternativas recusadas.**
+- *Manter o tema nos nomes e só cortar os excessos (tirar os atos, manter *Narrate to*, *The story so far*):* o
+  pedido foi por nomes gerais; meio-termo deixaria a mesma sensação.
+- *Renomear também o código e os dados (`maestro`→`lead`, `portal`→`browser`, `floor`→`branch`):* migraria todas as
+  cenas salvas e o protocolo da CLI com o app, com risco e nenhum ganho para quem usa. Fica para quando houver outra
+  razão para mexer no formato.
+- *Sem apelidos na CLI:* quebraria agentes que já têm a skill antiga em contexto ou em roles escritas.
+- *Chamar o Lead de Manager/Orchestrator:* *Lead* é a palavra mais curta e comum para quem dirige uma equipe; não
+  vem do Maestri nem de um produto.
+- *Branch para o andar mesmo havendo o branch do git:* o conflito existe, por isso o branch do git aparece como
+  *git branch* nos textos e `--git-branch` na CLI; na prática um branch do NarraTer é um worktree num branch do git,
+  então o nome descreve o que ele é.
+
+**Evidência.**
+- `[citado]` Pedido do usuário em 2026-12-04 ("deixe os nomes originais e mais simples").
+- `[medido]` `cargo test` (todos os testes, incluindo `every_command_has_help` com nomes novos e antigos),
+  `npx tsc --noEmit`, `npm run check:design` e `npm run ui:shot`: as capturas de Dia e Noite mostram *Cast*, *Shelf*,
+  *Goal*, *Activity*, branches com *main*, e nenhum nome antigo.
+- `[inferido]` Agentes com a skill antiga seguem funcionando pelos apelidos.
+
+**Revisar se:** o usuário sentir falta da voz do narrador em algum ponto (aí, devolver só ali, com motivo), ou se
+*Branch* confundir com o branch do git no uso real (aí, *Lane* ou *Track*).

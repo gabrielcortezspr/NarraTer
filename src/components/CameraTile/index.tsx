@@ -108,7 +108,7 @@ function CameraTile({ id, data, selected }: NodeProps<CameraNode>) {
           <button
             onMouseDown={(e) => e.stopPropagation()}
             onClick={() => updateNodeData(id, { covered: !covered })}
-            title={covered ? "Uncover the camera" : "Cover the camera: nobody sees through it, not even the cast"}
+            title={covered ? "Uncover the camera" : "Cover the camera: no agent can see through it"}
             aria-label={covered ? "Uncover the camera" : "Cover the camera"}
             className="p-1 rounded text-ink-muted hover:text-ink transition-colors"
           >
@@ -117,8 +117,8 @@ function CameraTile({ id, data, selected }: NodeProps<CameraNode>) {
           <button
             onMouseDown={(e) => e.stopPropagation()}
             onClick={() => removeNode(id)}
-            title="Take the camera off the desk"
-            aria-label="Take the camera off the desk"
+            title="Remove the camera"
+            aria-label="Remove the camera"
             className="p-1 rounded text-ink-muted hover:text-danger-text transition-colors"
           >
             <X size={13} />
@@ -136,7 +136,7 @@ function CameraTile({ id, data, selected }: NodeProps<CameraNode>) {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
             <EyeOff size={22} className="text-ink-muted" />
             <span className="font-serif italic text-[14px] text-ink-2">
-              {covered ? "The camera is covered. Nobody sees through it." : error}
+              {covered ? "The camera is covered. No agent can see through it." : error}
             </span>
           </div>
         )}

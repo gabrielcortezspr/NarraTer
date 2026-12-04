@@ -54,13 +54,13 @@ export default function BackupsSheet({ scene, onClose }: { scene: string; onClos
         </div>
         <div className="max-h-[50vh] overflow-y-auto flex flex-col gap-1">
           {list === null && <div className="text-xs text-ink-muted">loading…</div>}
-          {list?.length === 0 && <div className="text-xs text-ink-muted">No backups yet — they appear as the workspace is saved over time.</div>}
+          {list?.length === 0 && <div className="text-xs text-ink-muted">No backups yet — they appear as the scene is saved over time.</div>}
           {list?.map((b) => (
             <div key={b.file} className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-md hover:bg-hover">
               <div className="flex flex-col">
                 <span className="text-xs text-ink">{ago(b.at)}</span>
                 <span className="text-2xs text-ink-muted">
-                  {b.nodes} nodes · {b.terminals} terminals{b.floors ? ` · ${b.floors} floors` : ""}
+                  {b.nodes} nodes · {b.terminals} terminals{b.floors ? ` · ${b.floors} branches` : ""}
                 </span>
               </div>
               {confirm === b.file ? (

@@ -112,10 +112,10 @@ export const Row = memo(function Row({ e, onAsk, onAgent }: { e: ActivityEvent; 
       line = <>{who(e.terminal, e.label)} <span className="text-ink-2">{STATE_WORD[e.status ?? ""] ?? e.status}.</span></>;
       break;
     case "ask":
-      line = <>{who(e.terminal, e.label)} <span className="text-ink-2">turned to</span> {who(e.peer ?? "", e.peer_label ?? "?")} {askChip}</>;
+      line = <>{who(e.terminal, e.label)} <span className="text-ink-2">asked</span> {who(e.peer ?? "", e.peer_label ?? "?")} {askChip}</>;
       break;
     case "delivered":
-      line = <>{who(e.terminal, e.label)} <span className="text-ink-2">heard the line.</span> {askChip}</>;
+      line = <>{who(e.terminal, e.label)} <span className="text-ink-2">received it.</span> {askChip}</>;
       break;
     case "answer":
       line = (
@@ -249,7 +249,7 @@ export default function ActivityPanel() {
 
           {/* Agents now: state light + filter */}
           <div className="px-3 py-2 border-b border-line shrink-0 flex flex-wrap gap-1.5">
-            {agents.length === 0 && <span className="text-2xs text-ink-muted">No characters in this scene yet</span>}
+            {agents.length === 0 && <span className="text-2xs text-ink-muted">No agents in this scene yet</span>}
             {agents.map((a) => {
               const status = sessions[a.id]?.status ?? "spawning";
               const active = terminal === a.id;
@@ -310,7 +310,7 @@ export default function ActivityPanel() {
           <div className="flex-1 overflow-y-auto py-1">
             {shown.length === 0 ? (
               <div className="px-6 py-10 text-center font-serif italic text-[15px] text-ink-muted">
-                The story hasn't started yet. Every state, line and answer is written here as it happens.
+                Nothing yet. Every state, message and answer shows up here as it happens.
               </div>
             ) : (
               shown.map((e) => (

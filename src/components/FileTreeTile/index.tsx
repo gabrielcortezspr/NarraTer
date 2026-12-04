@@ -247,7 +247,7 @@ function FileTreeTile({ id, data, selected }: NodeProps<FileTreeNode>) {
           <button
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); removeNode(id); }}
-            title="Take the folder off the desk"
+            title="Remove the folder"
             className="text-ink-muted hover:text-danger-text transition-colors p-1 rounded"
           >
             <X size={13} />

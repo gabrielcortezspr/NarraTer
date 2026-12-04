@@ -5,11 +5,11 @@ description: Manage scheduled routines on the NarraTer canvas (recurring command
 
 # NarraTer routines
 
-You're running inside NarraTer, a spatial canvas that connects AI agents, terminals, notes and browser portals. The `narrater` CLI is on your PATH (or use `"$NARRATER_CLI"`).
+You're running inside NarraTer, a spatial canvas that connects AI agents, terminals, notes and browsers. The `narrater` CLI is on your PATH (or use `"$NARRATER_CLI"`).
 
 Routines are scheduled commands fired into a terminal of the current scene — a shell command, or a prompt for the agent running there — or desktop reminders with no terminal. Delivery waits until the terminal is idle, exactly like `narrater ask`.
 
-These commands need **Maestro mode** on your terminal: if one answers "this terminal is not the Maestro", the user must turn it on (the crown in your terminal's header). You see and manage the routines of the current scene only.
+These commands need **Lead mode** on your terminal: if one answers "this terminal is not the Lead", the user must turn it on (the crown in your terminal's header). You see and manage the routines of the current scene only.
 
 ## Scope & safety
 

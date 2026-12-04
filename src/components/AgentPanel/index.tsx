@@ -103,7 +103,7 @@ export default function AgentPanel() {
             </div>
             <button
               onClick={close}
-              aria-label="Close the character's page"
+              aria-label="Close the details"
               className="shrink-0 p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-hover transition-colors"
             >
               <X size={15} />

@@ -17,27 +17,32 @@ da ADE, não a tese inteira: o padrão medido é um agente só (D22).
 E a ADE não é só para código (D26): agentes para uso pessoal (perfis, conteúdo, pesquisa,
 rotinas) estão no escopo, e um workspace pode não ter repositório.
 
-## A identidade: o Narrador (D28)
+## A identidade: o Narrador (D28, D47)
 
-O nome é *Narrator + Terminal* e a identidade **não pode se perder**: o usuário é o narrador, cada
-agente é um personagem, o workspace é uma cena, o canvas é a mesa do narrador. Toda tela, texto e
-feature nova passa por esta pergunta: *isso conta a história?* O vocabulário na tela:
+O nome é *Narrator + Terminal*. A identidade mora no **visual** ("a mesa do narrador": papel e tinta),
+não em cenografia nos nomes. Desde D47 as palavras na tela são **simples e gerais**, e nenhum nome
+vem do Maestri (Maestro, Portal, Floor) — o NarraTer tem nomes próprios:
 
-| No código | Na tela |
+| No código | Na tela e na CLI |
 |---|---|
-| terminal / agente | personagem, com papel (*the writer*) |
-| workspace | cena (I, II, III) |
-| agentes da cena | elenco (*cast*) |
-| `ask` numa aresta | uma fala (*“…?”*) |
-| log de atividade | *the story so far*, em prosa |
-| compositor de prompt | *Narrate to* … |
-| nota | nota na margem |
-| fila de atenção / aprovação | *waiting on the narrator* / *the narrator decides* |
+| terminal / agente | agent, com papel (*developer · Codex*) |
+| workspace | scene (sem numeração); CLI `narrater scene` |
+| agentes da cena | *Cast* |
+| log de atividade | *Activity* |
+| compositor de prompt | *Send to* … |
+| fila de atenção / aprovação | *Needs you* / *You decide* |
+| `maestro` | *Lead* (modo Lead) |
+| `portal` | *Browser* (um programa de desktop é *App*); CLI `narrater browser` |
+| `floor` / ground | *Branch* / *main*; CLI `narrater branch` |
+| premissa | *Goal* |
 
-Visual (aprovado e implementado, D27–D29): "a mesa do narrador", papel e tinta, Dia por padrão e
-Noite como opção, com Literata (a voz do narrador), Inter (a mesa) e JetBrains Mono (o que os
-personagens digitam). Estados são narrados (*is at work*, *waits for you*), e a cor continua sendo
-só sinal. Identidade é tom, não enfeite: nunca à custa de legibilidade.
+Os nomes antigos da CLI (`portal`, `floor`, `workspace`, `--floor`, `--workspace`…) seguem como apelidos
+silenciosos; os identificadores internos (`maestro`, `portal`, `floor`) não mudaram.
+
+Visual (aprovado e implementado, D27–D29): papel e tinta, Dia por padrão e Noite como opção, com
+Literata (nomes e títulos), Inter (a moldura) e JetBrains Mono (o que os agentes digitam). Estados
+são frases curtas (*is working*, *needs you*), e a cor continua sendo só sinal. Identidade é tom,
+não enfeite: nunca à custa de legibilidade.
 
 **Todo trabalho de front parte desta base** (D29):
 - carregue a skill `front` antes de mexer em `src/` (ou delegue ao agente `front-narrador`);

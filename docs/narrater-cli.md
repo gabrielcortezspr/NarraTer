@@ -8,8 +8,7 @@ when identical). It only parses the command line and sends one JSON request
 over the app's socket; the logic lives in the app. A
 `narrater` skill teaching it is installed in `~/.claude/skills` and
 `~/.agents/skills`, so any agent CLI that supports skills (Claude Code, Codex,
-Gemini CLI, OpenCode…) knows how to use it. The command set mirrors Maestri's
-`maestri` CLI.
+Gemini CLI, OpenCode…) knows how to use it.
 
 ## Commands
 
@@ -30,31 +29,31 @@ Gemini CLI, OpenCode…) knows how to use it. The command set mirrors Maestri's
 | `narrater note edit "Note" "old" "new"` | Replace a unique substring |
 | `narrater note delete "Note"` | Remove (only on explicit user request) |
 | `narrater connect "From" "To"` | Wire two things you can reach |
-| `narrater portal create URL ["Name"] [--size WxH]` | Browser portal next to you, connected to you |
-| `narrater portal <verb> "Portal" …` | snapshot, click, fill, type, key, navigate, screenshot, evaluate, logs, resize, ua… (`narrater help portal`) |
-| `narrater recruit "Name" [--preset P] [--model M] [--role R] [--command C] [--dir D]` | Maestro: spawn a teammate next to you, connected to you; `--model` goes to the agent's own `--model` flag |
-| `narrater recruit ["New"] --preset P [--model M] --replace "Old"` | Maestro: swap the agent of a teammate in place (node, connections, position kept) |
+| `narrater browser create URL ["Name"] [--size WxH]` | Browser next to you, connected to you |
+| `narrater browser <verb> "Browser" …` | snapshot, click, fill, type, key, navigate, screenshot, evaluate, logs, resize, ua… (`narrater help browser`) |
+| `narrater recruit "Name" [--preset P] [--model M] [--role R] [--command C] [--dir D]` | Lead: spawn a teammate next to you, connected to you; `--model` goes to the agent's own `--model` flag |
+| `narrater recruit ["New"] --preset P [--model M] --replace "Old"` | Lead: swap the agent of a teammate in place (node, connections, position kept) |
 | `narrater team templates` | The team shapes the generator knows (solo, dev-reviewer, dev-qa, readers, parallel-devs), with when each pays off and its cost |
-| `narrater team create --template T --task "…" --reason "…" [--check C] [--model M] [--count N] [--isolate]` | Maestro, or any agent with Automatic teams on: build a whole team (terminals, wiring, task and why notes); `--spec JSON` for a custom shape |
-| `narrater dismiss "Name"` | Maestro: stop and remove a connected teammate |
-| `narrater preset list` | Maestro: agent presets for `--preset` |
-| `narrater role list \| show \| create \| write \| edit \| assign \| delete` | Maestro: manage role presets; `assign` restarts the teammate with the role |
-| `narrater notify "message"` | Maestro: desktop notification (notify-send) |
-| `narrater routine list \| show \| create \| edit \| enable \| disable \| run \| delete` | Maestro: scheduled prompts/commands into a terminal of the scene, or reminders (`narrater help routine`) |
-| `narrater workspace list \| create \| rename \| move` | Maestro: workspaces (scenes with a directory), sidebar groups/folders, `--from` clones |
-| `narrater floor list \| create \| land \| delete` | Maestro: floors of this workspace — a git worktree on its own branch when possible; land/delete only from Ground |
-| `narrater floor status ["Text"] [--state S] [--progress 2/5]` | Any agent: the status line of its floor (`--floor` is Maestro-only); blocked/review/done notify the user |
+| `narrater team create --template T --task "…" --reason "…" [--check C] [--model M] [--count N] [--isolate]` | Lead, or any agent with Automatic teams on: build a whole team (terminals, wiring, task and why notes); `--spec JSON` for a custom shape |
+| `narrater dismiss "Name"` | Lead: stop and remove a connected teammate |
+| `narrater preset list` | Lead: agent presets for `--preset` |
+| `narrater role list \| show \| create \| write \| edit \| assign \| delete` | Lead: manage role presets; `assign` restarts the teammate with the role |
+| `narrater notify "message"` | Lead: desktop notification (notify-send) |
+| `narrater routine list \| show \| create \| edit \| enable \| disable \| run \| delete` | Lead: scheduled prompts/commands into a terminal of the scene, or reminders (`narrater help routine`) |
+| `narrater scene list \| create \| rename \| move` | Lead: scenes (scenes with a directory), sidebar groups/folders, `--from` clones |
+| `narrater branch list \| create \| land \| delete` | Lead: branches of this scene — a git worktree on its own branch when possible; land/delete only from Main |
+| `narrater branch status ["Text"] [--state S] [--progress 2/5]` | Any agent: the status line of its branch (`--branch` is Lead-only); blocked/review/done notify the user |
 | `narrater say "text" \| <<'EOF' \| --file P \| --attach P \| --progress "…"` | NarraTer Chat: reply to the user's chat message (each say is a bubble) |
 | `narrater recall [thread] [--turns N \| --last … \| --from D [--to D] \| --all] [--json]` | NarraTer Chat: replay a thread; `recall list`, `recall attachment ID` |
 | `narrater debug` | Environment + socket diagnostics |
 | `narrater help [command]` | Help |
 
-## Maestro mode
+## Lead mode
 
-Management commands only work from a terminal in **Maestro mode** — the user
+Management commands only work from a terminal in **Lead mode** — the user
 turns it on per terminal (the crown in the tile header, or the option in the
-New Terminal dialog). It mirrors Maestri: the user decides which agent may
-spawn others. A Maestro's `narrater list` also shows each teammate's own
+New Terminal dialog): the user decides which agent may
+spawn others. A Lead's `narrater list` also shows each teammate's own
 connections. The `narrater-manager` skill teaches the workflow (reuse before
 recruiting, codenames, roles, `--batch` delegation).
 
@@ -70,11 +69,11 @@ reason, expected cost, who decided). The shapes are data
 decision. Except for `solo`, `--reason` is required: the decision rule is
 D22 (one agent by default).
 
-Who may: a Maestro terminal, or any agent when the user turns on **Automatic
+Who may: a Lead terminal, or any agent when the user turns on **Automatic
 teams** (the team button in the toolbar; `auto_teams` in
 `~/.config/narrater/preferences.json`, off by default). Members of a generated
 team carry its name (`team` in the scene) and can't generate teams. With
-`--isolate`, each writer gets its own floor (a git worktree). Taking a team
+`--isolate`, each writer gets its own branch (a git worktree). Taking a team
 down is not automated yet: `dismiss` its members.
 
 A swap (`--replace`, `role assign`) respawns the process under the **same
@@ -82,25 +81,25 @@ node id**: the backend kills the old process, drops asks waiting on it, and
 its reader thread exits silently (no `pty_exit` for the new session); the
 frontend gives the tile a fresh xterm (`sessionGen`).
 
-## Browser portals
+## Browsers
 
-A portal is a real Chrome tab (`src-tauri/src/browser/`): NarraTer launches a
+A browser is a real Chrome tab (`src-tauri/src/browser/`): NarraTer launches a
 headless Chrome/Chromium on first use (Google Chrome, Chromium, Brave, Edge on
 PATH, a Playwright Chromium, or `$NARRATER_BROWSER`) with its own profile in
-`~/.local/share/narrater/browser-profile`, and drives one tab per portal node
+`~/.local/share/narrater/browser-profile`, and drives one tab per browser node
 over the DevTools Protocol (a minimal client in `browser/cdp.rs`).
 
 - **The tile** paints the tab's screencast (`Page.startScreencast`, JPEG
   frames via the `portal_frame` event) only while it's on screen, and
   forwards mouse, wheel, keyboard and paste as `Input.*` events — so the page
   scales and moves with the canvas like any node.
-- **Agents** use `narrater portal …` on the same tab. `snapshot` runs a
+- **Agents** use `narrater browser …` on the same tab. `snapshot` runs a
   script that tags interactive elements with `data-narrater-ref` and lists
   them as `@eN` refs (shadow DOM included); actions resolve refs, CSS or
   `x,y`, then use real input events (clicks are mouse presses, typing is
   `Input.insertText`).
-- **Access**: a portal is reachable by the terminals wired to it (the canvas
-  mirrors portals and links to the backend with `portals_sync`). Portals only
+- **Access**: a browser is reachable by the terminals wired to it (the canvas
+  mirrors browsers and links to the backend with `portals_sync`). Browsers only
   wire to agents.
 - Without Chrome, the tile and the CLI say so plainly; nothing else breaks.
 
@@ -121,8 +120,8 @@ narrater app close "Sheet"               # stops the program
 ```
 
 From the sidebar: *On the shelf* → *An app…*, type the command, Enter. The program runs on a screen of its own
-and the page shows it; click and type in it as in any page. Agents drive it like a portal, with coordinates
-(`narrater portal click "Gimp" 350,200`, `type`, `key`, `screenshot`). Closing the page stops the program; a
+and the page shows it; click and type in it as in any page. Agents drive it like a browser, with coordinates
+(`narrater browser click "Gimp" 350,200`, `type`, `key`, `screenshot`). Closing the page stops the program; a
 scene saved with a program page starts it again when the page is seen.
 
 It needs one of these on the machine:
@@ -183,68 +182,68 @@ loaded when the scene opens (renames and deletions follow). Recurring
 routines don't replay fires missed while the app was closed; a missed
 one-shot fires on load. The sidebar's **Routines** panel lists them (fire
 now, pause/resume, delete) and the tile shows a clock badge for routines
-aimed at it. Creating and editing is Maestro-only, like Maestri. The old
+aimed at it. Creating and editing is Lead-only. The old
 per-tile "scheduled prompt" is now a routine (scenes are migrated on load).
 
-## Workspaces and floors
+## Scenes and branches
 
-**Workspaces** are the scenes in the sidebar, each with an optional working
+**Scenes** are the scenes in the sidebar, each with an optional working
 directory (right-click a scene → *Set directory…*, or
-`narrater workspace create --dir`), filed under groups and folders. The
+`narrater scene create --dir`), filed under groups and folders. The
 layout lives in `~/.config/narrater/workspaces.json` (backend-owned: agents
-refile workspaces without racing the canvas auto-save). New terminals start
-in the floor's or the workspace's directory. `--from` deep-copies a scene
+refile scenes without racing the canvas auto-save). New terminals start
+in the branch's or the scene's directory. `--from` deep-copies a scene
 with fresh ids and paths retargeted onto the new directory.
 
-**Floors** are levels of one scene: every node has a floor (`data.floor`,
-absent = ground), the canvas shows one floor at a time (floor bar, top-left),
-and **every floor's terminals keep running** — so `ask`/`check` span floors.
-When the workspace directory is a git repository, a floor gets a
+**Branches** are levels of one scene: every node has a branch (`data.floor`,
+absent = main), the canvas shows one branch at a time (branch bar, top-left),
+and **every branch's terminals keep running** — so `ask`/`check` span branches.
+When the scene directory is a git repository, a branch gets a
 `git worktree` on its own branch under `~/.local/share/narrater/floors/`
-(`src-tauri/src/floors.rs`) — the Linux take on Maestri's copy-on-write
-clones. `narrater recruit --floor "F"` staffs a floor from anywhere.
+(`src-tauri/src/floors.rs`) — or a
+copy-on-write clone where the disk supports it. `narrater recruit --branch "F"` staffs a branch from anywhere.
 
 Each level carries a **status line** (`FloorMeta.status`, and
 `ground_status` in the scene file) that agents post with
-`narrater floor status`; the chip shows its state as a colored dot plus the
+`narrater branch status`; the chip shows its state as a colored dot plus the
 progress, the tooltip the text. Moving into `blocked`/`review`/`done` raises
 a toast and a desktop notification.
 
-**Landing** (`narrater floor land`, or *Land…* on the chip's menu) keeps the
-floor's branch in the repo and removes the worktree; `--into BRANCH` merges
-it first — `git merge` when BRANCH is checked out on Ground, otherwise
+**Landing** (`narrater branch land`, or *Land…* on the chip's menu) keeps the
+branch's branch in the repo and removes the worktree; `--into BRANCH` merges
+it first — `git merge` when BRANCH is checked out on Main, otherwise
 `merge-tree --write-tree` + `commit-tree` + `update-ref` (or a fast-forward).
 Conflicts are found with `merge-tree` *before* anything changes, and
-uncommitted work on the floor (untracked included) or on Ground (tracked)
+uncommitted work on the branch (untracked included) or on Main (tracked)
 refuses the land. **Deleting** from the chip keeps the branch;
-`narrater floor delete` deletes it unless `--keep-branch` (printing the sha
+`narrater branch delete` deletes it unless `--keep-branch` (printing the sha
 to restore it), and a dirty worktree needs `--force`. Both CLI verbs run only
-from a terminal on Ground.
+from a terminal on Main.
 
-## Live workspaces
+## Live scenes
 
-Several workspaces run at once (Maestri Pro's model). The canvas store keeps
+Several scenes run at once. The canvas store keeps
 the scene on screen in its top-level fields and the others that are running
 in `background`; switching scenes stashes one and restores the other — no
 terminal stops. Every CLI request is served against the caller's own scene
 (`sceneOfNode(req.from)`), so agents off screen keep using notes, recruit,
-floors and portals. The backend names terminals per scene (`names.rs`):
+branches and browsers. The backend names terminals per scene (`names.rs`):
 `Dev` here and `Dev` elsewhere are different agents, and `Dev @ Frontend`
-addresses across scenes. `recruit --workspace` wakes the target scene (from
+addresses across scenes. `recruit --scene` wakes the target scene (from
 disk, in the background) and records a cross-workspace link in
 `~/.config/narrater/links.json`; links count as connections, and opening a
 scene wakes the scenes linked to it. Routines fire for every live scene.
-"Stop agents" in a workspace's sidebar menu puts a background scene to sleep.
+"Stop agents" in a scene's sidebar menu puts a background scene to sleep.
 
-Navigation: `Ctrl+Tab` cycles recent workspaces; the `Ctrl+Space` prefix
+Navigation: `Ctrl+Tab` cycles recent scenes; the `Ctrl+Space` prefix
 then `n/p`, `1…9`, `l`, `w`, `o/O`, `f/F`, `?` (`src/components/WorkspaceNav`).
 Keys are captured before xterm, so they work from inside a terminal.
 
-## Remote workspaces (SSH, Docker)
+## Remote scenes (SSH, Docker)
 
-A workspace's `environment` (in `workspaces.json`) can be an SSH server or a
+A scene's `environment` (in `scenes.json`) can be an SSH server or a
 running Docker container (`src-tauri/src/environments.rs`). Terminals of such
-a workspace are `ssh -tt … sh .narrater/launch/<key>.sh` or `docker exec -it
+a scene are `ssh -tt … sh .narrater/launch/<key>.sh` or `docker exec -it
 … sh $HOME/.narrater/launch/<key>.sh`; setup installs the skills and the
 `narrater` wrapper (`assets/narrater-remote.sh`, sh + curl) over there. The
 wrapper posts its argv (NUL-separated, plus stdin for `say`) to the bridge

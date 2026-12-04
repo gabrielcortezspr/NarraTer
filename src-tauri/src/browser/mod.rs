@@ -168,7 +168,7 @@ async fn spawn_chrome(bin: &PathBuf, profile: &PathBuf) -> Result<(tokio::proces
 
 async fn launch_chrome() -> Result<Chrome, String> {
     let bin = find_browser().ok_or(
-        "no Chrome/Chromium found — install Google Chrome or Chromium (or set NARRATER_BROWSER to its path) to use portals",
+        "no Chrome/Chromium found — install Google Chrome or Chromium (or set NARRATER_BROWSER to its path) to use browsers",
     )?;
     let base = dirs::data_local_dir().unwrap_or_else(std::env::temp_dir).join("narrater/browser-profile");
     // Another NarraTer may hold the profile lock: fall back to a private one
@@ -500,7 +500,7 @@ async fn screenshot(p: &Portal, label: &str) -> Result<String, String> {
 }
 
 fn arg<'a>(args: &'a [String], i: usize, usage: &str) -> Result<&'a str, String> {
-    args.get(i).map(String::as_str).ok_or_else(|| format!("Usage: narrater portal {}", usage))
+    args.get(i).map(String::as_str).ok_or_else(|| format!("Usage: narrater browser {}", usage))
 }
 
 /// One `narrater portal <verb> "Portal" …` command.
@@ -510,29 +510,29 @@ async fn run_verb(p: &Portal, label: &str, verb: &str, args: &[String]) -> Resul
         "info" => eval_str(p, page::INFO, json!({})).await,
         "screenshot" => screenshot(p, label).await,
         "navigate" => {
-            let url = normalize_url(arg(args, 0, "navigate \"Portal\" \"url\"")?);
+            let url = normalize_url(arg(args, 0, "navigate \"Browser\" \"url\"")?);
             navigate(p, &url).await?;
             eval_str(p, page::INFO, json!({})).await
         }
         "click" | "tap" => {
-            let t = arg(args, 0, "click \"Portal\" @e3|css|x,y")?;
+            let t = arg(args, 0, "click \"Browser\" @e3|css|x,y")?;
             click_at(p, point_of(p, t).await?).await?;
             settle().await;
             Ok(format!("ok: clicked {}", t))
         }
         "hover" => {
-            let t = arg(args, 0, "hover \"Portal\" @e3")?;
+            let t = arg(args, 0, "hover \"Browser\" @e3")?;
             mouse(p, "mouseMoved", point_of(p, t).await?, "none", 0).await?;
             Ok(format!("ok: hovering {}", t))
         }
         "focus" => {
-            let t = arg(args, 0, "focus \"Portal\" @e2")?;
+            let t = arg(args, 0, "focus \"Browser\" @e2")?;
             eval(p, page::FOCUS, json!({ "sel": t })).await?;
             Ok(format!("ok: focused {}", t))
         }
         "fill" => {
-            let t = arg(args, 0, "fill \"Portal\" @e2 \"text\"")?;
-            let text = arg(args, 1, "fill \"Portal\" @e2 \"text\"")?;
+            let t = arg(args, 0, "fill \"Browser\" @e2 \"text\"")?;
+            let text = arg(args, 1, "fill \"Browser\" @e2 \"text\"")?;
             eval(p, page::CLEAR, json!({ "sel": t })).await?;
             if !text.is_empty() {
                 insert_text(p, text).await?;
@@ -544,7 +544,7 @@ async fn run_verb(p: &Portal, label: &str, verb: &str, args: &[String]) -> Resul
             let (target, text) = match args {
                 [t, text] => (Some(t.as_str()), text.as_str()),
                 [text] => (None, text.as_str()),
-                _ => return Err("Usage: narrater portal type \"Portal\" [@e2] \"text\"".into()),
+                _ => return Err("Usage: narrater browser type \"Browser\" [@e2] \"text\"".into()),
             };
             if let Some(t) = target {
                 eval(p, page::FOCUS, json!({ "sel": t })).await?;
@@ -553,7 +553,7 @@ async fn run_verb(p: &Portal, label: &str, verb: &str, args: &[String]) -> Resul
             Ok("ok: typed".into())
         }
         "key" => {
-            let k = arg(args, 0, "key \"Portal\" \"Enter\"")?;
+            let k = arg(args, 0, "key \"Browser\" \"Enter\"")?;
             press_key(p, k).await?;
             settle().await;
             Ok(format!("ok: pressed {}", k))
@@ -567,8 +567,8 @@ async fn run_verb(p: &Portal, label: &str, verb: &str, args: &[String]) -> Resul
             Ok("ok: cleared".into())
         }
         "select" => {
-            let t = arg(args, 0, "select \"Portal\" @e5 \"Option\"")?;
-            let opt = arg(args, 1, "select \"Portal\" @e5 \"Option\"")?;
+            let t = arg(args, 0, "select \"Browser\" @e5 \"Option\"")?;
+            let opt = arg(args, 1, "select \"Browser\" @e5 \"Option\"")?;
             let picked = eval_str(p, page::SELECT_OPTION, json!({ "sel": t, "option": opt })).await?;
             Ok(format!("ok: selected \"{}\"", picked))
         }
@@ -585,7 +585,7 @@ async fn run_verb(p: &Portal, label: &str, verb: &str, args: &[String]) -> Resul
             Ok(format!("ok: {} {}", if want { "checked" } else { "unchecked" }, t))
         }
         "scroll" => {
-            let dir = arg(args, 0, "scroll \"Portal\" down 300 [@e5|x,y]")?;
+            let dir = arg(args, 0, "scroll \"Browser\" down 300 [@e5|x,y]")?;
             let amount: f64 = args.get(1).and_then(|a| a.parse().ok()).unwrap_or(300.0);
             let (dx, dy) = match dir {
                 "down" => (0.0, amount),
@@ -608,13 +608,13 @@ async fn run_verb(p: &Portal, label: &str, verb: &str, args: &[String]) -> Resul
             Ok(format!("ok: scrolled {} {}", dir, amount))
         }
         "scrollintoview" => {
-            let t = arg(args, 0, "scrollintoview \"Portal\" @e10")?;
+            let t = arg(args, 0, "scrollintoview \"Browser\" @e10")?;
             eval(p, page::SCROLL_INTO_VIEW, json!({ "sel": t })).await?;
             Ok(format!("ok: {} is in view", t))
         }
         "drag" => {
-            let from = point_of(p, arg(args, 0, "drag \"Portal\" @e3 @e7")?).await?;
-            let to = point_of(p, arg(args, 1, "drag \"Portal\" @e3 @e7")?).await?;
+            let from = point_of(p, arg(args, 0, "drag \"Browser\" @e3 @e7")?).await?;
+            let to = point_of(p, arg(args, 1, "drag \"Browser\" @e3 @e7")?).await?;
             mouse(p, "mouseMoved", from, "none", 0).await?;
             mouse(p, "mousePressed", from, "left", 1).await?;
             for i in 1..=10 {
@@ -626,12 +626,12 @@ async fn run_verb(p: &Portal, label: &str, verb: &str, args: &[String]) -> Resul
             Ok("ok: dragged".into())
         }
         "text" => {
-            let t = arg(args, 0, "text \"Portal\" @e1")?;
+            let t = arg(args, 0, "text \"Browser\" @e1")?;
             eval_str(p, page::TEXT, json!({ "sel": t })).await
         }
         "html" => eval_str(p, page::HTML, json!({})).await,
         "evaluate" => {
-            let js = arg(args, 0, "evaluate \"Portal\" \"js\"")?;
+            let js = arg(args, 0, "evaluate \"Browser\" \"js\"")?;
             let res = p
                 .cdp
                 .call("Runtime.evaluate", json!({ "expression": js, "returnByValue": true, "awaitPromise": true }))
@@ -647,7 +647,7 @@ async fn run_verb(p: &Portal, label: &str, verb: &str, args: &[String]) -> Resul
             })
         }
         "wait" => {
-            let t = arg(args, 0, "wait \"Portal\" @e3 [timeoutMs]")?;
+            let t = arg(args, 0, "wait \"Browser\" @e3 [timeoutMs]")?;
             let ms: u64 = args.get(1).and_then(|a| a.parse().ok()).unwrap_or(5000);
             let until = Instant::now() + Duration::from_millis(ms);
             loop {
@@ -662,19 +662,19 @@ async fn run_verb(p: &Portal, label: &str, verb: &str, args: &[String]) -> Resul
         }
         "logs-start" => {
             *p.logs.lock().unwrap() = Some(Vec::new());
-            Ok("ok: capturing console output — read it with `narrater portal logs`".into())
+            Ok("ok: capturing console output — read it with `narrater browser logs`".into())
         }
         "logs" => {
             let mut logs = p.logs.lock().unwrap();
             match logs.as_mut() {
-                None => Err("console capture is off — run `narrater portal logs-start` first".into()),
+                None => Err("console capture is off — run `narrater browser logs-start` first".into()),
                 Some(buf) if buf.is_empty() => Ok("(no console output)".into()),
                 Some(buf) => Ok(std::mem::take(buf).join("\n")),
             }
         }
         "resize" => {
-            let w: u32 = arg(args, 0, "resize \"Portal\" 390 844")?.parse().map_err(|_| "width must be a number")?;
-            let h: u32 = arg(args, 1, "resize \"Portal\" 390 844")?.parse().map_err(|_| "height must be a number")?;
+            let w: u32 = arg(args, 0, "resize \"Browser\" 390 844")?.parse().map_err(|_| "width must be a number")?;
+            let h: u32 = arg(args, 1, "resize \"Browser\" 390 844")?.parse().map_err(|_| "height must be a number")?;
             if !(100..=4000).contains(&w) || !(100..=4000).contains(&h) {
                 return Err("viewport must be between 100 and 4000 px".into());
             }
@@ -686,7 +686,7 @@ async fn run_verb(p: &Portal, label: &str, verb: &str, args: &[String]) -> Resul
             }
             eval_str(p, page::VIEWPORT, json!({})).await
         }
-        _ => Err(format!("unknown portal command '{}' — run `narrater help portal`", verb)),
+        _ => Err(format!("unknown browser command '{}' — run `narrater help browser`", verb)),
     }
 }
 
@@ -754,10 +754,10 @@ fn resolve_portal(inner: &BrowserInner, from: &str, name: &str) -> Result<String
     match hits.as_slice() {
         [one] => Ok(one.id.clone()),
         [] => Err(format!(
-            "Error: no connected portal named '{}' — run `narrater list`, or `narrater portal create URL \"Name\"`",
+            "Error: no connected browser named '{}' — run `narrater list`, or `narrater browser create URL \"Name\"`",
             wanted
         )),
-        _ => Err(format!("Error: '{}' matches several portals — rename one on the canvas", wanted)),
+        _ => Err(format!("Error: '{}' matches several browsers — rename one on the canvas", wanted)),
     }
 }
 
@@ -880,7 +880,7 @@ mod tests {
         inner.registry.insert("p2".into(), PortalEntry { id: "p2".into(), label: "Admin".into(), url: String::new() });
         inner.links.insert(("p1".into(), "t1".into()));
         assert_eq!(resolve_portal(&inner, "t1", "docs").unwrap(), "p1");
-        assert!(resolve_portal(&inner, "t1", "Admin").unwrap_err().contains("no connected portal"));
+        assert!(resolve_portal(&inner, "t1", "Admin").unwrap_err().contains("no connected browser"));
         assert!(resolve_portal(&inner, "t2", "Docs").is_err());
     }
 }

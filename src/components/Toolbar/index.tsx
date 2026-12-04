@@ -25,12 +25,12 @@ interface ToolButton {
 
 const TOOL_BUTTONS: ToolButton[] = [
   { tool: "select", icon: MousePointer2, label: "Select", shortcut: "V" },
-  { tool: "terminal", icon: Terminal, label: "Character (terminal)", shortcut: "T" },
-  { tool: "note", icon: StickyNote, label: "Note in the margin", shortcut: "N" },
+  { tool: "terminal", icon: Terminal, label: "Agent (terminal)", shortcut: "T" },
+  { tool: "note", icon: StickyNote, label: "Note", shortcut: "N" },
   { tool: "text", icon: Type, label: "Text", shortcut: "X" },
   { tool: "files", icon: Folder, label: "Files", shortcut: "F" },
   { tool: "attachment", icon: Paperclip, label: "Attachment", shortcut: "A" },
-  { tool: "portal", icon: Globe, label: "Portal", shortcut: "W" },
+  { tool: "portal", icon: Globe, label: "Browser", shortcut: "W" },
 ];
 
 const DISABLED_TOOLS: ReadonlySet<Tool> = new Set();
@@ -152,7 +152,7 @@ export default function Toolbar({ onTerminal, onAttachment }: Props) {
         {/* Activity log (Ctrl+J) */}
         <button
           onClick={() => toggleActivity()}
-          title="The story so far — states, lines and answers (Ctrl+J)"
+          title="Activity — states, messages and answers (Ctrl+J)"
           className={`flex items-center justify-center w-8 h-8 rounded-full transition-colors ${
             activityOpen ? "bg-accent/20 text-accent-text" : "text-ink-2 hover:bg-hover hover:text-ink"
           }`}
@@ -170,7 +170,7 @@ export default function Toolbar({ onTerminal, onAttachment }: Props) {
           title={
             autoTeams
               ? "Automatic teams on — agents may build a team (terminals, wiring, notes) when a task is worth it. Click to turn off"
-              : "Automatic teams off — only a Maestro builds teams, when you ask. Click to let agents build one when a task is worth it"
+              : "Automatic teams off — only a Lead agent builds teams, when you ask. Click to let agents build one when a task is worth it"
           }
           className={`flex items-center justify-center w-8 h-8 rounded-full transition-colors ${
             autoTeams ? "bg-accent/20 text-accent-text" : "text-ink-2 hover:bg-hover hover:text-ink"
@@ -210,7 +210,7 @@ function FollowButton() {
       aria-label={WORDS.followStory}
       title={
         on
-          ? `${WORDS.followStory}: on. The view goes to whoever starts or ends a turn, once the desk is still. Moving the view by hand turns it off`
+          ? `${WORDS.followStory}: on. The view goes to whoever starts or ends a turn, once the canvas is still. Moving the view by hand turns it off`
           : `${WORDS.followStory}: the view goes to whoever starts or ends a turn`
       }
       className={`flex items-center justify-center w-8 h-8 rounded-full transition-colors ${

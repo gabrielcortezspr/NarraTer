@@ -72,7 +72,7 @@ const freePort = () => new Promise((res) => { const s = net.createServer(); s.li
 
     // The shelf: "An app…", a command, Enter
     await page.getByRole("button", { name: "An app…" }).click();
-    await page.getByLabel("Program to run on the desk").fill("gimp");
+    await page.getByLabel("Program to run on the canvas").fill("gimp");
     await page.keyboard.press("Enter");
     await page.waitForTimeout(800);
     check("the shelf opens a program and keeps it on the shelf", (await count(/Gimp.*runs.*gimp/)) === 1 && (await page.locator("aside").getByText("gimp", { exact: true }).count()) > 0, await pageNames());

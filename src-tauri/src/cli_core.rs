@@ -315,10 +315,10 @@ impl Cli<'_, '_> {
             "create" => {
                 let size = a.value("--size")?;
                 if let Some(flag) = a.0.iter().find(|x| x.starts_with("--")) {
-                    return Err(format!("Error: unknown flag {} — run `narrater help portal`", flag));
+                    return Err(format!("Error: unknown flag {} — run `narrater help browser`", flag));
                 }
                 if a.len() == 0 || a.len() > 2 {
-                    return Err(r#"Usage: narrater portal create URL ["Name"] [--size WxH]"#.into());
+                    return Err(r#"Usage: narrater browser create URL ["Name"] [--size WxH]"#.into());
                 }
                 let name = if a.len() > 1 { a.get(1) } else { "" };
                 return self
@@ -326,14 +326,14 @@ impl Cli<'_, '_> {
             }
             "close" => {
                 if a.len() != 1 {
-                    return Err(r#"Usage: narrater portal close "Portal""#.into());
+                    return Err(r#"Usage: narrater browser close "Browser""#.into());
                 }
                 return self.canvas("portal_close", json!({ "name": a.get(0) }));
             }
             _ => {}
         }
         if a.len() == 0 {
-            return Err(format!(r#"Usage: narrater portal {} "Portal" …   (run `narrater help portal`)"#, verb));
+            return Err(format!(r#"Usage: narrater browser {} "Browser" …   (run `narrater help browser`)"#, verb));
         }
         let name = a.0.remove(0);
         if verb == "edit" {
@@ -342,15 +342,15 @@ impl Cli<'_, '_> {
                     verb = "navigate".into();
                     a.0 = vec![url];
                 }
-                _ => return Err(r#"Usage: narrater portal edit "Portal" --url URL"#.into()),
+                _ => return Err(r#"Usage: narrater browser edit "Browser" --url URL"#.into()),
             }
         }
         self.portal_request(&name, &verb, &a.0)
     }
 
     fn recruit(&self, mut a: Args) -> Parsed {
-        let workspace = a.value("--workspace")?;
-        let floor = a.value("--floor")?;
+        let workspace = a.value("--scene")?.or(a.value("--workspace")?);
+        let floor = a.value("--branch")?.or(a.value("--floor")?);
         let preset = a.value("--preset")?;
         let model = a.value("--model")?;
         let role = a.value("--role")?;
@@ -526,11 +526,11 @@ impl Cli<'_, '_> {
             params["root"] = true.into();
         }
         match verb.as_str() {
-            "list" if a.len() > 0 => return Err("Usage: narrater workspace list".into()),
+            "list" if a.len() > 0 => return Err("Usage: narrater scene list".into()),
             "list" => {}
             "rename" => {
                 if a.len() != 2 {
-                    return Err(r#"Usage: narrater workspace rename "Current Name" "New Name""#.into());
+                    return Err(r#"Usage: narrater scene rename "Current Name" "New Name""#.into());
                 }
                 params["name"] = a.get(0).into();
                 params["new_name"] = a.get(1).into();
@@ -566,11 +566,14 @@ impl Cli<'_, '_> {
                         params[&flag[2..]] = v.into();
                     }
                 }
+                if let Some(v) = a.value("--branch")? {
+                    params["floor"] = v.into();
+                }
                 if a.flag("--clear") {
                     params["clear"] = true.into();
                 }
                 if a.len() > 1 || a.0.iter().any(|x| x.starts_with("--")) {
-                    return Err(r#"Usage: narrater floor status ["Text"] [--state working|blocked|review|done] [--progress 2/5] [--floor "F"] [--clear]"#.into());
+                    return Err(r#"Usage: narrater branch status ["Text"] [--state working|blocked|review|done] [--progress 2/5] [--branch "F"] [--clear]"#.into());
                 }
                 if a.len() == 1 {
                     params["text"] = decode(a.get(0), false).into();
@@ -580,8 +583,8 @@ impl Cli<'_, '_> {
             "land" => {
                 let into = a.value("--into")?.unwrap_or_default();
                 let delete_branch = a.flag("--delete-branch");
-                let keep_floor = a.flag("--keep-floor");
-                let name = one_name(&a, r#"Usage: narrater floor land "Name" [--into BRANCH] [--delete-branch] [--keep-floor]"#)?;
+                let keep_floor = a.flag("--keep-open") || a.flag("--keep-floor");
+                let name = one_name(&a, r#"Usage: narrater branch land "Name" [--into BRANCH] [--delete-branch] [--keep-open]"#)?;
                 self.canvas(
                     "floor_land",
                     json!({ "name": name, "into": into, "delete_branch": delete_branch, "keep_floor": keep_floor }),
@@ -590,23 +593,23 @@ impl Cli<'_, '_> {
             "delete" => {
                 let keep_branch = a.flag("--keep-branch");
                 let force = a.flag("--force");
-                let name = one_name(&a, r#"Usage: narrater floor delete "Name" [--keep-branch] [--force]"#)?;
+                let name = one_name(&a, r#"Usage: narrater branch delete "Name" [--keep-branch] [--force]"#)?;
                 self.canvas("floor_delete", json!({ "name": name, "keep_branch": keep_branch, "force": force }))
             }
             "create" => {
-                let branch = a.value("--branch")?.unwrap_or_default();
+                let branch = a.value("--git-branch")?.or(a.value("--branch")?).unwrap_or_default();
                 let pull_request = a.value("--pull-request")?.unwrap_or_default();
                 let existing_branch = a.flag("--existing-branch");
                 let no_git = a.flag("--no-git");
                 let copy = a.flag("--copy");
-                let copy_ground = a.flag("--copy-ground");
+                let copy_ground = a.flag("--copy-main") || a.flag("--copy-ground");
                 if let Some(flag) = a.0.iter().find(|x| x.starts_with("--")) {
-                    return Err(format!("Error: unknown flag {} — run `narrater help floor`", flag));
+                    return Err(format!("Error: unknown flag {} — run `narrater help branch`", flag));
                 }
                 let named = a.len() == 1 || (a.len() == 0 && !pull_request.is_empty());
                 if !named {
-                    return Err(r#"Usage: narrater floor create "Name" [--branch B] [--existing-branch] [--copy] [--no-git] [--copy-ground]
-       narrater floor create ["Name"] --pull-request NUMBER|URL [--copy] [--copy-ground]"#.into());
+                    return Err(r#"Usage: narrater branch create "Name" [--git-branch NAME] [--existing-branch] [--copy] [--no-git] [--copy-main]
+       narrater branch create ["Name"] --pull-request NUMBER|URL [--copy] [--copy-main]"#.into());
                 }
                 if !pull_request.is_empty() && (!branch.is_empty() || existing_branch || no_git) {
                     return Err("Error: --branch, --existing-branch and --no-git don't apply with --pull-request".into());
@@ -726,7 +729,8 @@ pub fn parse(argv: &[String], env: &mut Env) -> Parsed {
             }
             cli.canvas("connect", json!({ "from": a.get(0), "to": a.get(1) }))
         }
-        "portal" => cli.portal(a),
+        // Names before D47 (portal, floor, workspace) stay as silent aliases
+        "browser" | "portal" => cli.portal(a),
         "camera" => {
             // The computer's camera on the desk (D43): a frame, saved as a PNG
             match a.0.first().map(String::as_str) {
@@ -768,10 +772,10 @@ pub fn parse(argv: &[String], env: &mut Env) -> Parsed {
             cli.canvas("notify", json!({ "message": decode(&a.joined(0), false) }))
         }
         "routine" => cli.routine(a),
-        "workspace" => cli.workspace(a),
+        "scene" | "workspace" => cli.workspace(a),
         "say" => cli.say(a),
         "recall" => cli.recall(a),
-        "floor" => cli.floor(a),
+        "branch" | "floor" => cli.floor(a),
         "debug" => Ok(Outcome::Debug),
         "version" | "--version" => Ok(Outcome::Print(format!("narrater {}", env!("CARGO_PKG_VERSION")))),
         _ => Err(format!("Unknown command '{}'. Run `narrater help`.", cmd)),
@@ -893,8 +897,8 @@ mod tests {
 
     #[test]
     fn every_command_has_help() {
-        for t in ["ask", "wait", "asks", "check", "note", "list", "connect", "say", "recall", "portal", "camera", "app", "recruit", "dismiss", "role",
-                  "preset", "notify", "workspace", "floor", "routine", "team", "debug"] {
+        for t in ["ask", "wait", "asks", "check", "note", "list", "connect", "say", "recall", "browser", "portal", "camera", "app", "recruit", "dismiss", "role",
+                  "preset", "notify", "scene", "workspace", "branch", "floor", "routine", "team", "debug"] {
             assert!(help::topic(t).is_some(), "{}", t);
         }
     }

@@ -145,7 +145,7 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
         {/* The avatar opens the character's page (F6); double-click on the name too */}
         <button
           title={`${data.label}'s page — ${preset.label}`}
-          aria-label={`Open ${data.label}'s page`}
+          aria-label={`Open ${data.label}'s details`}
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); useAgentPanelStore.getState().open(id); }}
           className="nodrag shrink-0 flex items-center justify-center w-[22px] h-[22px] rounded-full hover:ring-2 hover:ring-accent/30 transition-shadow"
@@ -157,7 +157,7 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
         <span className={`flex items-baseline gap-2 min-w-0 leading-none ${enter ? "narrater-enter-name" : ""}`}>
           <span
             className={`font-serif text-[17px] font-semibold truncate ${selected ? "text-accent-text" : "text-ink"}`}
-            title={`${data.label} · ${preset.label}${data.model ? ` · ${data.model}` : ""} — double-click for the character's page`}
+            title={`${data.label} · ${preset.label}${data.model ? ` · ${data.model}` : ""} — double-click for details`}
             onDoubleClick={(e) => { e.stopPropagation(); useAgentPanelStore.getState().open(id); }}
           >
             {data.label}
@@ -194,8 +194,8 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); updateNodeData(id, { maestro: !data.maestro }); }}
             title={data.maestro
-              ? "Maestro — can recruit and dismiss teammates and manage roles (click to turn off)"
-              : "Turn on Maestro mode (lets this agent recruit teammates)"}
+              ? "Lead — can recruit and dismiss teammates and manage roles (click to turn off)"
+              : "Turn on Lead mode (lets this agent recruit teammates)"}
             className={`nodrag shrink-0 flex items-center gap-1 h-[18px] px-1.5 rounded-full text-2xs font-medium transition-all duration-150 ${
               data.maestro
                 ? "text-queue-text bg-queue/10 border border-queue/25"
@@ -203,7 +203,7 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
             }`}
           >
             <Crown size={10} />
-            {data.maestro && "Maestro"}
+            {data.maestro && "Lead"}
           </button>
         )}
 

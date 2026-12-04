@@ -134,7 +134,7 @@ fn is_copy(checkout: &Path) -> bool {
 /// The project's repository: toplevel of the scene's directory, with commits.
 fn project_repo(root: Option<&str>) -> Result<(PathBuf, PathBuf), &'static str> {
     let Some(root) = root.map(expand).filter(|r| r.is_dir()) else {
-        return Err("this scene has no working directory (set one in the sidebar, or `narrater workspace create --dir`)");
+        return Err("this scene has no working directory (set one in the sidebar, or `narrater scene create --dir`)");
     };
     let Ok(top) = git(&root, &["rev-parse", "--show-toplevel"]).map(PathBuf::from) else {
         return Err("the scene's directory is not a git repository");
@@ -247,31 +247,31 @@ pub fn prepare(
         if copy {
             return Err("--copy and --no-git don't go together".into());
         }
-        return Ok(FloorInfo::plain("plain floor (--no-git): it shares the ground directory"));
+        return Ok(FloorInfo::plain("plain branch (--no-git): it shares the main directory"));
     }
     if let Some(env) = crate::workspaces::environment_of(scene) {
         if copy {
-            return Err(format!("--copy isn't available in a remote workspace ({})", env.describe()));
+            return Err(format!("--copy isn't available in a remote scene ({})", env.describe()));
         }
         return Ok(FloorInfo::plain(&format!(
-            "plain floor: this workspace runs on {} — floors there share its directory",
+            "plain branch: this scene runs on {} — branches there share its directory",
             env.describe()
         )));
     }
     let (root, top) = match project_repo(root) {
         Ok(r) => r,
         Err(why) if copy => return Err(format!("--copy needs a git repository: {}", why)),
-        Err(why) => return Ok(FloorInfo::plain(&format!("plain floor: {}", why))),
+        Err(why) => return Ok(FloorInfo::plain(&format!("plain branch: {}", why))),
     };
 
     let branch = branch.map(str::to_string).unwrap_or_else(|| slug(name));
     if branch.is_empty() {
-        return Err("the floor needs a name that makes a valid branch".into());
+        return Err("the branch needs a name that makes a valid branch".into());
     }
     let exists = git(&top, &["rev-parse", "--verify", "--quiet", &format!("refs/heads/{}", branch)]).is_ok();
     match (existing_branch, exists) {
         (true, false) => return Err(format!("branch '{}' doesn't exist (drop --existing-branch to create it)", branch)),
-        (false, true) => return Err(format!("branch '{}' already exists — pass --existing-branch to use it, or --branch NAME", branch)),
+        (false, true) => return Err(format!("branch '{}' already exists — pass --existing-branch to use it, or --git-branch NAME", branch)),
         _ => {}
     }
 
@@ -507,7 +507,7 @@ fn bring_pr_branch(top: &Path, remote: &str, pr: &PrData) -> Result<String, Stri
         let expected = format!("refs/heads/{}", pr.head_branch);
         if up_remote.is_some() && (up_remote.as_deref() != Some(remote) || up_merge.as_deref() != Some(expected.as_str())) {
             return Err(format!(
-                "your local branch '{}' pushes somewhere else ({}/{}) — commits from the floor wouldn't reach the pull request",
+                "your local branch '{}' pushes somewhere else ({}/{}) — commits from the branch wouldn't reach the pull request",
                 branch,
                 up_remote.unwrap_or_default(),
                 up_merge.unwrap_or_default().trim_start_matches("refs/heads/")
@@ -549,9 +549,9 @@ pub fn prepare_pr(
     reflink: &str,
 ) -> Result<FloorInfo, String> {
     if let Some(env) = crate::workspaces::environment_of(scene) {
-        return Err(format!("pull request floors need a local checkout — this workspace runs on {}", env.describe()));
+        return Err(format!("pull request branches need a local checkout — this scene runs on {}", env.describe()));
     }
-    let (root, top) = project_repo(root).map_err(|why| format!("a pull request floor needs a git repository: {}", why))?;
+    let (root, top) = project_repo(root).map_err(|why| format!("a pull request branch needs a git repository: {}", why))?;
     let (_, link) = parse_pr_ref(reference)?;
     let provider = provider_for(&top, link.as_deref());
     let cli = program.unwrap_or(if provider == "gitlab" { "glab" } else { "gh" });
@@ -560,10 +560,10 @@ pub fn prepare_pr(
         return Err(format!("pull request #{} isn't open", pr.number));
     }
     if taken.contains(&pr.number) {
-        return Err(format!("pull request #{} is already on a floor", pr.number));
+        return Err(format!("pull request #{} is already on a branch", pr.number));
     }
     let _guard = InFlight::claim(format!("{}#{}", top.display(), pr.number))
-        .ok_or_else(|| format!("pull request #{} is already being made into a floor", pr.number))?;
+        .ok_or_else(|| format!("pull request #{} is already being made into a branch", pr.number))?;
     if pr.head_branch.is_empty() && pr.same_repo {
         return Err("the host didn't say which branch the pull request comes from".into());
     }
@@ -581,14 +581,14 @@ pub fn prepare_pr(
     let path = checkout_path(scene, &floor_name)?;
     make_checkout(&top, &path, &branch, false, copy, reflink).map_err(|e| {
         if e.contains("already checked out") {
-            format!("'{}' is checked out on Ground — add --copy to review it on a copy", branch)
+            format!("'{}' is checked out on Main — add --copy to review it on a copy", branch)
         } else {
             e
         }
     })?;
     let note = (!pr.same_repo).then(|| {
         format!(
-            "the pull request comes from a fork: the floor has a copy of its commits on '{}' — commits made there can't reach it",
+            "the pull request comes from a fork: the branch has a copy of its commits on '{}' — commits made there can't reach it",
             branch
         )
     });
@@ -676,7 +676,7 @@ pub fn floor_prepare(
     match pull_request.filter(|p| !p.trim().is_empty()) {
         Some(reference) => {
             if branch.is_some() || existing_branch || no_git {
-                return Err("--branch, --existing-branch and --no-git don't apply to a pull request floor".into());
+                return Err("--branch, --existing-branch and --no-git don't apply to a pull request branch".into());
             }
             prepare_pr(root.as_deref(), &scene, Some(&name), &reference, copy, &taken_prs.unwrap_or_default(), None, REFLINK)
         }
@@ -822,7 +822,7 @@ pub fn floor_remove(worktree: String, force: bool) -> Result<(), String> {
     if !wt.exists() {
         return Ok(());
     }
-    remove_checkout(&wt, force).map_err(|e| format!("cannot remove the floor's checkout: {}", e))
+    remove_checkout(&wt, force).map_err(|e| format!("cannot remove the branch's checkout: {}", e))
 }
 
 /// Uncommitted work in a checkout, as "N file(s): a, b, c…" (None: clean).
@@ -892,7 +892,7 @@ fn merge_commit_into(ground: &Path, tip: &str, what: &str, into: &str) -> Result
             return Err(format!("cannot merge '{}' into '{}': {}", what, into, out));
         }
         return Err(format!(
-            "merging '{}' into '{}' would conflict in {} — nothing was changed; resolve it on the floor (merge '{}' there and commit), then land again",
+            "merging '{}' into '{}' would conflict in {} — nothing was changed; resolve it on the branch (merge '{}' there and commit), then land again",
             what, into, files.join(", "), into
         ));
     }
@@ -902,9 +902,9 @@ fn merge_commit_into(ground: &Path, tip: &str, what: &str, into: &str) -> Result
     let ground_branch = checkouts(ground)?.first().and_then(|(_, b)| b.clone());
     if ground_branch.as_deref() == Some(into) {
         if let Some(dirty) = uncommitted(ground, false)? {
-            return Err(format!("the ground checkout has uncommitted changes ({}) — commit or stash them, then land again", dirty));
+            return Err(format!("the main checkout has uncommitted changes ({}) — commit or stash them, then land again", dirty));
         }
-        let msg = format!("Merge floor branch '{}'", what);
+        let msg = format!("Merge branch branch '{}'", what);
         if let Err(e) = git(ground, &["merge", "--no-edit", "-m", &msg, tip]) {
             let _ = git(ground, &["merge", "--abort"]);
             return Err(format!("git merge failed: {}", e));
@@ -916,7 +916,7 @@ fn merge_commit_into(ground: &Path, tip: &str, what: &str, into: &str) -> Result
         let new = if ff {
             tip.to_string()
         } else {
-            let msg = format!("Merge floor branch '{}' into {}", what, into);
+            let msg = format!("Merge branch branch '{}' into {}", what, into);
             git(ground, &["commit-tree", &tree, "-p", &old, "-p", tip, "-m", &msg])
                 .map_err(|e| format!("cannot create the merge commit: {}", e))?
         };
@@ -936,13 +936,13 @@ fn merge_into(ground: &Path, branch: &str, into: &str) -> Result<String, String>
 fn transfer_copy(ground: &Path, copy: &Path, branch: &str) -> Result<String, String> {
     let src = copy.display().to_string();
     git(ground, &["fetch", "-q", &src, &format!("refs/heads/{}", branch)])
-        .map_err(|e| format!("cannot fetch '{}' from the floor's copy: {}", branch, e))?;
+        .map_err(|e| format!("cannot fetch '{}' from the branch's copy: {}", branch, e))?;
     let tip = rev(ground, "FETCH_HEAD").ok_or("the fetch brought nothing")?;
     if rev(ground, &format!("refs/heads/{}", branch)).is_none() {
         git(ground, &["branch", "-q", branch, &tip])?;
         return Ok(format!("brought '{}' into the project", branch));
     }
-    merge_commit_into(ground, &tip, &format!("{} (floor copy)", branch), branch)
+    merge_commit_into(ground, &tip, &format!("{} (branch copy)", branch), branch)
 }
 
 /// Lands an isolated floor: its branch is in the project (a copy's is
@@ -960,20 +960,20 @@ pub fn land(
     root: Option<&str>,
 ) -> Result<String, String> {
     if delete_branch && into.is_none() {
-        return Err("--delete-branch needs --into: the branch is the floor's only copy of its work until it's merged".into());
+        return Err("--delete-branch needs --into: the branch is the branch's only copy of its work until it's merged".into());
     }
     if delete_branch && keep_floor {
-        return Err("--delete-branch and --keep-floor don't go together: the kept floor still has the branch checked out".into());
+        return Err("--delete-branch and --keep-open don't go together: the kept branch still has the branch checked out".into());
     }
     let wt = PathBuf::from(worktree);
     if !wt.is_dir() {
-        return Err(format!("the floor's checkout is gone ({}) — delete the floor instead", worktree));
+        return Err(format!("the branch's checkout is gone ({}) — delete the branch instead", worktree));
     }
     if into == Some(branch) {
-        return Err(format!("'{}' is the floor's own branch — --into takes the branch to merge it into", branch));
+        return Err(format!("'{}' is the branch's own branch — --into takes the branch to merge it into", branch));
     }
     if let Some(dirty) = uncommitted(&wt, true)? {
-        return Err(format!("the floor has uncommitted work ({}) — ask its agent to commit it, then land again", dirty));
+        return Err(format!("the branch has uncommitted work ({}) — ask its agent to commit it, then land again", dirty));
     }
     let copy = is_copy(&wt);
     let ground = if copy {
@@ -982,11 +982,11 @@ pub fn land(
         checkouts(&wt)?.into_iter().next().map(|(p, _)| p).ok_or("cannot find the project's main checkout")?
     };
     if same_path(&ground, &wt) {
-        return Err("that is the ground checkout, not a floor".into());
+        return Err("that is the main checkout, not a branch".into());
     }
     if into.is_some() || copy {
         if let Some(dirty) = uncommitted(&ground, false)? {
-            return Err(format!("the ground checkout has uncommitted changes ({}) — commit or stash them, then land again", dirty));
+            return Err(format!("the main checkout has uncommitted changes ({}) — commit or stash them, then land again", dirty));
         }
     }
 
@@ -999,9 +999,9 @@ pub fn land(
     }
     if !keep_floor {
         remove_checkout(&wt, false).map_err(|e| {
-            format!("{}landed, but the floor's checkout could not be removed: {}", parts.first().map_or(String::new(), |p| format!("{}; ", p)), e)
+            format!("{}landed, but the branch's checkout could not be removed: {}", parts.first().map_or(String::new(), |p| format!("{}; ", p)), e)
         })?;
-        parts.push("floor removed".into());
+        parts.push("branch removed".into());
     }
     if delete_branch {
         match git(&ground, &["branch", "-d", branch]) {
@@ -1027,7 +1027,7 @@ pub fn delete(worktree: &str, branch: Option<&str>, keep_branch: bool, force: bo
             Ok(_) => parts.push(if copy { "copy removed" } else { "worktree removed" }.to_string()),
             Err(e) if !force => {
                 return Err(format!(
-                    "the floor's checkout can't be removed: {} — nothing was changed (--force removes it anyway, discarding that work)",
+                    "the branch's checkout can't be removed: {} — nothing was changed (--force removes it anyway, discarding that work)",
                     e
                 ))
             }
@@ -1200,7 +1200,7 @@ mod tests {
         // Dirty ground (tracked file) → refused
         commit(&repo, "g.txt", "1");
         std::fs::write(repo.join("g.txt"), "2").unwrap();
-        assert!(land_(&w, "feature", Some("main"), false, false).unwrap_err().contains("ground checkout has uncommitted"));
+        assert!(land_(&w, "feature", Some("main"), false, false).unwrap_err().contains("main checkout has uncommitted"));
         git(&repo, &["checkout", "--", "g.txt"]).unwrap();
 
         // --keep-floor merges (ground diverged → merge commit) and keeps the worktree
@@ -1210,7 +1210,7 @@ mod tests {
         // More work, landed again: this time the floor goes and the branch with it
         commit(&wt, "b.txt", "b");
         let out = land_(&w, "feature", Some("main"), true, false).unwrap();
-        assert!(out.contains("merged") && out.contains("floor removed") && out.contains("deleted"), "{}", out);
+        assert!(out.contains("merged") && out.contains("branch removed") && out.contains("deleted"), "{}", out);
         assert!(repo.join("b.txt").exists() && !wt.exists());
         assert!(rev(&repo, "refs/heads/feature").is_none());
 
@@ -1343,7 +1343,7 @@ mod tests {
         std::fs::create_dir_all(project.join(".git/closed")).unwrap();
         let closed = fake_gh(&project.join(".git/closed"), &open(&fix).replace("OPEN", "MERGED"));
         assert!(prepare_pr(Some(p), &scene, None, "12", false, &[], Some(&closed), "auto").unwrap_err().contains("isn't open"));
-        assert!(prepare_pr(Some(p), &scene, None, "#12", false, &[12], Some(&gh), "auto").unwrap_err().contains("already on a floor"));
+        assert!(prepare_pr(Some(p), &scene, None, "#12", false, &[12], Some(&gh), "auto").unwrap_err().contains("already on a branch"));
         std::fs::create_dir_all(project.join(".git/moved")).unwrap();
         let moved = fake_gh(&project.join(".git/moved"), &open(&"0".repeat(40)));
         assert!(prepare_pr(Some(p), &scene, None, "12", false, &[], Some(&moved), "auto").unwrap_err().contains("changed while it was fetched"));
@@ -1442,7 +1442,7 @@ mod tests {
         std::fs::remove_file(c.join("untracked.txt")).unwrap();
         // Land: the work comes back into Ground's main; the copy goes
         let out = land(&w, "main", None, false, false, Some(r)).unwrap();
-        assert!(out.contains("merged") && out.contains("floor removed"), "{}", out);
+        assert!(out.contains("merged") && out.contains("branch removed"), "{}", out);
         assert!(repo.join("work.txt").exists() && !c.exists());
 
         // A copy on a new branch: landing creates it in the project; delete leaves branches alone

@@ -1,6 +1,6 @@
 // Backend Tauri falso: renderiza o frontend REAL no navegador, sem o app, para
 // conferir o visual (docs/design.md). Injetado antes da página pelo shot.cjs.
-// Cena fixa: Narrador (Claude, Maestro), Dev (Codex, trabalhando), Reviewer
+// Cena fixa: Narrador (Claude, Lead), Dev (Codex, trabalhando), Reviewer
 // (Claude, esperando por você), uma nota e um portal. Para outra cena, edite
 // `scene` e `out` abaixo. Comandos desconhecidos devolvem [] (listas) ou null.
 (() => {
@@ -9,7 +9,7 @@
   const W = "/home/gabriel/projetos/loja";
   const scene = {
     nodes: [
-      { id: "Narrador", node_type: "terminal", x: 0, y: 0, width: 560, height: 360, agent_type: "claude", label: "Narrador", cwd: W, maestro: true, role_name: "Director",
+      { id: "Narrador", node_type: "terminal", x: 0, y: 0, width: 560, height: 360, agent_type: "claude", label: "Narrador", cwd: W, maestro: true, role_name: "lead",
         premise: "Add a shopping cart with discount coupons to the store, with tests, and keep the README current." },
       { id: "Dev", node_type: "terminal", x: 660, y: -40, width: 560, height: 360, agent_type: "codex", label: "Dev", cwd: W, role_name: "Developer" },
       { id: "Reviewer", node_type: "terminal", x: 660, y: 400, width: 560, height: 300, agent_type: "claude", label: "Reviewer", cwd: W, role_name: "Reviewer" },
@@ -21,7 +21,7 @@
       { id: "p1", node_type: "portal", x: 1320, y: -40, width: 520, height: 420, url: "http://localhost:5173", label: "App" },
     ],
     // Two acts besides the ground (floors): the sidebar lists them under the scene
-    floors: [{ id: "cart", name: "Cart", branch: "floor/cart" }, { id: "review", name: "Review", branch: "floor/review" }],
+    floors: [{ id: "cart", name: "Cart", branch: "cart" }, { id: "review", name: "Review", branch: "review" }],
     edges: [
       { id: "e1", source: "Narrador", target: "Dev", edge_type: "agent-pipe" },
       { id: "e2", source: "Dev", target: "Reviewer", edge_type: "agent-pipe" },
@@ -59,14 +59,14 @@
       case "app_open": { const n = (window.__apps ||= []).push(args.command); return { url: `http://127.0.0.1:${41000 + n}/vnc.html`, program: args.command.split(" ")[0], via: "vnc" }; }
       case "app_close": (window.__appsClosed ||= []).push(args.url); return true;
       case "canvas_respond": (window.__responses ||= []).push(args); return null;
-      case "work_changes": return { dir: W, repo: true, branch: "floor/cart", files: [
+      case "work_changes": return { dir: W, repo: true, branch: "cart", files: [
         { path: "src/cart.ts", status: "modified", added: 84, removed: 3 },
         { path: "src/coupon.ts", status: "added", added: 41, removed: 0 },
         { path: "src/cart.test.ts", status: "modified", added: 22, removed: 1 },
         { path: "notes/plano.md", status: "untracked", added: null, removed: null } ] };
       // Earlier drafts (D41): three turns of Dev and one copy kept by the app
       case "drafts_list": { const t = Date.now(); return { dir: W, unavailable: null, drafts: [
-        { id: "d4", ts: t - 2 * 60000, terminal: "", label: "the narrator", reason: "before returning to the draft of Dev" },
+        { id: "d4", ts: t - 2 * 60000, terminal: "", label: "the user", reason: "before restoring Dev" },
         { id: "d3", ts: t - 6 * 60000, terminal: "Dev", label: "Dev", reason: "[narrater from Lead]: apply the coupon before the tax and cover it with a test" },
         { id: "d2", ts: t - 18 * 60000, terminal: "Dev", label: "Dev", reason: "Add a cart total that sums the items" },
         { id: "d1", ts: t - 41 * 60000, terminal: "Dev", label: "Dev", reason: "Read the repository and say how the cart works" } ] }; }

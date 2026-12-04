@@ -236,7 +236,7 @@ function toNode(n: SceneNode, base: NodeBase): AppNode {
     return {
       ...base,
       type: "portal" as const,
-      data: { url: n.url ?? "", label: n.label ?? "Portal", ...(n.app ? { app: n.app, appDir: n.app_dir ?? undefined } : {}) },
+      data: { url: n.url ?? "", label: n.label ?? "Browser", ...(n.app ? { app: n.app, appDir: n.app_dir ?? undefined } : {}) },
     };
   }
   return {
@@ -479,10 +479,10 @@ async function wakeLinked(name: string): Promise<void> {
 
 function uniquePortalLabel(nodes: AppNode[]): string {
   const taken = new Set(nodes.filter((n) => n.type === "portal").map((n) => (n.data as PortalNodeData).label));
-  if (!taken.has("Portal")) return "Portal";
+  if (!taken.has("Browser")) return "Browser";
   let i = 2;
-  while (taken.has(`Portal ${i}`)) i++;
-  return `Portal ${i}`;
+  while (taken.has(`Browser ${i}`)) i++;
+  return `Browser ${i}`;
 }
 
 export const useCanvasStore = create<CanvasStore>((set, get) => ({
@@ -530,7 +530,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
       slice = hydrate(await loadScene(name));
     } catch (e) {
       console.error(`can't start "${name}":`, e);
-      toast.error(`Couldn't open workspace "${name}": ${e}`);
+      toast.error(`Couldn't open scene "${name}": ${e}`);
       return;
     }
     if (sliceOf(name)) return; // woken meanwhile
@@ -909,7 +909,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
       sceneOpening();
     } catch (e) {
       console.error(`can't load "${name}":`, e);
-      toast.error(`Couldn't open workspace "${name}" — its file was left untouched; right-click it → Backups… to restore one: ${e}`);
+      toast.error(`Couldn't open scene "${name}" — its file was left untouched; right-click it → Backups… to restore one: ${e}`);
       return;
     }
     set({ ...slice, hydrated: true });

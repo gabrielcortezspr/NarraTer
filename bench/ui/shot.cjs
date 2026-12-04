@@ -63,23 +63,23 @@ const freePort = () =>
     await shoot("noite", "night");
     await shoot("historia", "day", "story");
     // The character's page (F6): Dev's story, then what it changed
-    const openDev = (p) => p.getByRole("button", { name: "Open Dev's page" }).click();
+    const openDev = (p) => p.getByRole("button", { name: "Open Dev's details" }).click();
     await shoot("personagem", "day", openDev);
     // Setting the scene from a premise (D35): the empty scene, and the premise page
     await shoot("cena-vazia", "day", "empty");
     await shoot("cena-vazia-noite", "night", "empty");
-    await shoot("premissa", "day", (p) => p.getByRole("button", { name: /The premise/ }).first().click());
-    await shoot("mudancas", "night", async (p) => { await openDev(p); await p.getByRole("tab", { name: "What changed" }).click(); });
-    await shoot("espiar", "day", (p) => p.getByRole("button", { name: "Reviewer waits for you: open the character's page", exact: true }).hover());
-    await shoot("espiar-noite", "night", (p) => p.getByRole("button", { name: "Dev is at work: open the character's page", exact: true }).hover());
+    await shoot("premissa", "day", (p) => p.getByRole("button", { name: /^Goal/ }).first().click());
+    await shoot("mudancas", "night", async (p) => { await openDev(p); await p.getByRole("tab", { name: "Changes" }).click(); });
+    await shoot("espiar", "day", (p) => p.getByRole("button", { name: "Reviewer needs you: open details", exact: true }).hover());
+    await shoot("espiar-noite", "night", (p) => p.getByRole("button", { name: "Dev is working: open details", exact: true }).hover());
     await shoot("rascunhos", "day", async (p) => {
-      await openDev(p); await p.getByRole("tab", { name: "Earlier drafts" }).click(); await p.waitForTimeout(400);
+      await openDev(p); await p.getByRole("tab", { name: "Earlier versions" }).click(); await p.waitForTimeout(400);
       await p.getByRole("button", { name: /Dev began a turn.*apply the coupon/ }).click(); await p.waitForTimeout(400);
-      await p.getByRole("button", { name: "Return the scene to this moment" }).click();
+      await p.getByRole("button", { name: "Restore the whole scene to here" }).click();
     });
     // The pile (D43): a post-it pulled out, the page turned over, the shelf pulled onto the desk
     await shoot("postit", "day", (p) => p.locator("button[title^=\"Equipe\"]").first().evaluate((e) => e.click()));
-    await shoot("verso", "night", (p) => p.getByRole("button", { name: "Turn the page over" }).first().evaluate((e) => e.click()));
+    await shoot("verso", "night", (p) => p.getByRole("button", { name: "Flip to history" }).first().evaluate((e) => e.click()));
     await shoot("prateleira", "day", async (p) => {
       const cam = p.locator("aside").getByRole("button", { name: /^Camera/ }).first();
       const b = await cam.boundingBox();

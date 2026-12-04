@@ -116,7 +116,7 @@ export default function FloorBar() {
     setMenu(null);
     try {
       await deleteFloor(id, force);
-      toast.success("Floor deleted — its branch and commits stay in the repository");
+      toast.success("Branch closed — its commits stay in the repository");
     } catch (e) {
       toast.error(String(e));
     }
@@ -163,7 +163,7 @@ export default function FloorBar() {
   const chip = (id: string, label: string, branch?: string | null, status?: FloorStatusLine | null) => {
     const active = currentFloor === id;
     const tip = [
-      branch ? `branch ${branch}` : id === GROUND ? "Ground floor" : null,
+      branch ? `branch ${branch}` : id === GROUND ? "main: the scene's own folder" : null,
       status ? describeStatus(status) : null,
       id === GROUND ? null : "right-click for more",
     ].filter(Boolean).join(" · ");
@@ -204,7 +204,7 @@ export default function FloorBar() {
       {(floors.length > 0 || creating) && <Layers size={11} className="text-ink-faint shrink-0" />}
       {floors.length > 0 && (
         <div className="flex items-center gap-1 overflow-x-auto min-w-0 [scrollbar-width:none]">
-          {chip(GROUND, "Ground", null, groundStatus)}
+          {chip(GROUND, "main", null, groundStatus)}
           {floors.map((f) => chip(f.id, f.name, f.branch, f.status))}
         </div>
       )}
@@ -223,9 +223,9 @@ export default function FloorBar() {
             placeholder="name, or #PR / PR link…"
             className="w-28 bg-surface border border-line-strong text-ink text-2xs rounded px-2 py-0.5 focus:outline-none focus:border-accent"
           />
-          <label className="flex items-center gap-1 text-2xs text-ink-muted select-none" title="Start the floor with a copy of the ground floor's layout">
+          <label className="flex items-center gap-1 text-2xs text-ink-muted select-none" title="Start the branch with a copy of the main layout">
             <input type="checkbox" checked={copyGround} onChange={(e) => setCopyGround(e.target.checked)} className="accent-accent" />
-            copy ground
+            copy layout
           </label>
           <button onClick={submit} disabled={busy} className="text-ok hover:text-ink"><Check size={11} /></button>
           <button onClick={() => { setCreating(false); setName(""); }} className="text-ink-muted hover:text-ink"><X size={11} /></button>
@@ -233,10 +233,10 @@ export default function FloorBar() {
       ) : (
         <button
           onClick={() => setCreating(true)}
-          title={sceneDir ? "New floor — a git worktree on its own branch when the directory is a repository" : "New floor"}
+          title={sceneDir ? "New branch — a git worktree on its own branch when the folder is a repository" : "New branch"}
           className="flex items-center gap-0.5 text-2xs text-ink-faint hover:text-accent-text shrink-0"
         >
-          <Plus size={11} /> {floors.length === 0 && "floor"}
+          <Plus size={11} /> {floors.length === 0 && "branch"}
         </button>
       )}
 
@@ -249,7 +249,7 @@ export default function FloorBar() {
           {menu.stage === "menu" && (
             <>
               <div className="px-3 py-1 text-2xs text-ink-muted break-all">
-                {menuFloor.branch ? `branch ${menuFloor.branch} · ${menuFloor.dir}` : "plain floor (shares the scene's directory)"}
+                {menuFloor.branch ? `branch ${menuFloor.branch} · ${menuFloor.dir}` : "plain copy (shares the scene's folder)"}
               </div>
               {menuFloor.pull_request && (
                 <div className="px-3 pb-1 flex flex-col gap-1 text-2xs">

@@ -1,4 +1,4 @@
-// O vocabulário do Narrador na tela (CLAUDE.md, "A identidade"; docs/design.md).
+// As palavras da tela (CLAUDE.md, "A identidade"; docs/design.md; simplificadas na D47).
 // Um lugar só para as palavras que contam a história: componentes importam daqui
 // em vez de escrever "Workspace", "Activity" ou "Needs you" soltos. O termo
 // técnico continua nos tooltips e na CLI.
@@ -7,65 +7,63 @@ import type { SessionStatus } from "@/stores/terminals";
 export const WORDS = {
   scene: "Scene",
   scenes: "Scenes",
-  cast: "Cast of this scene",
-  storySoFar: "The story so far",
-  waiting: "Waiting on the narrator",
-  decides: "The narrator decides.",
-  narrateTo: "Narrate to",
-  margin: "In the margin",
-  // The character's page (F6)
-  pageStory: "The story",
-  pageChanges: "What changed",
+  cast: "Cast",
+  storySoFar: "Activity",
+  waiting: "Needs you",
+  decides: "You decide.",
+  narrateTo: "Send to",
+  margin: "Notes",
+  // The agent's page (F6)
+  pageStory: "Activity",
+  pageChanges: "Changes",
   pageChecks: "Checks",
   // What each turn cost, in tokens (D40)
-  whatItCost: "What it cost",
+  whatItCost: "Cost",
   // The camera follows whoever starts or ends a turn (I10)
-  followStory: "Follow the story",
+  followStory: "Follow activity",
   // The peek from the cast (I8)
-  onItsPage: "Open its page",
-  lastSaid: "Last said",
-  onItsScreen: "On its screen",
-  // Earlier drafts (D41): the folder as it was when each turn began
-  pageDrafts: "Earlier drafts",
-  returnToDraft: "Return to this draft",
-  returnScene: "Return the scene to this moment",
-  draftsLimit: "Only files go back. What left the desk (a post, an e-mail, a push) and what the character remembers stay as they are.",
-  // Setting the scene from a premise (D35)
-  premise: "The premise",
-  setScene: "Set the scene",
-  premiseAsk: "What is this scene about?",
-  premiseHint: "Say what you want done. The Director casts the scene, opens what it needs and begins.",
-  director: "Director",
-  redirect: "Give a new direction",
-  // A pilha do personagem, a prateleira e os atos (D43)
-  shelf: "On the shelf",
-  shelfHint: "Drag onto the desk, or click to place in view",
-  acts: "Acts",
+  onItsPage: "Open details",
+  lastSaid: "Last message",
+  onItsScreen: "On screen",
+  // Earlier versions (D41): the folder as it was when each turn began
+  pageDrafts: "Earlier versions",
+  returnToDraft: "Restore this version",
+  returnScene: "Restore the whole scene to here",
+  draftsLimit: "Only files are restored. Anything sent outside (a post, an e-mail, a push) and what the agent remembers stay as they are.",
+  // Starting a scene from a goal (D35)
+  premise: "Goal",
+  setScene: "Start",
+  premiseAsk: "What should this scene get done?",
+  premiseHint: "Say what you want done. The Lead picks the agents, opens what it needs and starts.",
+  director: "Lead",
+  redirect: "Change the goal",
+  // Notes behind an agent, the shelf, the branches (D43, D47)
+  shelf: "Shelf",
+  shelfHint: "Drag onto the canvas, or click to add",
+  acts: "Branches",
   history: "history",
-  turnBack: "turn back",
-  putBack: "Put it back",
-  leaveOnDesk: "Leave on the desk",
-  stickTo: "Stick behind",
-  newPostIt: "a note",
-  readsHere: "reads here",
-  nobodyReads: "Nobody reads here yet. Draw a line to a character.",
-  watching: "is watching",
-  covered: "is covered",
+  turnBack: "back",
+  putBack: "Close",
+  leaveOnDesk: "Move to canvas",
+  stickTo: "Attach to",
+  newPostIt: "note",
+  readsHere: "can read this",
+  nobodyReads: "No agent can read this yet. Connect one.",
+  watching: "live",
+  covered: "covered",
+  // Lead mode: an agent that builds and runs a team (D47; was "Maestro")
+  lead: "Lead",
+  leadMode: "Lead mode",
+  browser: "Browser",
 } as const;
-
-/** Atos de uma cena, por extenso: "act one", "act two"… (o térreo é o primeiro). */
-export function actName(n: number): string {
-  const words = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-  return `act ${words[n - 1] ?? n}`;
-}
 
 /** Estados narrados como verbos; a cor do ponto continua sendo o sinal. */
 export const NARRATED: Record<SessionStatus, string> = {
-  spawning: "enters the scene",
-  running: "is at work",
+  spawning: "is starting",
+  running: "is working",
   idle: "is ready",
-  attention: "waits for you",
-  exited: "has left the scene",
+  attention: "needs you",
+  exited: "has exited",
 };
 
 /** An acceptance check (`ask --check`, D24) that failed: also waits on the narrator (F4). */

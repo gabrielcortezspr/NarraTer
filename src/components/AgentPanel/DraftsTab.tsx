@@ -46,8 +46,8 @@ export default function DraftsTab({ id, status, name }: { id: string; status: st
         <span className="font-mono truncate flex-1" title={view?.dir}>{view?.dir ?? "…"}</span>
         <button
           onClick={load}
-          title="Read the drafts again"
-          aria-label="Read the drafts again"
+          title="Read the versions again"
+          aria-label="Read the versions again"
           className="p-1 rounded-md hover:bg-hover hover:text-ink transition-colors"
         >
           <RotateCw size={12} className={loading ? "animate-spin" : ""} />
@@ -118,7 +118,7 @@ function DraftRow({
       <button onClick={onToggle} aria-expanded={open} className="w-full text-left px-5 py-2.5 hover:bg-hover transition-colors">
         <div className="flex items-baseline gap-2">
           <span className="font-serif text-[15px] text-ink truncate">
-            {kept ? "Kept by the narrator's desk" : `${d.label} began a turn`}
+            {kept ? "Saved by NarraTer" : `${d.label} began a turn`}
           </span>
           <span className="ml-auto shrink-0 text-[12px] text-ink-muted tabular-nums" title={new Date(d.ts).toLocaleString()}>
             {ago(d.ts)}
@@ -134,7 +134,7 @@ function DraftRow({
       {open && (
         <div className="pb-3">
           <div className="px-5 pt-1 text-2xs uppercase tracking-[0.08em] text-ink-muted">
-            {newest ? "Changed since this draft" : "What this turn changed"}
+            {newest ? "Changed since this version" : "What this turn changed"}
           </div>
           {files === null ? null : files.length === 0 ? (
             <p className="px-5 py-2 font-serif italic text-[13.5px] text-ink-muted">Nothing changed.</p>
@@ -145,9 +145,9 @@ function DraftRow({
             <div className="mx-5 mt-1 p-3 rounded-lg bg-warn/10 border border-warn/40">
               <p className="font-serif text-[14px] text-ink leading-snug">
                 {confirm === "scene"
-                  ? "Every character's folder goes back to how it was at this moment."
-                  : "The folder goes back to how it was in this draft."}{" "}
-                What's there now is kept as a draft first, so you can come back.
+                  ? "Every agent's folder goes back to how it was at this moment."
+                  : "The folder goes back to how it was in this version."}{" "}
+                What's there now is saved as a version first, so you can come back.
               </p>
               <div className="mt-2.5 flex gap-2">
                 <button
@@ -170,7 +170,7 @@ function DraftRow({
               <button
                 onClick={() => setConfirm("one")}
                 disabled={busy}
-                title={busy ? "Wait until the turn ends" : "Put the files back as they were in this draft"}
+                title={busy ? "Wait until the turn ends" : "Put the files back as they were in this version"}
                 className="flex items-center gap-1.5 h-8 px-3 rounded-md border border-line text-ink-2 text-[13px] hover:bg-hover hover:text-ink disabled:opacity-60 transition-colors"
               >
                 <Undo2 size={13} /> {WORDS.returnToDraft}
@@ -178,7 +178,7 @@ function DraftRow({
               {cast.length > 1 && (
                 <button
                   onClick={() => setConfirm("scene")}
-                  title="Every character of this scene goes back to its draft from this moment"
+                  title="Every agent of this scene goes back to its version from this moment"
                   className="h-8 px-3 rounded-md border border-line text-ink-2 text-[13px] hover:bg-hover hover:text-ink transition-colors"
                 >
                   {WORDS.returnScene}

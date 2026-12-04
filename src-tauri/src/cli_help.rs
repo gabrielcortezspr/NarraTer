@@ -29,52 +29,52 @@ Usage:
   narrater recall [thread] [--turns N | --last day|week|month | --from DATE [--to DATE] | --all] [--json]
                                                    (NarraTer Chat only) What a chat thread remembers
   narrater recall list | recall attachment ID      (NarraTer Chat only) The seven threads; fetch an attachment
-  narrater portal create URL ["Name"] [--size WxH]  Open a browser portal next to you, connected to you
+  narrater browser create URL ["Name"] [--size WxH]  Open a browser next to you, connected to you
   narrater camera look ["Camera"]                  A frame from a camera wired to you, as a PNG path
   narrater app open "COMMAND" ["Name"]             Run a desktop program (gimp…) as a page next to you
-  narrater portal snapshot "Portal"                Elements with refs (@e1, @e2…) to use as selectors
-  narrater portal click|hover|focus "Portal" @e3   Act on a ref, CSS selector or x,y
-  narrater portal fill "Portal" @e2 "text"         Clear a field and type into it
-  narrater portal type "Portal" [@e2] "text"       Type into the focused (or given) element
-  narrater portal key "Portal" "Enter"             Press a key (ctrl+a, shift+tab…)
-  narrater portal navigate "Portal" "url"          Go to a URL (also: info, screenshot, text, html, evaluate…)
-                                                   Run `narrater help portal` for every portal command
-  narrater recruit "Name" [--preset P] [--model M] [--role R] [--floor F] [--workspace W] [--command C] [--dir PATH]
-                                                   (Maestro only) Spawn a teammate, auto-connected to you
+  narrater browser snapshot "Browser"                Elements with refs (@e1, @e2…) to use as selectors
+  narrater browser click|hover|focus "Browser" @e3   Act on a ref, CSS selector or x,y
+  narrater browser fill "Browser" @e2 "text"         Clear a field and type into it
+  narrater browser type "Browser" [@e2] "text"       Type into the focused (or given) element
+  narrater browser key "Browser" "Enter"             Press a key (ctrl+a, shift+tab…)
+  narrater browser navigate "Browser" "url"          Go to a URL (also: info, screenshot, text, html, evaluate…)
+                                                   Run `narrater help browser` for every browser command
+  narrater recruit "Name" [--preset P] [--model M] [--role R] [--branch F] [--scene W] [--command C] [--dir PATH]
+                                                   (Lead only) Spawn a teammate, auto-connected to you
   narrater recruit ["New Name"] --preset P --replace "Old"
-                                                   (Maestro only) Swap which agent runs on a teammate, in place
+                                                   (Lead only) Swap which agent runs on a teammate, in place
   narrater team templates                          Team shapes the generator knows, with when each pays off
   narrater team create --template T --task "..." --reason "why a team" [--check "CMD"] [--model M]
                                                    Build a whole team at once: terminals, wiring and notes
-  narrater dismiss "Name"                          (Maestro only) Stop and remove a connected teammate
-  narrater preset list                             (Maestro only) List agent presets for --preset
-  narrater role list | show "Name"                 (Maestro only) List roles / print a role's full prompt
-  narrater role create "Name" "Prompt"             (Maestro only) Add a role preset
-  narrater role write "Name" "Prompt"              (Maestro only) Replace a role's prompt
-  narrater role edit "Name" "old" "new"            (Maestro only) Replace a substring within a role's prompt
-  narrater role assign "Recruit" "Role" | --none   (Maestro only) Reassign a teammate's role (restarts it)
-  narrater role delete "Name" [--force]            (Maestro only) Delete a role; --force unassigns it first
-  narrater notify "message"                        (Maestro only) Send the user a desktop notification
-  narrater workspace create "Name" --dir PATH [--from "Source"] [--group G] [--folder F]
-                                                   (Maestro only) New workspace rooted at PATH (optionally cloning another)
-  narrater workspace list | rename "Old" "New" | move "Name" --group G | --folder F | --root
-                                                   (Maestro only) The sidebar hierarchy; rename; refile
-  narrater floor create "Name" [--branch B] [--existing-branch] [--copy] [--no-git] [--copy-ground]
-                                                   (Maestro only) New floor of this workspace — a git worktree when possible
-  narrater floor create ["Name"] --pull-request NUMBER|URL [--copy] [--copy-ground]
-                                                   (Maestro only) New floor reviewing an open pull request
-  narrater floor list                              (Maestro only) Ground + floors with branch, path, node count, status
-  narrater floor status ["Text"] [--state working|blocked|review|done] [--progress 2/5] [--clear]
-                                                   Post (or print) your floor's status line; --floor "F" is Maestro only
-  narrater floor land "Name" [--into BRANCH] [--delete-branch] [--keep-floor]
-                                                   (Maestro only, from Ground, only when the user asks) Land a floor's branch
-  narrater floor delete "Name" [--keep-branch] [--force]
-                                                   (Maestro only, from Ground, only when the user asks) Remove a floor
-  narrater routine list | show "Name"              (Maestro only) Scheduled routines of this scene
+  narrater dismiss "Name"                          (Lead only) Stop and remove a connected teammate
+  narrater preset list                             (Lead only) List agent presets for --preset
+  narrater role list | show "Name"                 (Lead only) List roles / print a role's full prompt
+  narrater role create "Name" "Prompt"             (Lead only) Add a role preset
+  narrater role write "Name" "Prompt"              (Lead only) Replace a role's prompt
+  narrater role edit "Name" "old" "new"            (Lead only) Replace a substring within a role's prompt
+  narrater role assign "Recruit" "Role" | --none   (Lead only) Reassign a teammate's role (restarts it)
+  narrater role delete "Name" [--force]            (Lead only) Delete a role; --force unassigns it first
+  narrater notify "message"                        (Lead only) Send the user a desktop notification
+  narrater scene create "Name" --dir PATH [--from "Source"] [--group G] [--folder F]
+                                                   (Lead only) New scene rooted at PATH (optionally cloning another)
+  narrater scene list | rename "Old" "New" | move "Name" --group G | --folder F | --root
+                                                   (Lead only) The sidebar hierarchy; rename; refile
+  narrater branch create "Name" [--git-branch NAME] [--existing-branch] [--copy] [--no-git] [--copy-main]
+                                                   (Lead only) New branch of this scene — a git worktree when possible
+  narrater branch create ["Name"] --pull-request NUMBER|URL [--copy] [--copy-main]
+                                                   (Lead only) New branch reviewing an open pull request
+  narrater branch list                              (Lead only) main + branches with git branch, path, node count, status
+  narrater branch status ["Text"] [--state working|blocked|review|done] [--progress 2/5] [--clear]
+                                                   Post (or print) your branch's status line; --branch "F" is Lead only
+  narrater branch land "Name" [--into GIT_BRANCH] [--delete-branch] [--keep-open]
+                                                   (Lead only, from main, only when the user asks) Land a branch into git
+  narrater branch delete "Name" [--keep-branch] [--force]
+                                                   (Lead only, from main, only when the user asks) Remove a branch
+  narrater routine list | show "Name"              (Lead only) Scheduled routines of this scene
   narrater routine create "Name" --command "..." <schedule> [options]
-                                                   (Maestro only) Schedule a prompt/command (default target: you)
-  narrater routine edit "Name" [flags]             (Maestro only) Change only the fields you pass
-  narrater routine enable|disable|run|delete "Name" (Maestro only) Resume, pause, fire now, remove
+                                                   (Lead only) Schedule a prompt/command (default target: you)
+  narrater routine edit "Name" [flags]             (Lead only) Change only the fields you pass
+  narrater routine enable|disable|run|delete "Name" (Lead only) Resume, pause, fire now, remove
                                                    Schedules: --every 30m | --daily 09:00 | --weekly mon,fri@09:00 | --once "2026-06-20 15:00"
                                                    Options: --terminal "Name" | --reminder | --count N | --until DATE | --pre-run "..." | --no-notify | --disabled
   narrater debug                                   Diagnose connection issues
@@ -85,6 +85,13 @@ backslash to send them literally (\\n delivers \n)."#;
 
 /// `narrater help <command>`.
 pub fn topic(name: &str) -> Option<&'static str> {
+    // Names before D47 still answer
+    let name = match name {
+        "portal" => "browser",
+        "floor" => "branch",
+        "workspace" => "scene",
+        n => n,
+    };
     Some(match name {
         "ask" => r#"Usage:
   narrater ask "Agent" "prompt" [--timeout SECONDS] [--no-wait] [--check "CMD"]
@@ -213,57 +220,57 @@ Dates are local; --to includes that whole day. Attachments have stable ids:
         "camera" => r#"Usage:
   narrater camera look ["Camera"]   take a frame from a camera wired to you; prints the PNG's path
 
-The narrator can put the computer's camera on the desk, as a page. Wire it to
+The user can put the computer's camera on the canvas, as a page. Wire it to
 you and `look` saves what it sees right now as a PNG; open the path to see it.
 Without a name, the only camera wired to you is used."#,
         "app" => r#"Usage:
   narrater app open "COMMAND" ["Name"]   run a desktop program as a page next to you, connected to you
-  narrater app close "Name"              stop the program and take its page off the desk
+  narrater app close "Name"              stop the program and remove its page
 
 The program (gimp, libreoffice --calc, a GUI you are building) runs on a
-screen of its own and shows on the desk as a page; the narrator sees and uses
-it there. Drive it like a portal: `narrater portal screenshot "Name"` to see
-it, `narrater portal click "Name" 350,200` (coordinates: a program has no
-@refs), `narrater portal type "Name" "text"`, `narrater portal key "Name"
+screen of its own and shows on the canvas as a page; the user sees and uses
+it there. Drive it like a browser: `narrater browser screenshot "Name"` to see
+it, `narrater browser click "Name" 350,200` (coordinates: a program has no
+@refs), `narrater browser type "Name" "text"`, `narrater browser key "Name"
 "ctrl+s"`. Needs xpra 4+ (xpra-html5), or Xvfb + x11vnc + websockify + novnc.
 
 A web server you start (npm run dev, jupyter…) needs nothing: when it starts
 serving, its page opens next to you by itself."#,
-        "portal" => r#"Usage:
-  narrater portal create URL ["Name"] [--size WxH]   new portal next to you, connected to you
-  narrater portal edit "Portal" --url URL            point a portal at a new URL
-  narrater portal close "Portal"                     remove a portal (only on explicit user request)
+        "browser" => r#"Usage:
+  narrater browser create URL ["Name"] [--size WxH]   new browser next to you, connected to you
+  narrater browser edit "Browser" --url URL            point a browser at a new URL
+  narrater browser close "Browser"                     remove a browser (only on explicit user request)
 
-  narrater portal snapshot "Portal"                  elements with refs (@e1…) + viewport, url, title
-  narrater portal info "Portal"                      url, title, viewport
-  narrater portal screenshot "Portal"                PNG of the viewport; prints its path
-  narrater portal check "Portal"                     peek: same as screenshot
+  narrater browser snapshot "Browser"                  elements with refs (@e1…) + viewport, url, title
+  narrater browser info "Browser"                      url, title, viewport
+  narrater browser screenshot "Browser"                PNG of the viewport; prints its path
+  narrater browser check "Browser"                     peek: same as screenshot
 
-  narrater portal navigate "Portal" "url"
-  narrater portal click "Portal" @e3                 ref, CSS selector or x,y
-  narrater portal fill "Portal" @e2 "text"           clear the field, then type
-  narrater portal type "Portal" [@e2] "text"         append to the focused (or given) element
-  narrater portal key "Portal" "Enter"               Enter, Tab, Escape, Backspace, Arrow*, ctrl+a, shift+tab…
-  narrater portal hover|focus "Portal" @e3
-  narrater portal select "Portal" @e5 "Option"       pick a <select> option by text or value
-  narrater portal check|uncheck "Portal" @e6         set a checkbox
-  narrater portal selectall|clear "Portal" [@e2]     on the focused (or given) field
-  narrater portal scroll "Portal" down 300 [@e5|x,y] up/down/left/right, at the viewport center or a target
-  narrater portal scrollintoview "Portal" @e10
-  narrater portal drag "Portal" @e3 @e7
-  narrater portal text "Portal" @e1                  element text
-  narrater portal html "Portal"                      full page HTML
-  narrater portal evaluate "Portal" "js"             run JavaScript, print the result
-  narrater portal wait "Portal" @e3 [timeoutMs]      wait for an element (default 5000ms)
-  narrater portal logs-start "Portal"                start capturing console output
-  narrater portal logs "Portal"                      read (and clear) captured console output
-  narrater portal resize "Portal" 390 844            set the CSS viewport (responsive QA)
-  narrater portal ua "Portal" [preset]               ios, android, firefox-android, edge-android,
+  narrater browser navigate "Browser" "url"
+  narrater browser click "Browser" @e3                 ref, CSS selector or x,y
+  narrater browser fill "Browser" @e2 "text"           clear the field, then type
+  narrater browser type "Browser" [@e2] "text"         append to the focused (or given) element
+  narrater browser key "Browser" "Enter"               Enter, Tab, Escape, Backspace, Arrow*, ctrl+a, shift+tab…
+  narrater browser hover|focus "Browser" @e3
+  narrater browser select "Browser" @e5 "Option"       pick a <select> option by text or value
+  narrater browser check|uncheck "Browser" @e6         set a checkbox
+  narrater browser selectall|clear "Browser" [@e2]     on the focused (or given) field
+  narrater browser scroll "Browser" down 300 [@e5|x,y] up/down/left/right, at the viewport center or a target
+  narrater browser scrollintoview "Browser" @e10
+  narrater browser drag "Browser" @e3 @e7
+  narrater browser text "Browser" @e1                  element text
+  narrater browser html "Browser"                      full page HTML
+  narrater browser evaluate "Browser" "js"             run JavaScript, print the result
+  narrater browser wait "Browser" @e3 [timeoutMs]      wait for an element (default 5000ms)
+  narrater browser logs-start "Browser"                start capturing console output
+  narrater browser logs "Browser"                      read (and clear) captured console output
+  narrater browser resize "Browser" 390 844            set the CSS viewport (responsive QA)
+  narrater browser ua "Browser" [preset]               ios, android, firefox-android, edge-android,
                                                      chrome, firefox, edge, desktop; omit to read
 
 Workflow: snapshot → act with refs → snapshot again to verify (refs go stale
 when the page changes). Prefer snapshot + refs over screenshot + coordinates.
-Only portals connected to you are reachable (`narrater list`)."#,
+Only browsers connected to you are reachable (`narrater list`)."#,
         "team" => r#"Usage:
   narrater team templates
   narrater team create --template T --task "..." --reason "why a team" [--check "CMD"]
@@ -274,7 +281,7 @@ The team generator. One command builds a whole team next to you: the
 terminals (agent, model, role), the wiring between them and two notes — the
 task (with its acceptance check) for everyone, and why this team (for you).
 
-Who may: a Maestro terminal (the crown in its header), or any agent when the
+Who may: a Lead terminal (the crown in its header), or any agent when the
 user turned on Automatic teams in NarraTer. Members of a generated team can't
 generate teams of their own.
 
@@ -296,7 +303,7 @@ Otherwise do it yourself: `--template solo` only records that decision.
   --name       team name (default: the template's), used in note names
   --preset     agent for every member (default: yours); --model its model
   --count      members for readers / parallel-devs (2–5)
-  --isolate    each writer works in its own git worktree (a floor)
+  --isolate    each writer works in its own git worktree (a git branch)
 
 --spec takes the whole team as JSON instead, for custom shapes:
   {"name": "Checkout", "task": "...", "check": "make test", "reason": "...",
@@ -308,10 +315,10 @@ Otherwise do it yourself: `--template solo` only records that decision.
 "me" is you; without "edges", every member is wired to you.
 Removing a team is not automated yet: dismiss its members one by one."#,
         "recruit" => r#"Usage:
-  narrater recruit "Name" [--preset P] [--model M] [--role R] [--floor F] [--workspace W] [--command C] [--dir PATH]
+  narrater recruit "Name" [--preset P] [--model M] [--role R] [--branch F] [--scene W] [--command C] [--dir PATH]
   narrater recruit ["New Name"] --preset P [--model M] --replace "Old"
 
-(Maestro only) Spawns a new terminal on the canvas next to you, names it and
+(Lead only) Spawns a new terminal on the canvas next to you, names it and
 connects it to you. Returns when the terminal exists; the agent may still be
 booting, and your first `narrater ask` simply waits until it is ready.
 
@@ -327,12 +334,12 @@ ask it instead of recruiting a duplicate.
   --role     an existing role (`narrater role list`); the recruit boots with
              its prompt as CLAUDE.md / AGENTS.md
   --command  override the program; matching a preset's program uses that preset
-  --floor    put it on another floor of this workspace ("Ground" for the
-             ground level); without --dir it works in that floor's worktree
-  --workspace  put it in another workspace (its ground, or --floor there;
-             `narrater workspace list` shows them). It starts in that
-             workspace's directory and runs with it — the workspace starts
-             running if it wasn't. You address it as `Name @ Workspace`,
+  --branch    put it on another branch of this scene ("main" for the
+             scene itself); without --dir it works in that branch's worktree
+  --scene  put it in another scene (its main, or --branch there;
+             `narrater scene list` shows them). It starts in that
+             scene's directory and runs with it — the scene starts
+             running if it wasn't. You address it as `Name @ Scene`,
              exactly as `narrater list` prints it
   --dir      working directory (must exist); default: yours
 
@@ -343,7 +350,7 @@ optional; the positional name renames it."#,
         "dismiss" => r#"Usage:
   narrater dismiss "Name"
 
-(Maestro only) Stops a connected teammate's process and removes its terminal.
+(Lead only) Stops a connected teammate's process and removes its terminal.
 Notes wired only to it become unreachable from the CLI — to swap its agent,
 use `narrater recruit --replace` instead."#,
         "role" => r#"Usage:
@@ -355,7 +362,7 @@ use `narrater recruit --replace` instead."#,
   narrater role assign "Recruit" "Role" | narrater role assign "Recruit" --none
   narrater role delete "Name" [--force]
 
-(Maestro only) Role presets are the instructions a recruit boots with
+(Lead only) Role presets are the instructions a recruit boots with
 (<your_assigned_role> in its CLAUDE.md / AGENTS.md). Be specific: name and
 prompt should leave no doubt about the recruit's scope, and tell it to run
 `narrater list` before asking anyone anything. `assign` restarts the recruit
@@ -363,80 +370,82 @@ with the new role (connections kept, chat history lost)."#,
         "preset" => r#"Usage:
   narrater preset list
 
-(Maestro only) Lists the agent presets you can pass to `recruit --preset`."#,
+(Lead only) Lists the agent presets you can pass to `recruit --preset`."#,
         "notify" => r#"Usage:
   narrater notify "message"
 
-(Maestro only) Sends the user a desktop notification. Only when the user asked
+(Lead only) Sends the user a desktop notification. Only when the user asked
 to be notified — otherwise assume they're following along on the canvas."#,
-        "workspace" => r#"Usage:
-  narrater workspace list
-  narrater workspace create "Name" --dir PATH [--from "Source"] [--group "G"] [--folder "F"] [--root]
-  narrater workspace rename "Current" "New"
-  narrater workspace move "Name" --group "G" | --folder "F" | --root
+        "scene" => r#"Usage:
+  narrater scene list
+  narrater scene create "Name" --dir PATH [--from "Source"] [--group "G"] [--folder "F"] [--root]
+  narrater scene rename "Current" "New"
+  narrater scene move "Name" --group "G" | --folder "F" | --root
 
-(Maestro only) Workspaces are the canvases in the sidebar, each rooted in a
-project directory. Creation is silent: the new workspace appears in the
+(Lead only) Scenes are the canvases in the sidebar, each rooted in a
+project directory. Creation is silent: the new scene appears in the
 sidebar and its terminals start when the user opens it. The directory must
 already exist (create it, and `git init` if wanted, first).
 
---from clones an existing workspace: its whole layout (terminals, notes,
-floors, connections) with every path under the source's directory retargeted
-onto PATH; terminals start fresh, and floors come over as plain floors.
+--from clones an existing scene: its whole layout (terminals, notes,
+branches, connections) with every path under the source's directory retargeted
+onto PATH; terminals start fresh, and branches come over as plain branches.
 --group files it under a sidebar group; --folder in a folder (matched
 anywhere, created at the root when missing; with --group, inside that group;
 with --root, only root folders). `move` refiles; --root alone moves it out of
 any group or folder. There is no delete command — that stays in the UI."#,
-        "floor" => r#"Usage:
-  narrater floor list
-  narrater floor create "Name" [--branch NAME] [--existing-branch] [--copy] [--no-git] [--copy-ground]
-  narrater floor create ["Name"] --pull-request NUMBER|URL [--copy] [--copy-ground]
-  narrater floor status ["Text"] [--state working|blocked|review|done] [--progress 2/5] [--floor "F"] [--clear]
-  narrater floor land "Name" [--into BRANCH] [--delete-branch] [--keep-floor]
-  narrater floor delete "Name" [--keep-branch] [--force]
+        "branch" => r#"Usage:
+  narrater branch list
+  narrater branch create "Name" [--git-branch NAME] [--existing-branch] [--copy] [--no-git] [--copy-main]
+  narrater branch create ["Name"] --pull-request NUMBER|URL [--copy] [--copy-main]
+  narrater branch status ["Text"] [--state working|blocked|review|done] [--progress 2/5] [--branch "Name"] [--clear]
+  narrater branch land "Name" [--into GIT_BRANCH] [--delete-branch] [--keep-open]
+  narrater branch delete "Name" [--keep-branch] [--force]
 
-(Maestro only, except `status`) A floor is a separate canvas inside this workspace. When the
-workspace directory is a git repository, the floor gets its own git worktree
-on its own branch (default: a slug of the name), so a teammate can work there
-without touching the ground checkout. Otherwise it's a plain floor sharing the
-directory, and the answer says why.
+(Lead only, except `status`) A branch is a separate canvas inside this
+scene. When the scene directory is a git repository, the branch gets its own
+git worktree on its own git branch (default: a slug of the name), so a
+teammate can work there without touching the main checkout. Otherwise it's a
+plain branch sharing the directory, and the answer says why. "main" is the
+scene's own canvas and directory.
 
-  --branch NAME         branch for the worktree (fails if it already exists)
-  --existing-branch     check out an existing branch instead (not the one
-                        Ground has checked out — add --copy for that)
+  --git-branch NAME     git branch for the worktree (fails if it already exists)
+  --existing-branch     check out an existing git branch instead (not the one
+                        main has checked out — add --copy for that)
   --copy                a full copy of the repository instead of a worktree,
                         only where the disk clones instantly (btrfs/XFS); it
-                        can share Ground's branch, and landing brings its work back
-  --no-git              skip isolation and share the ground directory
-  --copy-ground         start with a copy of the ground floor's layout
+                        can share main's git branch, and landing brings its
+                        work back
+  --no-git              skip isolation and share the main directory
+  --copy-main           start with a copy of main's layout
 
 --pull-request reviews an open pull/merge request (42, #42 or its link): the
-host's CLI (gh or glab, signed in) says where it comes from, its branch is
-brought into the project and checked out on the floor (named #42 and its title).
-From the project's own repository the floor has that branch, so pushes reach
-the pull request; from a fork it gets a copy of the commits as pr-42.
-Refused when the pull request isn't open, is already on a floor, moved while
-fetched, or your local branch of that name went its own way or pushes
-somewhere else. --branch, --existing-branch and --no-git don't apply.
+host's CLI (gh or glab, signed in) says where it comes from, its git branch is
+brought into the project and checked out on the new branch (named #42 and its
+title). From the project's own repository the worktree has that git branch, so
+pushes reach the pull request; from a fork it gets a copy of the commits as
+pr-42. Refused when the pull request isn't open, is already on a branch, moved
+while fetched, or your local git branch of that name went its own way or
+pushes somewhere else. --git-branch, --existing-branch and --no-git don't apply.
 
-Staff a floor without leaving yours: `narrater recruit "Name" --floor "F"` —
-the recruit works in the floor's worktree and stays connected to you, so ask
-and check work across floors.
+Staff a branch without leaving yours: `narrater recruit "Name" --branch "F"` —
+the recruit works in the branch's worktree and stays connected to you, so ask
+and check work across branches.
 
-status — the one line the user sees on a floor's chip. Any terminal posts it
-for the floor it is on; only the Maestro may name another with --floor
-("Ground" for the ground level). --state defaults to working; moving into
-blocked, review or done notifies the user. --progress takes 2/5, 40% or 0.4.
-Without text (or flags) it prints the current status; --clear removes it.
+status — the one line the user sees on a branch's chip. Any terminal posts it
+for the branch it is on; only the Lead may name another with --branch
+("main" for main). --state defaults to working; moving into blocked, review
+or done notifies the user. --progress takes 2/5, 40% or 0.4. Without text (or
+flags) it prints the current status; --clear removes it.
 
-land — ONLY when the user asks, from a terminal on Ground. Removes the floor
-and keeps its branch in the project; --into BRANCH also merges it there
-(--delete-branch then deletes the floor's branch); --keep-floor leaves the
-floor in place. Refused, with nothing changed, on uncommitted work on the
-floor or the ground, or when the merge would conflict (the files are named).
+land — ONLY when the user asks, from a terminal on main. Removes the branch
+and keeps its git branch in the project; --into GIT_BRANCH also merges it there
+(--delete-branch then deletes the branch's git branch); --keep-open leaves the
+branch in place. Refused, with nothing changed, on uncommitted work on the
+branch or on main, or when the merge would conflict (the files are named).
 
-delete — ONLY when the user asks, from Ground. Removes the floor, everything
-on it and its worktree, and deletes its branch unless --keep-branch. A
+delete — ONLY when the user asks, from main. Removes the branch, everything
+on it and its worktree, and deletes its git branch unless --keep-branch. A
 worktree with uncommitted work is refused unless --force (which discards it)."#,
         "routine" => r#"Usage:
   narrater routine list
@@ -445,7 +454,7 @@ worktree with uncommitted work is refused unless --force (which discards it)."#,
   narrater routine edit "Name" [--id PREFIX] [--name "New"] [--command ...] [schedule] [options]
   narrater routine enable|disable|run|delete "Name" [--id PREFIX]
 
-(Maestro only) Routines fire a command — a shell command or a prompt for an
+(Lead only) Routines fire a command — a shell command or a prompt for an
 agent — into a terminal of this scene on a schedule, or show a desktop
 reminder. Delivery waits until the terminal is idle, like `ask`.
 

@@ -121,7 +121,7 @@ export async function initActivity(): Promise<() => void> {
     // A character finished a task you gave it (D30): it reports back
     if (e.kind === "finished") {
       toast.story(e.label, firstLines(e.text) ?? (e.detail ? e.detail.replace(/^took/, "It took") + "." : ""), {
-        label: "Read the story",
+        label: "Open activity",
         run: () => useActivityStore.setState({ open: true, terminal: e.terminal, ask: null, kind: "all" }),
       });
     }

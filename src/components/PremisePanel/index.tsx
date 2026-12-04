@@ -69,7 +69,7 @@ export default function PremisePanel() {
             </div>
             <button
               onClick={() => setOpen(false)}
-              aria-label="Close the premise"
+              aria-label="Close the goal"
               className="shrink-0 p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-hover transition-colors"
             >
               <X size={15} />
@@ -91,7 +91,7 @@ export default function PremisePanel() {
                 </blockquote>
                 {dd.cue && (
                   <p className="mt-2 font-serif italic text-[13px] text-ink-muted">
-                    {dd.label} {NARRATED[sessions[director.id]?.status ?? "spawning"]}; the premise goes to them as soon as they are ready.
+                    {dd.label} {NARRATED[sessions[director.id]?.status ?? "spawning"]}; the goal goes to them as soon as they are ready.
                   </p>
                 )}
 
@@ -116,9 +116,9 @@ export default function PremisePanel() {
                   })}
                 </Section>
 
-                <Section title="On the table">
+                <Section title="Open">
                   {portals.length === 0 ? (
-                    <p className="px-1.5 font-serif italic text-[13px] text-ink-muted">No portals yet.</p>
+                    <p className="px-1.5 font-serif italic text-[13px] text-ink-muted">No browsers yet.</p>
                   ) : (
                     portals.map((n) => {
                       const d = n.data as PortalNodeData;
@@ -149,10 +149,10 @@ export default function PremisePanel() {
                     <button
                       onClick={redirect}
                       disabled={!direction.trim()}
-                      title="Replaces the premise and tells the Director (Ctrl+Enter)"
+                      title="Replaces the goal and tells the Lead (Ctrl+Enter)"
                       className="h-8 px-3 rounded-md bg-accent text-on-accent text-[13px] font-medium hover:bg-accent-dim disabled:opacity-50 transition-colors"
                     >
-                      Redirect the scene
+                      Update the goal
                     </button>
                     <button
                       onClick={() => useComposerStore.getState().open(director.id)}
