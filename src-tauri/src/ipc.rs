@@ -1178,6 +1178,19 @@ fn remove_legacy_files() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn me_checks_the_process_tree() {
+        let me = std::process::id() as i32;
+        let parent = std::os::unix::process::parent_id() as i32;
+        assert!(super::descends_from(me, me));
+        assert!(super::descends_from(me, parent));
+        let mut child = std::process::Command::new("sleep").arg("5").spawn().unwrap();
+        assert!(super::descends_from(child.id() as i32, me));
+        // A sibling (or anything outside the terminal) is not
+        assert!(!super::descends_from(parent, me));
+        let _ = child.kill();
+    }
+
     use super::*;
     use std::collections::{HashMap, HashSet, VecDeque};
     use std::os::unix::fs::MetadataExt;
