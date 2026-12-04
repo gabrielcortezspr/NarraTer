@@ -30,6 +30,7 @@ Usage:
                                                    (NarraTer Chat only) What a chat thread remembers
   narrater recall list | recall attachment ID      (NarraTer Chat only) The seven threads; fetch an attachment
   narrater portal create URL ["Name"] [--size WxH]  Open a browser portal next to you, connected to you
+  narrater camera look ["Camera"]                  A frame from a camera wired to you, as a PNG path
   narrater portal snapshot "Portal"                Elements with refs (@e1, @e2…) to use as selectors
   narrater portal click|hover|focus "Portal" @e3   Act on a ref, CSS selector or x,y
   narrater portal fill "Portal" @e2 "text"         Clear a field and type into it
@@ -208,6 +209,12 @@ the first chat message, when the thread color changes, and after a restart or
 a context compaction. Threads: blue, purple, pink, red, orange, yellow, green.
 Dates are local; --to includes that whole day. Attachments have stable ids:
 `recall attachment ID` prints a path you can open."#,
+        "camera" => r#"Usage:
+  narrater camera look ["Camera"]   take a frame from a camera wired to you; prints the PNG's path
+
+The narrator can put the computer's camera on the desk, as a page. Wire it to
+you and `look` saves what it sees right now as a PNG; open the path to see it.
+Without a name, the only camera wired to you is used."#,
         "portal" => r#"Usage:
   narrater portal create URL ["Name"] [--size WxH]   new portal next to you, connected to you
   narrater portal edit "Portal" --url URL            point a portal at a new URL

@@ -45,6 +45,10 @@ export default {
           rule: "var(--note-rule)",
           text: "var(--note-text)",
         },
+        folder: {
+          DEFAULT: "var(--folder-bg)",
+          line: "var(--folder-line)",
+        },
         agent: {
           shell: "var(--agent-shell)",
           claude: "var(--agent-claude)",

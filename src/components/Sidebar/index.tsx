@@ -3,7 +3,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   BookOpen, Plus, Pencil, Trash2, Check, X,
   ChevronLeft, ChevronRight, Keyboard, Users, Folder, FolderOpen, Square, Server, Container, History, Feather,
+  Camera, Globe, StickyNote, GitBranch,
 } from "lucide-react";
+import { pullFromShelf, readShelfFolders, writeShelfFolders, type ShelfItem } from "@/lib/shelf";
 import { toast } from "@/stores/toasts";
 import EnvironmentSheet from "@/components/EnvironmentSheet";
 import BackupsSheet from "@/components/BackupsSheet";
@@ -20,7 +22,7 @@ import { useTerminalsStore } from "@/stores/terminals";
 import { liveSlices } from "@/stores/canvas";
 import type { TerminalNodeData } from "@/stores/canvas";
 import { presetOf } from "@/lib/agents";
-import { WORDS, NARRATED, FAILED_CHECK, sceneNumeral } from "@/lib/narrative";
+import { WORDS, NARRATED, FAILED_CHECK, sceneNumeral, actName } from "@/lib/narrative";
 import { useActivityStore } from "@/stores/activity";
 import type { ActivityEvent } from "@/lib/tauri";
 import { useThemeStore, type ThemeChoice } from "@/lib/theme";
@@ -160,6 +162,22 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
           >
             <BookOpen size={14} />
           </button>
+          {list.slice(0, 9).map((name, i) => (
+            <button
+              key={name}
+              onClick={() => switchWorkspace(name)}
+              title={name}
+              aria-label={`Scene ${name}`}
+              className={`w-8 h-7 rounded-md font-serif text-[12.5px] tabular-nums transition-colors ${
+                name === current ? "bg-accent/10 text-accent-text font-semibold" : "text-ink-muted hover:text-ink hover:bg-hover"
+              }`}
+            >
+              {sceneNumeral(i + 1)}
+            </button>
+          ))}
+          <div className="w-6 my-1 border-t border-line" />
+          <ShelfSection compact />
+          <div className="w-6 my-1 border-t border-line" />
           <button
             onClick={() => setRoleManagerOpen(true)}
             title="Roles"
@@ -199,6 +217,7 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
                 const at = (group: string | null, folder: string | null) =>
                   list.filter((n) => (meta(n).group ?? null) === group && (meta(n).folder ?? null) === folder);
                 const renderItem = (name: string) => (
+                  <div key={name}>
                   <WorkspaceItem
                     key={name}
                     name={name}
@@ -220,6 +239,8 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
                       setContextMenu({ x: e.clientX, y: e.clientY, name });
                     }}
                   />
+                  {name === current && <ActsList />}
+                  </div>
                 );
                 const folderBlock = (f: string, group: string | null) => (
                   <div key={`f-${group}-${f}`} className="mt-1">
@@ -278,6 +299,8 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
           </div>
 
           <CastSection />
+
+          <ShelfSection />
 
           {/* Roles section */}
           <div className="px-3 pt-4 pb-1">
@@ -759,4 +782,159 @@ function ThemeSwitch() {
       ))}
     </div>
   );
+}
+
+/** The acts of the scene on screen (its floors): "act one" is the ground,
+    the floors follow, each with its branch. A click goes to that act. */
+function ActsList() {
+  const floors = useCanvasStore((s) => s.floors);
+  const currentFloor = useCanvasStore((s) => s.currentFloor);
+  const setFloor = useCanvasStore((s) => s.setFloor);
+  if (floors.length === 0) return null;
+  const acts = [{ id: "ground", name: "", branch: null as string | null | undefined }, ...floors];
+  return (
+    <div className="ml-[22px] pl-2.5 border-l border-line my-0.5" aria-label={WORDS.acts}>
+      {acts.map((f, i) => {
+        const on = currentFloor === f.id;
+        return (
+          <button
+            key={f.id}
+            onClick={() => setFloor(f.id)}
+            title={f.branch ? `${f.name || "Ground"} — on ${f.branch}` : f.name || "The ground floor"}
+            className={`flex items-baseline gap-2 w-full px-2 py-1 rounded-md text-left transition-colors ${
+              on ? "text-ink bg-hover" : "text-ink-2 hover:text-ink hover:bg-hover"
+            }`}
+          >
+            <span className={`font-serif italic text-[13px] shrink-0 ${on ? "text-accent-text" : "text-ink-muted"}`}>{actName(i + 1)}</span>
+            <span className="font-serif text-[13.5px] truncate">{f.name}</span>
+            {f.branch && (
+              <span className="ml-auto flex items-center gap-1 min-w-0 font-mono text-[11px] text-ink-muted truncate">
+                <GitBranch size={10} className="shrink-0" /> {f.branch}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const SHELF_ICON = { folder: Folder, camera: Camera, page: Globe, note: StickyNote } as const;
+
+/** A ghost of the thing being pulled, that follows the pointer. */
+function ghostOf(label: string): HTMLElement {
+  const g = document.createElement("div");
+  g.className =
+    "fixed left-0 top-0 z-[100] pointer-events-none px-3 py-1.5 rounded-lg bg-raised border border-line-strong shadow-float font-serif text-[13.5px] text-ink";
+  g.textContent = label;
+  return g;
+}
+
+/** "On the shelf" (D43): what the narrator pulls onto the desk — the scene's
+    folder and others kept here, the computer's camera, a web page, a note. */
+function ShelfSection({ compact = false }: { compact?: boolean }) {
+  const current = useWorkspacesStore((s) => s.current);
+  const sceneDir = useWorkspacesStore((s) => s.layout.scenes[s.current]?.dir ?? null);
+  const [folders, setFolders] = useState<string[]>(readShelfFolders);
+  const [adding, setAdding] = useState<string | null>(null);
+  const keep = (next: string[]) => { setFolders(next); writeShelfFolders(next); };
+
+  const items: { item: ShelfItem; label: string; sub?: string; kept?: boolean }[] = [
+    ...(sceneDir ? [{ item: { kind: "folder", path: sceneDir } as ShelfItem, label: baseName(sceneDir), sub: `${current}'s folder` }] : []),
+    ...folders
+      .filter((f) => f !== sceneDir)
+      .map((f) => ({ item: { kind: "folder", path: f } as ShelfItem, label: baseName(f), sub: f, kept: true })),
+    { item: { kind: "camera" }, label: "Camera", sub: "this computer's" },
+    { item: { kind: "page" }, label: "A web page" },
+    { item: { kind: "note" }, label: "A note" },
+  ];
+  const pull = (e: React.PointerEvent, it: (typeof items)[number]) => pullFromShelf(e, it.item, ghostOf(it.label));
+
+  if (compact) {
+    return (
+      <>
+        {items.filter((it) => it.item.kind !== "folder" || !it.kept).map((it) => {
+          const Icon = SHELF_ICON[it.item.kind];
+          return (
+            <button
+              key={`${it.item.kind}-${it.label}`}
+              onPointerDown={(e) => pull(e, it)}
+              title={`${it.label} — ${WORDS.shelfHint.toLowerCase()}`}
+              aria-label={it.label}
+              className="p-2 rounded hover:bg-hover text-ink-muted hover:text-ink cursor-grab active:cursor-grabbing touch-none"
+            >
+              <Icon size={14} />
+            </button>
+          );
+        })}
+      </>
+    );
+  }
+
+  return (
+    <div className="px-3 pt-4 pb-1">
+      <div className="flex items-center justify-between mb-1" title={WORDS.shelfHint}>
+        <span className="text-2xs text-ink-muted font-semibold uppercase tracking-[0.08em] px-1 select-none">{WORDS.shelf}</span>
+        <button
+          onClick={() => setAdding("")}
+          title="Keep a folder on the shelf"
+          aria-label="Keep a folder on the shelf"
+          className="p-1 rounded-md text-ink-muted hover:text-ink hover:bg-hover transition-colors"
+        >
+          <Plus size={12} />
+        </button>
+      </div>
+      <div className="flex flex-col gap-0.5">
+        {items.map((it) => {
+          const Icon = SHELF_ICON[it.item.kind];
+          const path = it.item.kind === "folder" ? it.item.path : null;
+          return (
+            <div key={`${it.item.kind}-${path ?? it.label}`} className="group/shelf relative">
+              <button
+                onPointerDown={(e) => pull(e, it)}
+                title={`${path ?? it.label} — ${WORDS.shelfHint.toLowerCase()}`}
+                className="flex items-center gap-2 w-full px-2 py-1 rounded-md text-left text-ink-2 hover:text-ink hover:bg-hover cursor-grab active:cursor-grabbing touch-none select-none"
+              >
+                <Icon size={13} className={`shrink-0 ${it.item.kind === "folder" ? "text-note-text" : "text-ink-muted"}`} />
+                <span className="font-serif text-[13.5px] truncate">{it.label}</span>
+                {it.sub && <span className="ml-auto min-w-0 truncate text-[11px] text-ink-muted font-mono">{it.sub}</span>}
+              </button>
+              {it.kept && path && (
+                <button
+                  onClick={() => keep(folders.filter((f) => f !== path))}
+                  title="Take it off the shelf"
+                  aria-label={`Take ${it.label} off the shelf`}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 p-1 rounded bg-side text-ink-muted hover:text-danger-text opacity-0 group-hover/shelf:opacity-100 transition-opacity"
+                >
+                  <X size={11} />
+                </button>
+              )}
+            </div>
+          );
+        })}
+        {adding !== null && (
+          <input
+            autoFocus
+            value={adding}
+            onChange={(e) => setAdding(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setAdding(null);
+              if (e.key !== "Enter") return;
+              const p = adding.trim().replace(/\/+$/, "");
+              if (p && !folders.includes(p)) keep([p, ...folders]);
+              setAdding(null);
+            }}
+            onBlur={() => setAdding(null)}
+            placeholder="~/Documents/notes (Enter)"
+            aria-label="Folder to keep on the shelf"
+            className="mx-1 mt-0.5 bg-term border border-line text-ink text-[12px] font-mono rounded-md px-2 py-1 focus:outline-none focus:border-accent/60"
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function baseName(p: string): string {
+  return p.replace(/\/+$/, "").split("/").pop() || p;
 }

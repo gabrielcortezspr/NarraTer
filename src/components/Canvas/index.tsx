@@ -30,6 +30,9 @@ import TextTile from "@/components/TextTile";
 import FileTreeTile from "@/components/FileTreeTile";
 import AttachmentTile from "@/components/AttachmentTile";
 import PortalTile from "@/components/PortalTile";
+import CameraTile from "@/components/CameraTile";
+import { stuckKey } from "@/lib/postits";
+import { onShelfDrop } from "@/lib/shelf";
 import AgentNoteEdge from "@/components/AgentNoteEdge";
 import AgentPipeEdge from "@/components/AgentPipeEdge";
 import CommandPalette from "@/components/CommandPalette";
@@ -66,6 +69,7 @@ const nodeTypes = {
   filetree: FileTreeTile,
   attachment: AttachmentTile,
   portal: PortalTile,
+  camera: CameraTile,
 } satisfies NodeTypes;
 
 // Every connection is a rope (D18); "default" covers terminal ↔ portal/files…
@@ -115,8 +119,13 @@ function CanvasInner() {
   const hydrated = useCanvasStore((s) => s.hydrated);
   const currentFloor = useCanvasStore((s) => s.currentFloor);
 
-  // One floor on screen at a time; every floor's terminals keep running
-  const visibleNodes = useMemo(() => nodes.filter((n) => floorOf(n) === currentFloor), [nodes, currentFloor]);
+  // One floor on screen at a time; every floor's terminals keep running.
+  // Notes stuck behind a character are drawn by its page, not on the desk (D43)
+  const stuck = useCanvasStore((s) => stuckKey(s.nodes, s.edges));
+  const visibleNodes = useMemo(() => {
+    const behind = new Set(stuck ? stuck.split("|").map((p) => p.split(">")[0]) : []);
+    return nodes.filter((n) => floorOf(n) === currentFloor && !behind.has(n.id));
+  }, [nodes, currentFloor, stuck]);
   useFollowStory(visibleNodes);
   const visibleEdges = useMemo(() => {
     if (currentFloor === GROUND && visibleNodes.length === nodes.length) return edges;
@@ -144,6 +153,22 @@ function CanvasInner() {
     window.addEventListener("narrater:reveal-node", onReveal);
     return () => window.removeEventListener("narrater:reveal-node", onReveal);
   }, [rf]);
+
+  // Something pulled from the shelf (the sidebar) onto the desk (D43)
+  useEffect(
+    () =>
+      onShelfDrop(({ item, at }) => {
+        const st = useCanvasStore.getState();
+        const pos = at ? screenToFlowPosition(at) : viewportCenter();
+        const p = at ? { x: pos.x - 24, y: pos.y - 18 } : pos;
+        if (item.kind === "folder") st.addFileTreeNode(p, item.path);
+        else if (item.kind === "camera") st.addCameraNode(p);
+        else if (item.kind === "page") st.addPortalNode(p);
+        else if (item.kind === "note") st.addNoteNode(p, { loose: true });
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [screenToFlowPosition]
+  );
 
   const drawMode = activeTool === "draw";
   const placementMode = PLACEMENT_TOOLS.has(activeTool);

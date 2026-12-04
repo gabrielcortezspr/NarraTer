@@ -56,6 +56,10 @@ pub struct SceneNode {
     /// A first prompt still to deliver once the agent is ready (cleared after delivery)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cue: Option<String>,
+    /// A note wired to a character lives behind it as a post-it (D43); a
+    /// loose one stays on the desk, with its dotted line
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loose: Option<bool>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

@@ -1845,6 +1845,7 @@ dependencies = [
  "tokio-tungstenite",
  "uuid",
  "vt100",
+ "webkit2gtk",
 ]
 
 [[package]]

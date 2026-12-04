@@ -1857,3 +1857,53 @@ oposto ao do outro personagem; isso é aceito como o gesto de quem liga dois nom
 **Revisar se:** usuários se perderem com fios longos (aí, um segundo ponto de ancoragem por lado); o `ui:perf` cair
 abaixo de 50 fps arrastando; ou a entrada em cena atrapalhar quando o Diretor monta muitas páginas de uma vez
 (aí, entradas escalonadas).
+
+## D43 · A mesa deixa de parecer o Maestri: a pilha do personagem, a prateleira, a pasta e a câmera
+
+**Contexto.** O usuário viu a interface lado a lado com a do Maestri e disse que é "impossível dizer que não é uma
+cópia": as mesmas posições, os mesmos itens, a nota boiando ao lado do terminal ligada por um fio. Pediu uma
+repaginada. Mostramos três direções num artefato interativo (Pilhas, Livro, Montagem); o usuário escolheu
+**Pilhas**, gostou do post-it e pediu de volta a capa com cenas e andares, poder puxar pastas para a mesa e ligar a
+câmera do computador como um portal. Livro e Montagem ficam como vistas extras, depois.
+
+**Decisão.**
+1. *A pilha do personagem.* Nota ligada a um personagem por fio de nota vira post-it atrás da página (só o título
+   aparece sob a borda). Ela continua um nó da cena: a CLI lê e escreve igual, `narrater list` mostra igual (D01);
+   só o canvas não a desenha na mesa (`stuckNotes`). *Leave on the desk* marca `loose` e ela volta a boiar com o fio.
+2. *O verso.* A orelha da página a vira: no verso, o que mudou e os rascunhos (F6, D41) sem abrir o painel lateral.
+3. *A prateleira.* Na capa, abaixo do elenco: pastas, câmera, página da web, nota. Arrasto por eventos de ponteiro e
+   um evento de janela para o canvas (`shelf.ts`), não drag and drop do HTML, que o WebKitGTK reserva para arquivos
+   vindos de fora. Sob a cena ativa, os atos (andares), com *act one* para o térreo. Fechada, a capa vira lombada.
+4. *A pasta.* O `FileTreeTile` vira uma pasta de papel (tokens novos `--folder-bg`, `--folder-line`), com placa
+   igual à do personagem, os arquivos mudados por quem está ligado em marca-texto e *X reads here*.
+5. *A câmera.* Um nó `camera`. O WebKitGTK só libera `getUserMedia` com `enable-media-stream` e um pedido de
+   permissão respondido: liberamos só `UserMediaPermissionRequest` e só na janela do app (`allow_camera`, crate
+   `webkit2gtk` 2.0, a mesma que o wry usa). O agente olha com `narrater camera look`, que salva um quadro em PNG e
+   devolve o caminho. A permissão é o fio (como no portal); o narrador pode tampar a câmera, e aí ninguém olha.
+
+**Alternativas recusadas.**
+- *Só trocar cores e fontes de novo:* foi o que fizemos em D27–D29; a disposição (janela + nota + fio, barra
+  lateral de lista) continuou a do Maestri, que é o que o usuário reconheceu.
+- *Nota como aba dentro do terminal:* esconde que é um nó que outros agentes podem ler e escrever, e quebra o fio
+  como permissão. O post-it mantém o nó e só muda onde ele é desenhado.
+- *Livro (uma cena por página dupla) ou Montagem (linha do tempo) como vista principal:* mudam demais o canvas
+  infinito que é a base do app; o usuário preferiu as Pilhas e quer as outras como vistas extras.
+- *Drag and drop do HTML para a prateleira:* no Tauri o webview pega o drop para arquivos externos
+  (`dragDropEnabled`); desligar quebraria soltar arquivos do sistema. Ponteiro funciona igual nos dois.
+- *Câmera por um processo nativo (GStreamer/v4l2 no Rust):* mais código e uma dependência de sistema; o
+  `getUserMedia` do próprio webview já entrega a imagem ao vivo e o quadro.
+- *Liberar todas as permissões do webview:* abriria geolocalização, notificações etc. sem o narrador saber.
+
+**Evidência.**
+- `[observado]` `npm run ui:shot` (Dia e Noite): `dia`, `noite`, `postit` (post-it puxado), `verso` (página
+  virada, Noite) e `prateleira` (câmera arrastada da capa até a mesa, criada onde foi solta).
+- `[medido]` `node bench/e2e/camera.cjs` (Chromium com câmera falsa, front real, backend falso): quatro
+  verificações passando — quem tem fio olha e um PNG é salvo; quem não tem é recusado; a página diz quem olhou; a
+  câmera tampada recusa até quem tem fio.
+- `[medido]` `cargo test`: 121 + 8 + 1 passando (inclui toda subcomando com ajuda, agora com `camera`).
+- `[inferido]` A câmera no WebKitGTK do usuário não foi vista: depende do GStreamer com `pipewire`/`v4l2` instalado.
+  Se `getUserMedia` falhar, a página diz por quê (*No camera found*, *wasn't allowed*…), sem derrubar nada.
+
+**Revisar se:** o usuário perder notas por não ver que estão atrás da página (aí, contador na placa); a câmera não
+abrir no app real com GStreamer instalado (aí, captura nativa); ou o arrasto da prateleira conflitar com soltar
+arquivos de fora.

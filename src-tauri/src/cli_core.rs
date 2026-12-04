@@ -727,6 +727,14 @@ pub fn parse(argv: &[String], env: &mut Env) -> Parsed {
             cli.canvas("connect", json!({ "from": a.get(0), "to": a.get(1) }))
         }
         "portal" => cli.portal(a),
+        "camera" => {
+            // The computer's camera on the desk (D43): a frame, saved as a PNG
+            match a.0.first().map(String::as_str) {
+                Some("look") if a.len() == 2 => cli.canvas("camera_look", json!({ "name": a.get(1) })),
+                Some("look") if a.len() == 1 => cli.canvas("camera_look", json!({ "name": "" })),
+                _ => Err(help_of("camera")),
+            }
+        }
         "recruit" => cli.recruit(a),
         "team" => cli.team(a),
         "dismiss" => {
@@ -874,7 +882,7 @@ mod tests {
 
     #[test]
     fn every_command_has_help() {
-        for t in ["ask", "wait", "asks", "check", "note", "list", "connect", "say", "recall", "portal", "recruit", "dismiss", "role",
+        for t in ["ask", "wait", "asks", "check", "note", "list", "connect", "say", "recall", "portal", "camera", "recruit", "dismiss", "role",
                   "preset", "notify", "workspace", "floor", "routine", "team", "debug"] {
             assert!(help::topic(t).is_some(), "{}", t);
         }

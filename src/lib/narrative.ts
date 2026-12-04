@@ -37,7 +37,27 @@ export const WORDS = {
   premiseHint: "Say what you want done. The Director casts the scene, opens what it needs and begins.",
   director: "Director",
   redirect: "Give a new direction",
+  // A pilha do personagem, a prateleira e os atos (D43)
+  shelf: "On the shelf",
+  shelfHint: "Drag onto the desk, or click to place in view",
+  acts: "Acts",
+  history: "history",
+  turnBack: "turn back",
+  putBack: "Put it back",
+  leaveOnDesk: "Leave on the desk",
+  stickTo: "Stick behind",
+  newPostIt: "a note",
+  readsHere: "reads here",
+  nobodyReads: "Nobody reads here yet. Draw a line to a character.",
+  watching: "is watching",
+  covered: "is covered",
 } as const;
+
+/** Atos de uma cena, por extenso: "act one", "act two"… (o térreo é o primeiro). */
+export function actName(n: number): string {
+  const words = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  return `act ${words[n - 1] ?? n}`;
+}
 
 /** Estados narrados como verbos; a cor do ponto continua sendo o sinal. */
 export const NARRATED: Record<SessionStatus, string> = {

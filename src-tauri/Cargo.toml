@@ -40,6 +40,10 @@ futures-util = "0.3.34"
 libc = "0.2.189"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 
+# The camera page (D43) turns on media capture in the app's WebKitGTK view
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "2.0", features = ["v2_40"] }
+
 [profile.release]
 panic = "abort"
 codegen-units = 1

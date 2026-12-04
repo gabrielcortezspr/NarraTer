@@ -30,6 +30,8 @@ export interface Reach {
   agents: AppNode[];
   /** Browser portals wired to the terminal. */
   portals: AppNode[];
+  /** Cameras wired to the terminal (D43). */
+  cameras: AppNode[];
   /** Directly connected notes and the ones chained to them, in tree order. */
   notes: NoteEntry[];
 }
@@ -54,9 +56,13 @@ export function reachOf(nodes: AppNode[], edges: AppEdge[], from: string): Reach
   const portals = neighbors(edges, from)
     .map((id) => byId.get(id))
     .filter((n): n is AppNode => n?.type === "portal");
+  const cameras = neighbors(edges, from)
+    .map((id) => byId.get(id))
+    .filter((n): n is AppNode => n?.type === "camera");
   return {
     agents: [...new Map(agents.map((a) => [a.id, a])).values()],
     portals: [...new Map(portals.map((p) => [p.id, p])).values()],
+    cameras: [...new Map(cameras.map((c) => [c.id, c])).values()],
     notes,
   };
 }

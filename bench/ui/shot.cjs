@@ -41,7 +41,8 @@ const freePort = () =>
   for (let i = 0; i < 60; i++) {
     try { await fetch(url); break; } catch { await new Promise((r) => setTimeout(r, 500)); }
   }
-  const browser = await chromium.launch();
+  // A fake camera (D43): the camera page shows a test picture instead of an error
+  const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
   const errors = [];
   // `act`: "story" opens the story so far; a function drives the page (clicks)
   const shoot = async (name, theme, act) => {
@@ -75,6 +76,16 @@ const freePort = () =>
       await openDev(p); await p.getByRole("tab", { name: "Earlier drafts" }).click(); await p.waitForTimeout(400);
       await p.getByRole("button", { name: /Dev began a turn.*apply the coupon/ }).click(); await p.waitForTimeout(400);
       await p.getByRole("button", { name: "Return the scene to this moment" }).click();
+    });
+    // The pile (D43): a post-it pulled out, the page turned over, the shelf pulled onto the desk
+    await shoot("postit", "day", (p) => p.locator("button[title^=\"Equipe\"]").first().evaluate((e) => e.click()));
+    await shoot("verso", "night", (p) => p.getByRole("button", { name: "Turn the page over" }).first().evaluate((e) => e.click()));
+    await shoot("prateleira", "day", async (p) => {
+      const cam = p.locator("aside").getByRole("button", { name: /^Camera/ }).first();
+      const b = await cam.boundingBox();
+      await p.mouse.move(b.x + 20, b.y + 8); await p.mouse.down();
+      await p.mouse.move(600, 700, { steps: 8 }); await p.mouse.move(640, 720, { steps: 4 });
+      await p.mouse.up();
     });
   } finally {
     await browser.close();

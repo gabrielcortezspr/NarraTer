@@ -23,6 +23,7 @@ import { toast } from "@/stores/toasts";
 import { EDITORS } from "@/lib/editors";
 import type { TerminalNodeData } from "@/stores/canvas";
 import type { Node, NodeProps } from "@xyflow/react";
+import { DogEar, PostIts, Verso, useChangedCount } from "./Pile";
 import "@xterm/xterm/css/xterm.css";
 
 type TerminalNode = Node<TerminalNodeData, "terminal">;
@@ -65,6 +66,16 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
   // name is written in (D42)
   const [enter] = useState(() => entering(id));
   const [showQueueMenu, setShowQueueMenu] = useState(false);
+  // The page turned over (D43): what changed and the earlier drafts on its back
+  const [turned, setTurned] = useState(false);
+  const [turning, setTurning] = useState(false);
+  const changed = useChangedCount(id, sessionStatus);
+  const turnPage = useCallback(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setTurned((t) => !t); return; }
+    setTurning(true);
+    window.setTimeout(() => setTurned((t) => !t), 210);
+    window.setTimeout(() => setTurning(false), 440);
+  }, []);
 
   // Attaches the managed terminal (xterm/PTY live outside React — unmounting
   // the tile via culling/LOD doesn't kill the process or lose the scrollback)
@@ -334,7 +345,7 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
 
       {/* The character's page: its terminal (and the overview card) */}
       <div
-        className="relative flex-1 min-h-0 flex flex-col rounded-xl overflow-hidden bg-term border border-line transition-shadow duration-150"
+        className={`relative flex-1 min-h-0 flex flex-col rounded-xl overflow-hidden bg-term border border-line transition-shadow duration-150 ${turning ? "narrater-turn" : ""}`}
         style={{
           // Selected: the narrator's pen; waiting on you: the bookmark
           boxShadow: selected
@@ -380,6 +391,10 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
         </div>
       )}
 
+      {/* The back of the page, and the corner that turns it (D43) */}
+      {turned && !lod && <Verso id={id} status={sessionStatus} name={data.label} />}
+      {!lod && <DogEar turned={turned} changed={changed} onTurn={turnPage} />}
+
       {/* Process exited: elegant overlay with in-place restart */}
       {sessionStatus === "exited" && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-bg/70 backdrop-blur-sm nodrag">
@@ -397,6 +412,8 @@ function TerminalTile({ id, data, selected }: NodeProps<TerminalNode>) {
         </div>
       )}
       </div>
+      {/* Its notes, stuck behind the page as post-its (D43) */}
+      <PostIts id={id} />
       {/* Where the pen rests: lines start and end at the name (D42) */}
       <NodeHandles />
     </div>

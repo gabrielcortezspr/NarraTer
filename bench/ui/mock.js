@@ -13,14 +13,23 @@
         premise: "Add a shopping cart with discount coupons to the store, with tests, and keep the README current." },
       { id: "Dev", node_type: "terminal", x: 660, y: -40, width: 560, height: 360, agent_type: "codex", label: "Dev", cwd: W, role_name: "Developer" },
       { id: "Reviewer", node_type: "terminal", x: 660, y: 400, width: 560, height: 300, agent_type: "claude", label: "Reviewer", cwd: W, role_name: "Reviewer" },
-      { id: "n1", node_type: "note", x: 0, y: 430, width: 300, height: 200, content: "## Equipe\nMotivo: revisor com contexto limpo.\n- Dev implementa\n- Reviewer revisa" },
+      { id: "n1", node_type: "note", x: 0, y: 430, width: 300, height: 200, label: "Equipe", content: "## Equipe\nMotivo: revisor com contexto limpo.\n- Dev implementa\n- Reviewer revisa" },
+      // A second post-it behind the Narrador, and a note left on the desk (D43)
+      { id: "n2", node_type: "note", x: 0, y: 430, width: 300, height: 200, label: "Cupons", content: "## Cupons\nUm por pedido." },
+      { id: "f1", node_type: "filetree", x: 0, y: 470, width: 460, height: 300, path: W, label: "loja", expanded_paths: [W + "/src"] },
+      { id: "c1", node_type: "camera", x: 1320, y: 440, width: 420, height: 300, label: "Camera" },
       { id: "p1", node_type: "portal", x: 1320, y: -40, width: 520, height: 420, url: "http://localhost:5173", label: "App" },
     ],
+    // Two acts besides the ground (floors): the sidebar lists them under the scene
+    floors: [{ id: "cart", name: "Cart", branch: "floor/cart" }, { id: "review", name: "Review", branch: "floor/review" }],
     edges: [
       { id: "e1", source: "Narrador", target: "Dev", edge_type: "agent-pipe" },
       { id: "e2", source: "Dev", target: "Reviewer", edge_type: "agent-pipe" },
       { id: "e3", source: "Narrador", target: "n1", edge_type: "agent-note" },
       { id: "e4", source: "Dev", target: "p1", edge_type: "agent-pipe" },
+      { id: "e5", source: "Narrador", target: "n2", edge_type: "agent-note" },
+      { id: "e6", source: "Dev", target: "f1", edge_type: "agent-pipe" },
+      { id: "e7", source: "Reviewer", target: "c1", edge_type: "agent-pipe" },
     ],
   };
   const out = {
@@ -40,6 +49,13 @@
       case "fs_make_dir": return args.path.replace(/^~/, "/home/narrador");
       case "workspaces_layout": return { groups: [], folders: [], scenes: { default: { dir: W } } };
       case "usage_snapshot": return { providers: [{ provider: "claude", windows: [{ label: "5h", used_percent: 34, resets_at: Date.now()/1000+7200 }, { label: "7d", used_percent: 61, resets_at: Date.now()/1000+86400*3 }] }], sessions: [] };
+      // The folder on the desk (D43): the store's root and src/
+      case "fs_list_dir": { const d = (n, dir) => ({ name: n, path: `${args.path.replace(/\/$/, "")}/${n}`, is_dir: dir });
+        return args.path === W ? [d("notes", true), d("src", true), d("README.md", false), d("package.json", false)]
+          : args.path === W + "/src" ? [d("cart.test.ts", false), d("cart.ts", false), d("coupon.ts", false), d("index.ts", false)] : []; }
+      // The camera (D43): the frame a character asked for, and the bridge's answer
+      case "camera_save_frame": (window.__frames ||= []).push(args.pngBase64.length); return `/tmp/narrater/camera/${args.label}.png`;
+      case "canvas_respond": (window.__responses ||= []).push(args); return null;
       case "work_changes": return { dir: W, repo: true, branch: "floor/cart", files: [
         { path: "src/cart.ts", status: "modified", added: 84, removed: 3 },
         { path: "src/coupon.ts", status: "added", added: 41, removed: 0 },

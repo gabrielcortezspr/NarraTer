@@ -64,6 +64,8 @@ pub fn run() {
                 std::sync::Arc::clone(&state_arc),
             ));
             tauri::async_runtime::spawn(pty::start_status_monitor(app_handle, state_arc));
+            #[cfg(target_os = "linux")]
+            allow_camera(app);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -130,6 +132,7 @@ pub fn run() {
             scene::rename_scene,
             scene::open_in_editor,
             fsops::fs_list_dir,
+            fsops::camera_save_frame,
             fsops::fs_make_dir,
             fsops::fs_read_file_base64,
             fsops::pick_file,
@@ -153,4 +156,30 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running NarraTer");
+}
+
+/// The camera page (D43) asks the webview for the computer's camera. WebKitGTK
+/// keeps media capture off unless the app turns it on, and asks the app (not
+/// the person) for each request: only user media is granted, and only to the
+/// app's own page (sites live in the portals' Chrome, never in this webview).
+#[cfg(target_os = "linux")]
+fn allow_camera(app: &tauri::App) {
+    use tauri::Manager;
+    use webkit2gtk::glib::Cast;
+    use webkit2gtk::{PermissionRequestExt, SettingsExt, UserMediaPermissionRequest, WebViewExt};
+    let Some(window) = app.get_webview_window("main") else { return };
+    let _ = window.with_webview(|wv| {
+        let view = wv.inner();
+        if let Some(settings) = WebViewExt::settings(&view) {
+            settings.set_enable_media_stream(true);
+        }
+        view.connect_permission_request(|_, req| {
+            if req.downcast_ref::<UserMediaPermissionRequest>().is_some() {
+                req.allow();
+                true
+            } else {
+                false
+            }
+        });
+    });
 }

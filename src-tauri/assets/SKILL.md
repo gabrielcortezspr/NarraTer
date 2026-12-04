@@ -26,6 +26,7 @@ Agents connected to you on the canvas can exchange prompts and answers through t
 - `narrater note write "Note" "content"` — replace the whole note
 - `narrater note edit "Note" "old text" "new text"` — replace a substring
 - `narrater note delete "Note"` — **destructive; only when the user explicitly asks**
+- `narrater camera look ["Camera"]` — take one frame from a camera page wired to you; prints the PNG's path (open it to see). Refused if the user covered the camera. Look only when the task needs it, never repeatedly
 - `narrater connect "From" "To"` — wire two things you can reach (agents or notes)
 
 Always run `narrater list` first to get exact names. Run `narrater help <command>` for details; never guess a flag. If a command fails with a connection error, run `narrater debug` before anything else.

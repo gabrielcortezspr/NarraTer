@@ -1,13 +1,14 @@
 import { listen } from "@tauri-apps/api/event";
 import { floorOf, sceneOfNode, sliceOf, syncPortals, useCanvasStore, type SceneSlice } from "@/stores/canvas";
 import { useTerminalsStore } from "@/stores/terminals";
-import { canvasRespond, linksList, portalOpen } from "@/lib/tauri";
+import { cameraSaveFrame, canvasRespond, linksList, portalOpen } from "@/lib/tauri";
+import { cameraError, lookThrough, noteLook } from "@/lib/cameraBus";
 import { presetOf } from "@/lib/agents";
 import { findByName, freeSpot, labelOf, reachOf, str, uniqueName, type CanvasRequest } from "@/lib/canvasReach";
 import { handleManager, MANAGER_ACTIONS } from "@/lib/managerCommands";
 import { handleTeam, TEAM_ACTIONS } from "@/lib/teamCommands";
 import { currentPreferences } from "@/stores/preferences";
-import type { AppEdge, AppNode, NoteNodeData, PortalNodeData, TerminalNodeData } from "@/stores/canvas";
+import type { AppEdge, AppNode, CameraNodeData, NoteNodeData, PortalNodeData, TerminalNodeData } from "@/stores/canvas";
 
 // Agent → canvas bridge for the `narrater` CLI: the backend emits
 // `canvas_request` for list / note … / connect (and the Maestro commands in
@@ -74,7 +75,7 @@ async function listFor(sl: SceneSlice, from: string): Promise<string> {
   const maestro = (me?.data as TerminalNodeData | undefined)?.maestro === true;
   const team = (me?.data as TerminalNodeData | undefined)?.team;
   const autoTeams = !team && (await currentPreferences().catch(() => null))?.auto_teams === true;
-  const { agents, notes, portals } = reachOf(nodes, edges, from);
+  const { agents, notes, portals, cameras } = reachOf(nodes, edges, from);
   const out: string[] = [];
   if (me) {
     const d = me.data as TerminalNodeData;
@@ -102,6 +103,10 @@ async function listFor(sl: SceneSlice, from: string): Promise<string> {
       const d = p.data as PortalNodeData;
       out.push(`  - ${labelOf(p)} · ${d.url || "(blank)"}${d.title ? ` · ${d.title}` : ""}`);
     });
+  }
+  if (cameras.length) {
+    out.push("", "Cameras:");
+    cameras.forEach((c) => out.push(`  - ${labelOf(c)} · \`narrater camera look "${labelOf(c)}"\``));
   }
   out.push("", "Notes:");
   if (notes.length === 0) out.push("  (none — `narrater note create` makes one)");
@@ -196,6 +201,26 @@ function edgeTypeFor(a: AppNode, b: AppNode): string {
   return "default";
 }
 
+/** `narrater camera look`: a frame from a camera wired to the caller (D43). */
+async function cameraLook(req: CanvasRequest, cameras: AppNode[], name: string): Promise<string> {
+  if (cameras.length === 0) return "Error: no camera is wired to you — ask the narrator to put one on the desk and draw a line to you";
+  let cam: AppNode | string;
+  if (name) cam = findByName(cameras, name, "camera");
+  else if (cameras.length === 1) cam = cameras[0];
+  else return `Error: ${cameras.length} cameras are wired to you — name one: ${cameras.map(labelOf).join(", ")}`;
+  if (typeof cam === "string") return cam;
+  const d = cam.data as CameraNodeData;
+  if (d.covered) return `Error: the narrator covered '${labelOf(cam)}' — nobody sees through it right now`;
+  try {
+    const png = await lookThrough(cam.id, d.deviceId);
+    const path = await cameraSaveFrame(labelOf(cam), png);
+    noteLook(cam.id, req.from_label);
+    return `ok: ${path}`;
+  } catch (e) {
+    return `Error: ${cameraError(e)}`;
+  }
+}
+
 function handleRequest(req: CanvasRequest): string | Promise<string> {
   if (TEAM_ACTIONS.has(req.action)) return handleTeam(req);
   if (MANAGER_ACTIONS.has(req.action)) return handleManager(req);
@@ -265,6 +290,9 @@ function handleRequest(req: CanvasRequest): string | Promise<string> {
 
     case "portal_create":
       return portalCreate(req, scene, sl, params);
+
+    case "camera_look":
+      return cameraLook(req, reach().cameras, str(params.name));
 
     case "portal_close": {
       const portal = findByName(reach().portals, str(params.name), "portal");

@@ -61,6 +61,8 @@ export interface SceneNode {
   premise?: string;
   /** First prompt still to deliver once the agent is ready. */
   cue?: string;
+  /** A note that stays on the desk instead of behind its character (D43) */
+  loose?: boolean;
 }
 
 export interface SceneEdge {
@@ -176,6 +178,10 @@ export interface WorkChanges {
   branch: string | null;
   files: ChangedFile[];
 }
+
+/** Saves a camera frame as a PNG and returns its path (D43). */
+export const cameraSaveFrame = (label: string, pngBase64: string) =>
+  invoke<string>("camera_save_frame", { label, pngBase64 });
 
 export const workChanges = (id: string) => invoke<WorkChanges>("work_changes", { id });
 

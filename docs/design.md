@@ -236,6 +236,28 @@ como chip da caneta. O texto vai em sans; para shell, em mono.
 serifa; na página, a barra de endereço em sans e a aba. O que o agente mudou
 numa página aparece com marca-texto (etapa U1).
 
+**A pilha do personagem (`TerminalTile/Pile.tsx`; D43).** O personagem é uma folha com o que é dele por perto:
+- *Post-its atrás da folha.* Nota ligada a um personagem por fio de nota (e não solta) não fica na mesa: vira um
+  post-it atrás da página, só o título (`## Equipe`) aparecendo sob a borda de baixo, levemente torto, `bg-note`.
+  Um clique puxa o post-it para ler e escrever (pautas de 24 px, Escape fecha); *Put it back* devolve; *Leave on the
+  desk* solta a nota na mesa com o fio pontilhado (`loose`). Ao passar o mouse, *+ a note* cola um novo.
+- *O verso.* A orelha no canto de baixo à direita vira a página (`narrater-turn`, 440 ms): no verso, *What changed*
+  e *Earlier drafts*, os mesmos da página do personagem. Ao passar o mouse, *history* e o chip *N changed* em
+  marca-texto.
+
+**A prateleira (`Sidebar`, *On the shelf*; D43).** Abaixo do elenco: a pasta da cena, as pastas guardadas (*+*),
+*Camera*, *A web page*, *A note*. Arrasta-se para a mesa (ponteiro, não drag and drop do HTML), ou um clique põe à
+vista. Fechada, a capa vira uma lombada: numerais das cenas e os ícones da prateleira. Sob a cena ativa, os
+**atos** (os andares): *act one* é o térreo, os seguintes com a branch em mono.
+
+**Pasta (`FileTreeTile`; D43).** Placa como a do personagem (pasta no ponto da pena, nome em serifa, caminho em
+mono, clique para trocar) e uma pasta de papel (`bg-folder`, aba, `border-folder-line`). Arquivo que um personagem
+ligado mudou fica em marca-texto com *changed by X*. Rodapé em itálico: *X reads here*, ou o convite a ligar.
+
+**Câmera (`CameraTile`; D43).** Placa com a câmera no ponto da pena e o estado narrado (*is watching*, *is
+covered*, *can't see*); a imagem ao vivo só enquanto a página está na tela e sem LOD. Tampar a câmera recusa todo
+`narrater camera look`. Quando alguém olha, uma etiqueta *Vera looked 12s ago* (`bg-scrim`).
+
 **Vazio (`EmptyState`; D35).** *Every story starts with a premise.* Uma página (`bg-surface`, raio de 14 px,
 `shadow-tile`) com:
 - *What is this scene about?* em serifa e o campo da premissa;

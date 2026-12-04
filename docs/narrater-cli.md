@@ -104,6 +104,19 @@ over the DevTools Protocol (a minimal client in `browser/cdp.rs`).
   wire to agents.
 - Without Chrome, the tile and the CLI say so plainly; nothing else breaks.
 
+## Camera
+
+A camera page puts the computer's camera on the canvas (drag *Camera* from the sidebar shelf). An agent wired to it
+can take one frame:
+
+```sh
+narrater camera look            # the only camera wired to you
+narrater camera look "Camera"   # by name
+```
+
+It prints the path of a PNG. The live picture shows only while the page is on screen. When the user covers the
+camera (the eye button on the page), every `look` is refused, for every agent.
+
 ## NarraTer Chat
 
 Talk to an agent without its terminal (`src-tauri/src/chat.rs`,

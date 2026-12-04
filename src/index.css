@@ -63,6 +63,9 @@
   --note-line: #eadb9e;
   --note-rule: #efe2ad;
   --note-text: #7a5d00;
+  /* A pasta de papel na mesa (D43): manila, e a borda da aba */
+  --folder-bg: #f3e6c6;
+  --folder-line: #d9c48f;
 
   /* Identidade dos agentes (só ícone e inicial; nunca fundo grande) */
   --agent-shell: #6b6458;
@@ -132,6 +135,8 @@
   --note-line: #4a4229;
   --note-rule: #3e3824;
   --note-text: #e5cb7a;
+  --folder-bg: #3a3224;
+  --folder-line: #574a31;
 
   --agent-shell: #a89e8b;
   --agent-claude: #e0896a;
@@ -343,6 +348,21 @@ html, body, #root {
 /* Entrar em cena (D42): a página sobe do papel e o nome é escrito pela pena,
    da esquerda para a direita. Só para o que chega enquanto o narrador olha
    (src/lib/entrance.ts); o que já estava na mesa só está. */
+/* A página do personagem virando (D43): meia volta, troca de face, meia volta */
+.narrater-turn {
+  animation: narrater-turn 440ms cubic-bezier(0.45, 0, 0.25, 1);
+}
+@keyframes narrater-turn {
+  50% { transform: perspective(1400px) rotateY(86deg) scale(0.98); }
+}
+/* O post-it puxado de trás da página */
+.narrater-postit-out {
+  animation: narrater-postit-out 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes narrater-postit-out {
+  from { opacity: 0; transform: translateY(40px) scale(0.92); }
+}
+
 .narrater-enter {
   animation: narrater-enter 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -388,7 +408,7 @@ html, body, #root {
   from { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .narrater-enter, .narrater-enter-name, .narrater-dots-write { animation: none; }
+  .narrater-enter, .narrater-enter-name, .narrater-dots-write, .narrater-turn, .narrater-postit-out { animation: none; }
   .narrater-pen-mask { animation: none; stroke-dashoffset: 0; }
 }
 
@@ -499,4 +519,11 @@ html, body, #root {
 /* Selection */
 ::selection {
   background: rgb(var(--accent-rgb) / 0.3);
+}
+
+/* Pulling something from the shelf (D43): the whole window shows the grab */
+body.narrater-pulling,
+body.narrater-pulling * {
+  cursor: grabbing !important;
+  user-select: none;
 }

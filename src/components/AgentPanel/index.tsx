@@ -191,7 +191,7 @@ export const FILE_STATUS: Record<ChangedFile["status"], { letter: string; title:
   conflict: { letter: "!", title: "conflict", color: "var(--warn-text)" },
 };
 
-function ChangesTab({ id, status }: { id: string; status: string }) {
+export function ChangesTab({ id, status }: { id: string; status: string }) {
   const [changes, setChanges] = useState<WorkChanges | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

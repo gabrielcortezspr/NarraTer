@@ -41,6 +41,19 @@ export interface TerminalNodeData extends Record<string, unknown> {
 export interface NoteNodeData extends Record<string, unknown> {
   content: string;
   label: string;
+  /** Wired to a character, a note lives behind it as a post-it (D43); a
+      loose one stays on the desk with its dotted line. */
+  loose?: boolean;
+}
+
+/** The computer's camera on the desk, as a page (D43). */
+export interface CameraNodeData extends Record<string, unknown> {
+  /** Name agents address it by (`narrater camera look "Name"`). */
+  label: string;
+  /** The video device to use; empty = the system's default camera. */
+  deviceId?: string;
+  /** Covered by the narrator: no picture, and nobody looks (not saved). */
+  covered?: boolean;
 }
 
 export interface TextNodeData extends Record<string, unknown> {
@@ -71,7 +84,8 @@ export type AppNode =
   | Node<TextNodeData, "text">
   | Node<FileTreeNodeData, "filetree">
   | Node<AttachmentNodeData, "attachment">
-  | Node<PortalNodeData, "portal">;
+  | Node<PortalNodeData, "portal">
+  | Node<CameraNodeData, "camera">;
 export type AppEdge = Edge;
 
 export interface AddTerminalOpts {
@@ -173,6 +187,8 @@ interface CanvasStore {
   addFileTreeNode: (position?: XYPosition, rootPath?: string) => string;
   addAttachmentNode: (position: XYPosition, path: string) => string;
   addPortalNode: (position?: XYPosition, url?: string, label?: string, scene?: string) => string;
+  /** The computer's camera as a page on the desk (D43). */
+  addCameraNode: (position?: XYPosition, label?: string) => string;
   /** Lights the note's "live" badge for a moment (an agent just wrote it). */
   flashNoteLive: (noteId: string) => void;
   removeNode: (id: string) => void;
@@ -185,7 +201,14 @@ type NodeBase = { id: string; position: XYPosition; style: { width: number; heig
 /** A saved scene node → canvas node (floor applied by the caller). */
 function toNode(n: SceneNode, base: NodeBase): AppNode {
   if (n.node_type === "note") {
-    return { ...base, type: "note" as const, data: { content: n.content ?? "", label: n.label ?? "Note" } };
+    return {
+      ...base,
+      type: "note" as const,
+      data: { content: n.content ?? "", label: n.label ?? "Note", ...(n.loose ? { loose: true } : {}) },
+    };
+  }
+  if (n.node_type === "camera") {
+    return { ...base, type: "camera" as const, data: { label: n.label ?? "Camera", deviceId: n.path || undefined } };
   }
   if (n.node_type === "text") {
     return { ...base, type: "text" as const, data: { text: n.content ?? "" } };
@@ -382,7 +405,9 @@ function serialize(sl: SceneSlice): SceneData {
         path:
           n.type === "filetree" ? (n.data as FileTreeNodeData).rootPath
           : n.type === "attachment" ? (n.data as AttachmentNodeData).path
+          : n.type === "camera" ? (n.data as CameraNodeData).deviceId
           : undefined,
+        loose: n.type === "note" && (n.data as NoteNodeData).loose ? true : undefined,
         url: n.type === "portal" ? (n.data as PortalNodeData).url : undefined,
         expanded_paths: n.type === "filetree" ? (n.data as FileTreeNodeData).expandedPaths : undefined,
         instructions: tdata?.instructions,
@@ -795,6 +820,24 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
       style: { width: 720, height: 520 },
     };
     addToScene(scene, newNode);
+    return id;
+  },
+
+  addCameraNode: (position, label) => {
+    get().snapshot();
+    const id = `camera-${crypto.randomUUID().slice(0, 8)}`;
+    nodeCounter++;
+    const taken = new Set(get().nodes.filter((n) => n.type === "camera").map((n) => (n.data as CameraNodeData).label));
+    let name = label ?? "Camera";
+    for (let i = 2; taken.has(name); i++) name = `${label ?? "Camera"} (${i})`;
+    const newNode: AppNode = {
+      id,
+      type: "camera",
+      position: position ?? { x: 200 + nodeCounter * 20, y: 200 + nodeCounter * 20 },
+      data: { label: name },
+      style: { width: 360, height: 300 },
+    };
+    set((s) => ({ nodes: [...s.nodes, onFloor(newNode, s.currentFloor)] }));
     return id;
   },
 
