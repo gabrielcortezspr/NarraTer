@@ -63,6 +63,8 @@ function colorOf(e: ActivityEvent): string {
       return "var(--danger)";
     case "finished":
       return "var(--ok)";
+    case "me":
+      return "var(--warn)";
     default:
       return "var(--text-3)";
   }
@@ -143,12 +145,16 @@ export const Row = memo(function Row({ e, onAsk, onAgent }: { e: ActivityEvent; 
     case "finished":
       line = <>{who(e.terminal, e.label)} <span style={{ color: "var(--ok-text)" }}>{FINISHED}</span><span className="text-ink-2"> the task.</span></>;
       break;
+    case "me":
+      // Something from Me was read or used (D48): never a value, only what and where
+      line = <>{who(e.terminal, e.label)} <span className="text-ink-2">{e.text}</span></>;
+      break;
     case "exit":
       line = <>{who(e.terminal, e.label)} <span style={{ color }}>{NARRATED.exited}</span> <span className="text-ink-muted">(code {e.status})</span></>;
       break;
   }
 
-  const hasText = !!e.text;
+  const hasText = !!e.text && e.kind !== "me";
   // What the turn cost (D40), for the reports that close a turn
   const cost = useCostsStore((st) => (e.kind === "finished" || e.kind === "answer" ? costNear(st.entries, e.terminal, e.ts) : undefined));
   return (

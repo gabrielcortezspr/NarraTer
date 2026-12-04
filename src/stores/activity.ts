@@ -59,6 +59,7 @@ const KIND_OF: Record<ActivityEvent["kind"], ActivityKind> = {
   note: "ask",
   message: "message",
   finished: "state",
+  me: "message",
 };
 
 /** A state that another state of the same terminal replaced within this long

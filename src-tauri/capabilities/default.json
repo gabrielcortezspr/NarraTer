@@ -4,6 +4,7 @@
   "description": "NarraTer default capability",
   "windows": ["main"],
   "permissions": [
-    "core:default"
+    "core:default",
+    "dialog:allow-open"
   ]
 }

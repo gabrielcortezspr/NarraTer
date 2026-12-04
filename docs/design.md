@@ -147,6 +147,7 @@ numeração de ato.
 | página web / programa no canvas (`portal`) | *Browser* / *App* |
 | andar (`floor`) | *Branch*; o nível de base é *main* |
 | prateleira | *Shelf* |
+| informações do usuário (D48) | *Me*; níveis *public*, *private*, *secret*; pedido de uso: *X wants to use Y*, *Allow once* / *Allow for this scene* / *Deny* |
 | estados | *is starting*, *is working*, *is ready*, *needs you*, *has exited* |
 
 ## Forma

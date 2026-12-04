@@ -19,6 +19,8 @@
       { id: "f1", node_type: "filetree", x: 0, y: 470, width: 460, height: 300, path: W, label: "loja", expanded_paths: [W + "/src"] },
       { id: "c1", node_type: "camera", x: 1320, y: 440, width: 420, height: 300, label: "Camera" },
       { id: "p1", node_type: "portal", x: 1320, y: -40, width: 520, height: 420, url: "http://localhost:5173", label: "App" },
+      // Me (D48): the user's information, connected to the Lead
+      { id: "me1", node_type: "me", x: -400, y: 60, width: 300, height: 230, label: "Me" },
     ],
     // Two acts besides the ground (floors): the sidebar lists them under the scene
     floors: [{ id: "cart", name: "Cart", branch: "cart" }, { id: "review", name: "Review", branch: "review" }],
@@ -30,6 +32,7 @@
       { id: "e5", source: "Narrador", target: "n2", edge_type: "agent-note" },
       { id: "e6", source: "Dev", target: "f1", edge_type: "agent-pipe" },
       { id: "e7", source: "Reviewer", target: "c1", edge_type: "agent-pipe" },
+      { id: "e8", source: "Narrador", target: "me1" },
     ],
   };
   const out = {
@@ -80,6 +83,19 @@
       case "pty_screen_tail": return args.id === "Reviewer"
         ? "● Bash(npm test -- cart)\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don't ask again for npm test\n   3. No, and tell Claude what to do differently"
         : "● Editing src/cart.ts\n  ⎿  Updated src/cart.ts with 12 additions and 3 removals\n\n✻ Applying the coupon… (38s · esc to interrupt)";
+      // Me (D48): unlocked, with a few things kept; values of secrets never come
+      case "me_status": return { exists: true, unlocked: !window.__MOCK_ME_LOCKED, items: 6 };
+      case "me_items": { const i = (id, name, kind, level, extra) => ({ id, name, kind, level, private: level !== "public", value: "", has_value: true, username: "", domain: "", about: "", file_name: "", mime: "", size: 0, scenes: null, updated: 0, ...extra });
+        return [
+          i("a", "Name", "fact", "public", { value: "Gabriel Cortez" }),
+          i("b", "Address", "fact", "private", { value: "Rua das Flores 12, São Paulo", scenes: ["default"] }),
+          i("c", "CV", "file", "private", { file_name: "cv-2026.pdf", mime: "application/pdf", size: 184320, about: "My CV in English" }),
+          i("d", "Photo", "file", "public", { file_name: "me.jpg", mime: "image/jpeg", size: 412000 }),
+          i("e", "LinkedIn", "account", "secret", { username: "gabriel@example.com", domain: "linkedin.com", scenes: ["default"] }),
+          i("f", "GitHub token", "secret", "secret", { about: "for gh and the API" }),
+        ]; }
+      case "me_sync": (window.__meWired = args.wired); return null;
+      case "me_decide": (window.__meDecided ||= []).push(args); return null;
       case "preferences_get": return { persistent_sessions: true, auto_teams: false };
       case "pty_spawn": setTimeout(() => window.__emit("pty_output", { id: args.id, data: out[args.id] || "$ " }), 400);
         // In the empty scene the new character keeps booting: its cue stays on the node (premissa-cena.cjs)
@@ -107,5 +123,8 @@
   // Um personagem termina uma tarefa pouco depois de abrir (relato, D30)
   setTimeout(() => window.__emit("agent_activity", { ts: Date.now(), kind: "finished", terminal: "Narrador", label: "Narrador", detail: "took 3 min",
     text: "Reescrevi o Sobre e o título do seu perfil com foco em ADEs e agentes, e salvei. O antigo ficou numa nota, caso queira voltar." }), 1500);
+  // An agent asks to type a password (D48): only when a capture asks for it
+  if (window.__MOCK_ME_ASK) setTimeout(() => window.__emit("me_ask", { id: "ask-me-1", scene: "default", terminal: "Narrador", agent: "Narrador", item: "LinkedIn", kind: "account",
+    action: "fill", detail: "type the password into 'LinkedIn' on linkedin.com", scene_option: true }), 1200);
   window.__emit = (event, payload) => (listeners[event] || []).forEach((h) => cbs.get(h)?.({ event, id: 0, payload }));
 })();

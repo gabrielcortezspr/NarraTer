@@ -595,7 +595,7 @@ export const preferencesSet = (preferences: Preferences) => invoke<void>("prefer
 /** One event of the activity log, written by the backend as it happens. */
 export interface ActivityEvent {
   ts: number;
-  kind: "state" | "ask" | "delivered" | "answer" | "message" | "spawn" | "exit" | "note" | "finished";
+  kind: "state" | "ask" | "delivered" | "answer" | "message" | "spawn" | "exit" | "note" | "finished" | "me";
   terminal: string;
   label: string;
   peer?: string;
@@ -620,3 +620,76 @@ export interface AppOpened {
 }
 export const appOpen = (command: string, cwd?: string) => invoke<AppOpened>("app_open", { command, cwd });
 export const appClose = (url: string) => invoke<boolean>("app_close", { url });
+
+// ---- Me (D48): the user's own information, in an encrypted vault ----------
+
+export type MeKind = "fact" | "file" | "secret" | "account";
+export type MeLevel = "public" | "private" | "secret";
+
+export interface MeStatus {
+  exists: boolean;
+  unlocked: boolean;
+  items: number;
+}
+
+/** An item as the panel sees it: secret values never leave the backend. */
+export interface MeItem {
+  id: string;
+  name: string;
+  kind: MeKind;
+  private: boolean;
+  level: MeLevel;
+  /** Facts only */
+  value: string | null;
+  has_value: boolean;
+  username: string;
+  domain: string;
+  about: string;
+  file_name: string;
+  mime: string;
+  size: number;
+  /** null: every scene */
+  scenes: string[] | null;
+  updated: number;
+}
+
+export interface MeItemInput {
+  id?: string;
+  name: string;
+  kind: MeKind;
+  private: boolean;
+  /** undefined keeps the stored value */
+  value?: string;
+  username: string;
+  domain: string;
+  about: string;
+  scenes: string[] | null;
+}
+
+/** An agent asks to use something from Me: the user decides. */
+export interface MeAsk {
+  id: string;
+  scene: string;
+  terminal: string;
+  agent: string;
+  item: string;
+  kind: MeKind;
+  action: "fill" | "run" | "suggest";
+  detail: string;
+  scene_option: boolean;
+}
+
+export const meStatus = () => invoke<MeStatus>("me_status");
+export const meCreate = (password: string) => invoke<void>("me_create", { password });
+export const meUnlock = (password: string) => invoke<void>("me_unlock", { password });
+export const meLock = () => invoke<void>("me_lock");
+export const meChangePassword = (old: string, next: string) => invoke<void>("me_change_password", { old, new: next });
+export const meItems = () => invoke<MeItem[]>("me_items");
+export const meSave = (item: MeItemInput) => invoke<MeItem>("me_save", { item });
+export const meAddFile = (path: string, priv: boolean, scenes: string[] | null) =>
+  invoke<MeItem>("me_add_file", { path, private: priv, scenes });
+export const meDelete = (id: string) => invoke<void>("me_delete", { id });
+export const meReveal = (id: string) => invoke<string>("me_reveal", { id });
+export const mePreview = (id: string) => invoke<string>("me_preview", { id });
+export const meSync = (wired: string[]) => invoke<void>("me_sync", { wired });
+export const meDecide = (id: string, decision: "once" | "scene" | "deny") => invoke<void>("me_decide", { id, decision });

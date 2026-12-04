@@ -195,6 +195,12 @@ sequenceDiagram
       Reusable roles delivered as <code>CLAUDE.md</code> + <code>AGENTS.md</code> in the folder where the agent starts. <code>narrater team create</code> builds a whole team, with its connections, in one go.
     </td>
     <td valign="top">
+      <h4>🔐 Me</h4>
+      Your name, address, CV, photos, logins and API keys, kept once and encrypted, for every agent of any vendor. Secrets are <i>used</i>, never shown: typed only on their own site, or handed to one command you approve.
+    </td>
+  </tr>
+  <tr>
+    <td colspan="3" valign="top">
       <h4>🌗 Day and Night</h4>
       Paper and ink by day, warm paper under a lamp at night. Literata for names, Inter for controls, JetBrains Mono for what the agents type.
     </td>
@@ -230,6 +236,10 @@ narrater browser screenshot "App"
 # Give risky work its own git worktree, and staff it
 narrater branch create "Checkout v2"
 narrater recruit "Tester" --preset codex --branch "Checkout v2"
+
+# Use the user's information instead of asking again (passwords ask the user first)
+narrater me get "Address"
+narrater me fill "LinkedIn" "LinkedIn" @e4
 
 # Leave a note on the canvas for the next agent
 narrater note create "1. cart total  2. coupon  3. README" --name "Plan"

@@ -9,6 +9,8 @@ export type ShelfItem =
   | { kind: "camera" }
   | { kind: "page" }
   | { kind: "note" }
+  /** Me (D48): the user's information, one per scene */
+  | { kind: "me" }
   /** A desktop program (D46): its command */
   | { kind: "app"; command: string };
 

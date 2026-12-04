@@ -129,6 +129,48 @@ It needs one of these on the machine:
 - **Xvfb, x11vnc, websockify and novnc** (Debian/Ubuntu: `sudo apt install xvfb x11vnc websockify novnc`).
   With `matchbox-window-manager` too, the program fills its page.
 
+## Me: the user's information
+
+**Me** keeps the user's own information — facts (name, address, phone), files (CV, photos, documents), site
+accounts and secrets (API keys, tokens) — so every agent, whatever AI runs in it, can use it instead of asking again
+(`src-tauri/src/me.rs`, `src/components/MePanel/`). Open it from the sidebar; drag *Me* from the shelf onto the
+canvas and wire agents to it.
+
+```sh
+narrater me                                   # what this scene may use (names, kinds, levels)
+narrater me get "Address"                     # a fact; for an account, its username and site
+narrater me file "CV"                         # path of a private, temporary copy of the file
+narrater me fill "LinkedIn" "LinkedIn" @e4    # type the account's password into a password field
+narrater me fill "LinkedIn" "LinkedIn" @e3 --username
+narrater me run "GitHub token" --env GH_TOKEN -- gh api user
+narrater me suggest "Shoe size" "42"          # the user approves before it's saved
+```
+
+The rules, all enforced by the app (never by the agent):
+
+- **Encrypted at rest.** The vault (`~/.local/share/narrater/me/`) is encrypted with a password only the user knows
+  (Argon2id + XChaCha20-Poly1305). The key lives only in the app's memory: when Me is locked, or the app is closed,
+  nothing can be read — not even by a program running as the user.
+- **Per scene.** Each item is open to every scene or only to some. Other scenes don't learn it exists.
+- **Per connection.** *Public* items are open to any agent of the scene; *private* items and secrets only to agents
+  wired to the *Me* node. Remote scenes (SSH, Docker) get nothing.
+- **Secrets are used, never read.** `get` never returns them. `fill` types a password only into a password field,
+  over https, on the item's own site (or a subdomain), and only on a page no agent has run JavaScript in since it
+  loaded; afterwards `browser evaluate`/`html` are off on that page until it navigates. `run` has the app itself run one
+  command (the program resolved on the app's PATH, the app's environment, the caller's folder) with the secret in an
+  environment variable, after the user approves that exact command, and replaces the value in its output with
+  `[secret: Name]`. The agent's process never receives the value. Every reply of the CLI is also scrubbed of every secret.
+- **Each use asks the user.** `fill` can be allowed once or for the scene (until the app closes); `run` and
+  `suggest` are always once. Unanswered requests end after two minutes and nothing is used.
+- **Activity** records what was used, by whom, never the value.
+
+- **Browsers are driven over a private pipe**, never a DevTools port: no other process can attach to a page and read
+  what was typed.
+
+Limits: an approved command gets the secret and can do anything with it — read the command before allowing it. A
+process running as the user can still read the app's memory with a debugger where ptrace is allowed, or fake input
+on an X11 desktop; Me guards against agents doing their work, not against malware with the user's own permissions.
+
 ## Camera
 
 A camera page puts the computer's camera on the canvas (drag *Camera* from the sidebar shelf). An agent wired to it

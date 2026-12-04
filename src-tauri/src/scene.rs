@@ -332,6 +332,7 @@ pub fn rename_scene(
         inner.links.rename_scene(&old_name, &new_name);
     }
     crate::workspaces::rename_scene_meta(&old_name, &new_name);
+    crate::me::me().scene_renamed(&old_name, &new_name);
     let dir = scenes_dir();
     let old_path = dir.join(format!("{}.json", old_name));
     let new_path = dir.join(format!("{}.json", new_name));

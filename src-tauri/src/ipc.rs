@@ -41,6 +41,7 @@ const SKILLS: &[(&str, &str)] = &[
     ("narrater-routines", include_str!("../assets/SKILL-routines.md")),
     ("narrater-scenes", include_str!("../assets/SKILL-scenes.md")),
     ("narrater-chat", include_str!("../assets/SKILL-chat.md")),
+    ("narrater-me", include_str!("../assets/SKILL-me.md")),
 ];
 /// Skills NarraTer no longer ships (Android device pages were dropped; portal and
 /// workspace were renamed to browser and scenes in D47): removed wherever an older
@@ -167,12 +168,66 @@ async fn handle_connection(mut stream: tokio::net::UnixStream, ctx: IpcCtx) {
     if stream.read_to_end(&mut buf).await.is_err() {
         return;
     }
+    // Me (D48): a token can be read from another terminal's environment by any
+    // process of the user, so for Me the token isn't enough — the asking
+    // process must run inside the terminal it claims to be.
+    let peer = stream.peer_cred().ok().and_then(|c| c.pid());
+    if let Some(refusal) = me_caller_check(&ctx, &buf, peer) {
+        let _ = stream.write_all(refusal.as_bytes()).await;
+        return;
+    }
     let reply = dispatch(&ctx, &buf).await;
     let _ = stream.write_all(reply.as_bytes()).await;
 }
 
+/// For a `narrater me` request over the local socket: None when the process
+/// that sent it (`peer`) descends from the terminal named in `from`.
+fn me_caller_check(ctx: &IpcCtx, buf: &[u8], peer: Option<i32>) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_slice(buf).ok()?;
+    if v["mode"] != "me" {
+        return None;
+    }
+    let from = v["from"].as_str().unwrap_or("");
+    let root = {
+        let mut inner = ctx.state.lock().unwrap();
+        inner.sessions.get_mut(from).and_then(|s| s.process_root(std::time::Instant::now()))
+    };
+    match (peer, root) {
+        (Some(pid), Some(root)) if descends_from(pid, root) => None,
+        _ => Some("Error: Me answers only programs running in your own NarraTer terminal — nothing was read\n".into()),
+    }
+}
+
+/// Is `pid` the process `root` or one of its descendants?
+pub fn descends_from(mut pid: i32, root: i32) -> bool {
+    for _ in 0..64 {
+        if pid == root {
+            return true;
+        }
+        if pid <= 1 {
+            return false;
+        }
+        let stat = std::fs::read_to_string(format!("/proc/{}/stat", pid)).unwrap_or_default();
+        // The command name may hold spaces or ')': the fields after the last ')'
+        match stat.rsplit(')').next().and_then(|r| r.split_whitespace().nth(1)).and_then(|p| p.parse().ok()) {
+            Some(ppid) => pid = ppid,
+            None => return false,
+        }
+    }
+    false
+}
+
 /// Runs one CLI request (the JSON `cli_core` builds); returns what to print.
+/// Every answer except Me's own is scrubbed of the user's secrets (D48).
+/// Every answer to the CLI is scrubbed of Me's secrets (D48): none should
+/// ever be in one, and if an agent's screen, a note or a page had one, it
+/// doesn't travel to another agent.
 pub async fn dispatch(ctx: &IpcCtx, buf: &[u8]) -> String {
+    let out = dispatch_inner(ctx, buf).await;
+    crate::me::me().redact(&out)
+}
+
+async fn dispatch_inner(ctx: &IpcCtx, buf: &[u8]) -> String {
     let IpcCtx { app, state, browser, routines, chat } = ctx;
     let req: IpcRequest = match serde_json::from_slice(buf) {
         Ok(r) => r,
@@ -245,6 +300,32 @@ pub async fn dispatch(ctx: &IpcCtx, buf: &[u8]) -> String {
             Some("routine") => {
                 let params = req.params.clone().unwrap_or(serde_json::Value::Null);
                 with_newline(routines.run_cli(app, state, &req.from, &params).await)
+            }
+            Some("me") => {
+                let params = req.params.clone().unwrap_or(serde_json::Value::Null);
+                let who = {
+                    let inner = state.lock().unwrap();
+                    crate::me::Caller {
+                        id: req.from.clone(),
+                        label: inner.label_of(&req.from),
+                        scene: inner.names.scene_of(&req.from),
+                        remote: inner.sessions.get(&req.from).and_then(|s| s.remote.as_ref().map(|r| r.describe())),
+                    }
+                };
+                let emit = |ev: &str, v: serde_json::Value| {
+                    let _ = app.emit(ev, v);
+                };
+                let (from, label) = (req.from.clone(), who.label.clone());
+                let record = move |text: &str| {
+                    crate::activity::record(crate::activity::ActivityEvent::new("me", &from, &label).text(text));
+                };
+                let (b, a) = (browser.clone(), app.clone());
+                let fill = move |r: crate::me::FillReq| -> crate::me::BoxFut<Result<String, String>> {
+                    let (b, a) = (b.clone(), a.clone());
+                    Box::pin(async move { b.fill_secret(&a, r).await })
+                };
+                let host = crate::me::Host { emit: &emit, record: &record, fill: &fill };
+                with_newline(crate::me::me().run_cli(&host, &who, &params).await)
             }
             Some("portal") => {
                 let verb = req.msg.as_deref().unwrap_or("");

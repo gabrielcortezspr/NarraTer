@@ -50,6 +50,7 @@ const freePort = () =>
     page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
     await page.addInitScript((t) => { try { localStorage.setItem("narrater.theme", t); } catch {} }, theme);
     if (act === "empty") await page.addInitScript(() => { window.__MOCK_EMPTY = true; });
+    if (name.startsWith("me-pede")) await page.addInitScript(() => { window.__MOCK_ME_ASK = true; });
     await page.addInitScript({ path: path.join(__dirname, "mock.js") });
     await page.goto(url);
     await page.waitForTimeout(3000);
@@ -87,6 +88,14 @@ const freePort = () =>
       await p.mouse.move(600, 700, { steps: 8 }); await p.mouse.move(640, 720, { steps: 4 });
       await p.mouse.up();
     });
+    // Me (D48): the panel, an item open, and an agent asking to type a password
+    await shoot("me", "day", (p) => p.locator("aside").getByRole("button", { name: /^Me\b/ }).first().click());
+    await shoot("me-noite", "night", async (p) => {
+      await p.locator("aside").getByRole("button", { name: /^Me\b/ }).first().click(); await p.waitForTimeout(300);
+      await p.getByRole("button", { name: /^LinkedIn/ }).first().click();
+    });
+    await shoot("me-pede", "day");
+    await shoot("me-pede-noite", "night");
   } finally {
     await browser.close();
     try { process.kill(-vite.pid); } catch { vite.kill(); }

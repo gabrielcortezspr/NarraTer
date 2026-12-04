@@ -135,6 +135,27 @@ pub const EXISTS: &str = r#"(N, A) => {
     return b.width > 0 && b.height > 0;
   } catch { return false; }
 }"#;
+/// Me (D48): checks the field a value goes into, empties it, focuses it and
+/// marks it; answers where the page is.
+pub const SECRET_FIELD: &str = r#"(N, A) => {
+  const el = N.find(A.sel);
+  const type = (el.type || '').toLowerCase();
+  if (el.tagName.toLowerCase() !== 'input') throw new Error(`${A.sel} is not a text field`);
+  if (A.field === 'password' && type !== 'password')
+    throw new Error(`${A.sel} is not a password field (type=${type}) — a password from Me only goes into one`);
+  if (A.field === 'username' && !['text', 'email', 'tel', 'search', ''].includes(type))
+    throw new Error(`${A.sel} is not a username field (type=${type})`);
+  el.focus();
+  el.value = ''; N.fire(el, 'input', 'change');
+  if (A.field === 'password') el.setAttribute('data-narrater-secret', '');
+  return { host: location.hostname, protocol: location.protocol };
+}"#;
+/// A field holding a password from Me now shows it as text.
+pub const SECRET_SHOWN: &str = r#"(N) => {
+  for (const r of N.roots()) for (const el of r.querySelectorAll('[data-narrater-secret]'))
+    if (el.type !== 'password' && el.value) return true;
+  return false;
+}"#;
 pub const HTML: &str = "() => document.documentElement.outerHTML";
 pub const INFO: &str = "() => `url: ${location.href}\\ntitle: ${document.title}\\nviewport: ${innerWidth}x${innerHeight}`";
 pub const VIEWPORT: &str = "() => `viewport: ${innerWidth}x${innerHeight}`";

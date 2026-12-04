@@ -5,6 +5,9 @@ import { usePreferencesStore } from "@/stores/preferences";
 import ActivityPanel from "@/components/ActivityPanel";
 import AgentPanel from "@/components/AgentPanel";
 import PremisePanel from "@/components/PremisePanel";
+import MePanel from "@/components/MePanel";
+import MeAsks from "@/components/MeAsks";
+import { initMe } from "@/stores/me";
 import { watchCues } from "@/lib/staging";
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
@@ -95,6 +98,8 @@ export default function App() {
     // What each turn cost, in tokens (D40)
     initCosts().then((fn) => (cancelled ? fn() : unlisteners.push(fn)));
     usePreferencesStore.getState().load().catch(console.error);
+    // Me (D48): the user's information and the agents' requests to use it
+    initMe();
 
     // Workspace layout changes made by agents → sidebar
     initWorkspaceEvents().then((fn) => (cancelled ? fn() : unlisteners.push(fn)));
@@ -124,6 +129,8 @@ export default function App() {
         <ActivityPanel />
         <AgentPanel />
         <PremisePanel />
+        <MePanel />
+        <MeAsks />
       </div>
       <Toaster />
     </div>

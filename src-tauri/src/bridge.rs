@@ -219,6 +219,11 @@ async fn cli(ctx: &IpcCtx, req: &HttpRequest) -> (u16, String) {
         Err(e) => (400, nl(e)),
         Ok(Outcome::Debug) => (200, debug(ctx, &id, &token)),
         Ok(Outcome::Request(mut payload)) => {
+            // Me (D48) never answers over the network bridge: it's for remote
+            // terminals, and a local process here can't prove which terminal it is
+            if payload["mode"] == "me" {
+                return (201, "Error: Me is only available to agents on this computer — nothing was read\n".into());
+            }
             if !authentic(ctx, &id, &token) {
                 // Same wording as the socket's check
                 let bytes = payload.to_string().into_bytes();

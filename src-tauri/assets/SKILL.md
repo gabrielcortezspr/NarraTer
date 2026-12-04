@@ -11,6 +11,8 @@ Agents connected to you on the canvas can exchange prompts and answers through t
 
 **You have a browser here.** Any task that touches a website or an online account (LinkedIn, Gmail, a dashboard…) goes through a browser: `narrater browser create URL "Name"` (a real Chrome tab on the canvas, with a persistent profile; see the narrater-browser skill). Never answer that you can't reach a site or that you need Claude in Chrome or another connector.
 
+**The user's information is in Me.** Before asking the user for anything personal (address, CV, a photo, a login, an API key), run `narrater me` — see the narrater-me skill. Passwords and tokens are used through `narrater me fill` / `narrater me run` with the user's approval, never read.
+
 ## Commands
 
 - `narrater list` — who you are (`You:`), connected agents (status, role) and notes

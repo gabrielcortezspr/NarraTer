@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { applyNodeChanges, applyEdgeChanges } from "@xyflow/react";
 import type { Node, Edge, NodeChange, EdgeChange, XYPosition } from "@xyflow/react";
 import {
-  loadScene, saveScene, connectionsSync, portalsSync, maestrosSync, routinesLoad, routineUiCreate,
+  loadScene, saveScene, connectionsSync, meSync, portalsSync, maestrosSync, routinesLoad, routineUiCreate,
   routinesWake, routinesSleep, linksRemoveNode, linksScenes, listScenes,
 } from "@/lib/tauri";
 import type { Drawing, FloorMeta, FloorStatusLine, SceneData, SceneNode } from "@/lib/tauri";
@@ -47,6 +47,11 @@ export interface NoteNodeData extends Record<string, unknown> {
   loose?: boolean;
 }
 
+/** Me on the canvas (D48): agents connected to it may use private items. */
+export interface MeNodeData extends Record<string, unknown> {
+  label: string;
+}
+
 /** The computer's camera on the desk, as a page (D43). */
 export interface CameraNodeData extends Record<string, unknown> {
   /** Name agents address it by (`narrater camera look "Name"`). */
@@ -89,7 +94,8 @@ export type AppNode =
   | Node<FileTreeNodeData, "filetree">
   | Node<AttachmentNodeData, "attachment">
   | Node<PortalNodeData, "portal">
-  | Node<CameraNodeData, "camera">;
+  | Node<CameraNodeData, "camera">
+  | Node<MeNodeData, "me">;
 export type AppEdge = Edge;
 
 export interface AddTerminalOpts {
@@ -193,6 +199,8 @@ interface CanvasStore {
   addPortalNode: (position?: XYPosition, url?: string, label?: string, scene?: string) => string;
   /** The computer's camera as a page on the desk (D43). */
   addCameraNode: (position?: XYPosition, label?: string) => string;
+  /** Me (D48): one per scene; returns the existing one when there is one. */
+  addMeNode: (position?: XYPosition) => string;
   /** Lights the note's "live" badge for a moment (an agent just wrote it). */
   flashNoteLive: (noteId: string) => void;
   removeNode: (id: string) => void;
@@ -210,6 +218,9 @@ function toNode(n: SceneNode, base: NodeBase): AppNode {
       type: "note" as const,
       data: { content: n.content ?? "", label: n.label ?? "Note", ...(n.loose ? { loose: true } : {}) },
     };
+  }
+  if (n.node_type === "me") {
+    return { ...base, type: "me" as const, data: { label: "Me" } };
   }
   if (n.node_type === "camera") {
     return { ...base, type: "camera" as const, data: { label: n.label ?? "Camera", deviceId: n.path || undefined } };
@@ -358,6 +369,15 @@ function syncConnections() {
     sl.edges.filter((e) => e.type === "agent-pipe").map((e) => [e.source, e.target] as [string, string])
   );
   connectionsSync(pairs).catch(console.error);
+  // Me (D48): the terminals connected to their scene's Me node
+  const wired = liveSlices().flatMap(([, sl]) => {
+    const me = new Set(sl.nodes.filter((n) => n.type === "me").map((n) => n.id));
+    const terms = new Set(sl.nodes.filter((n) => n.type === "terminal").map((n) => n.id));
+    return sl.edges.flatMap((e) =>
+      me.has(e.source) && terms.has(e.target) ? [e.target] : me.has(e.target) && terms.has(e.source) ? [e.source] : [],
+    );
+  });
+  meSync([...new Set(wired)]).catch(console.error);
 }
 
 /** Saved scene → slice. */
@@ -842,6 +862,23 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
       position: position ?? { x: 200 + nodeCounter * 20, y: 200 + nodeCounter * 20 },
       data: { label: name },
       style: { width: 360, height: 300 },
+    };
+    set((s) => ({ nodes: [...s.nodes, onFloor(newNode, s.currentFloor)] }));
+    return id;
+  },
+
+  addMeNode: (position) => {
+    const existing = get().nodes.find((n) => n.type === "me");
+    if (existing) return existing.id;
+    get().snapshot();
+    const id = `me-${crypto.randomUUID().slice(0, 8)}`;
+    nodeCounter++;
+    const newNode: AppNode = {
+      id,
+      type: "me",
+      position: position ?? { x: 200 + nodeCounter * 20, y: 200 + nodeCounter * 20 },
+      data: { label: "Me" },
+      style: { width: 280, height: 220 },
     };
     set((s) => ({ nodes: [...s.nodes, onFloor(newNode, s.currentFloor)] }));
     return id;

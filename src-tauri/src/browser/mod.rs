@@ -17,7 +17,6 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, State};
-use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::oneshot;
 
 use cdp::{Cdp, CdpEvent};
@@ -45,11 +44,21 @@ pub struct Portal {
     logs: Mutex<Option<Vec<String>>>,
     screencast: AtomicBool,
     load_waiters: Mutex<Vec<oneshot::Sender<()>>>,
+    /// A password from Me on the current document (D48); reset on navigation
+    secret: Mutex<SecretMark>,
+}
+
+#[derive(Default)]
+struct SecretMark {
+    /// An agent's `evaluate` ran on this document: it may have left a script
+    /// listening, so no password from Me goes in until the page reloads
+    tainted: bool,
+    /// A password from Me is in a field: no reading the page's scripts or HTML
+    armed: bool,
 }
 
 struct Chrome {
     child: tokio::process::Child,
-    port: u16,
     cdp: Arc<Cdp>,
     /// The browser's UA without "HeadlessChrome" (sites block that).
     default_ua: String,
@@ -114,13 +123,16 @@ fn find_browser() -> Option<PathBuf> {
     builds.into_iter().rev().map(|b| b.join("chrome-linux/chrome")).find(|p| p.exists())
 }
 
-async fn spawn_chrome(bin: &PathBuf, profile: &PathBuf) -> Result<(tokio::process::Child, String), String> {
+async fn spawn_chrome(bin: &PathBuf, profile: &PathBuf) -> Result<(tokio::process::Child, Arc<Cdp>), String> {
     std::fs::create_dir_all(profile).map_err(|e| format!("cannot create the browser profile: {}", e))?;
+    // DevTools over a private pipe, never a port (D48): see cdp.rs
+    let (fds, child_in, child_out) = cdp::PipeFds::new().map_err(|e| format!("cannot open the browser pipe: {}", e))?;
+    let (fd_in, fd_out) = (fds.child_in, fds.child_out);
     let mut command = tokio::process::Command::new(bin);
     command
         .args([
             "--headless=new",
-            "--remote-debugging-port=0",
+            "--remote-debugging-pipe",
             &format!("--user-data-dir={}", profile.display()),
             "--no-first-run",
             "--no-default-browser-check",
@@ -131,39 +143,41 @@ async fn spawn_chrome(bin: &PathBuf, profile: &PathBuf) -> Result<(tokio::proces
         ])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
         .kill_on_drop(true);
     // Tie the browser's life to ours even on SIGKILL/crash (no orphaned
     // headless Chrome holding the profile lock). PDEATHSIG follows the
     // spawning *thread*: this runs on a tokio worker, which lives as long as
     // the runtime — i.e. the app.
-    // SAFETY: prctl is async-signal-safe; nothing else runs between fork and exec.
+    // SAFETY: prctl, fcntl, dup2 and close are async-signal-safe; nothing else
+    // runs between fork and exec.
     unsafe {
-        command.pre_exec(|| {
+        command.pre_exec(move || {
             libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
-            Ok(())
+            cdp::PipeFds::install(fd_in, fd_out)
         });
     }
-    let mut child = command
+    let child = command
         .spawn()
         .map_err(|e| format!("cannot start {}: {}", bin.display(), e))?;
-    let stderr = child.stderr.take().ok_or("no stderr")?;
-    let mut lines = BufReader::new(stderr).lines();
-    let ws = tokio::time::timeout(LAUNCH_TIMEOUT, async {
-        while let Ok(Some(line)) = lines.next_line().await {
-            if let Some(url) = line.split("DevTools listening on ").nth(1) {
-                return Some(url.trim().to_string());
-            }
-        }
-        None
-    })
-    .await
-    .ok()
-    .flatten()
-    .ok_or_else(|| "the browser did not start (no DevTools endpoint)".to_string())?;
-    // Keep draining stderr — a full pipe would block the browser
-    tokio::spawn(async move { while let Ok(Some(_)) = lines.next_line().await {} });
-    Ok((child, ws))
+    // The child has its copies; ours of its ends must close, or EOF never comes
+    drop((child_in, child_out));
+    let (cdp, _events) = Cdp::over_pipe(fds);
+    // The browser answers once it's up (a profile held by another Chrome makes it exit)
+    match tokio::time::timeout(LAUNCH_TIMEOUT, cdp.call("Browser.getVersion", json!({}))).await {
+        Ok(Ok(_)) => Ok((child, cdp)),
+        _ => Err("the browser did not start (no DevTools answer)".to_string()),
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn find_browser_for_tests() -> Option<PathBuf> {
+    find_browser()
+}
+
+#[cfg(test)]
+pub(crate) async fn spawn_chrome_for_tests(bin: &PathBuf, profile: &PathBuf) -> Result<(tokio::process::Child, Arc<Cdp>), String> {
+    spawn_chrome(bin, profile).await
 }
 
 async fn launch_chrome() -> Result<Chrome, String> {
@@ -172,24 +186,16 @@ async fn launch_chrome() -> Result<Chrome, String> {
     )?;
     let base = dirs::data_local_dir().unwrap_or_else(std::env::temp_dir).join("narrater/browser-profile");
     // Another NarraTer may hold the profile lock: fall back to a private one
-    let (child, ws) = match spawn_chrome(&bin, &base).await {
+    let (child, cdp) = match spawn_chrome(&bin, &base).await {
         Ok(r) => r,
         Err(_) => {
             let private = std::env::temp_dir().join(format!("narrater-{}/browser-profile", std::process::id()));
             spawn_chrome(&bin, &private).await?
         }
     };
-    let port = ws
-        .trim_start_matches("ws://")
-        .split('/')
-        .next()
-        .and_then(|host| host.rsplit(':').next())
-        .and_then(|p| p.parse().ok())
-        .ok_or_else(|| format!("unexpected DevTools endpoint {}", ws))?;
-    let (cdp, _events) = Cdp::connect(&ws).await?;
     let version = cdp.call("Browser.getVersion", json!({})).await?;
     let default_ua = version["userAgent"].as_str().unwrap_or_default().replace("HeadlessChrome", "Chrome");
-    Ok(Chrome { child, port, cdp, default_ua })
+    Ok(Chrome { child, cdp, default_ua })
 }
 
 impl BrowserInner {
@@ -230,10 +236,10 @@ impl BrowserInner {
             .or_else(|| url_hint.map(String::from))
             .unwrap_or_default();
         let chrome = self.chrome().await?;
-        let (port, default_ua, browser) = (chrome.port, chrome.default_ua.clone(), Arc::clone(&chrome.cdp));
+        let (default_ua, browser) = (chrome.default_ua.clone(), Arc::clone(&chrome.cdp));
         let target = browser.call("Target.createTarget", json!({ "url": "about:blank" })).await?;
         let target_id = target["targetId"].as_str().ok_or("no target id")?.to_string();
-        let (cdp, events) = Cdp::connect(&format!("ws://127.0.0.1:{}/devtools/page/{}", port, target_id)).await?;
+        let (cdp, events) = browser.attach(&target_id).await?;
         cdp.call("Page.enable", json!({})).await?;
         cdp.call("Runtime.enable", json!({})).await?;
         cdp.call("Emulation.setUserAgentOverride", json!({ "userAgent": default_ua })).await?;
@@ -247,6 +253,7 @@ impl BrowserInner {
             logs: Mutex::new(None),
             screencast: AtomicBool::new(false),
             load_waiters: Mutex::new(Vec::new()),
+            secret: Mutex::new(SecretMark::default()),
         });
         tokio::spawn(pump_events(app.clone(), id.to_string(), cdp, Arc::downgrade(&portal), events));
         self.portals.insert(id.to_string(), Arc::clone(&portal));
@@ -316,6 +323,8 @@ async fn pump_events(
                 });
             }
             "Page.frameNavigated" if params["frame"]["parentId"].is_null() => {
+                // A new document: no password from Me on it, no agent script either
+                *p.secret.lock().unwrap() = SecretMark::default();
                 // A failed load shows chrome-error://…; keep the URL that was asked for
                 let frame = &params["frame"];
                 let url = frame["unreachableUrl"].as_str().or(frame["url"].as_str()).map(String::from);
@@ -503,8 +512,35 @@ fn arg<'a>(args: &'a [String], i: usize, usage: &str) -> Result<&'a str, String>
     args.get(i).map(String::as_str).ok_or_else(|| format!("Usage: narrater browser {}", usage))
 }
 
+/// Guards reading a page that holds a password from Me (D48).
+async fn guard_secret(p: &Portal, verb: &str) -> Result<(), String> {
+    let armed = p.secret.lock().unwrap().armed;
+    if armed {
+        match verb {
+            "evaluate" | "html" => {
+                return Err(format!(
+                    "this page holds a password typed from Me — `{}` is off until the page navigates (submit the form first)",
+                    verb
+                ))
+            }
+            // A site's "show password" turns the field into text: then no looking
+            "screenshot" | "snapshot" | "a11y" | "text" => {
+                if eval(p, page::SECRET_SHOWN, json!({})).await?.as_bool() == Some(true) {
+                    return Err("the password typed from Me is shown as text on this page — hide it again before looking".into());
+                }
+            }
+            _ => {}
+        }
+    }
+    if verb == "evaluate" {
+        p.secret.lock().unwrap().tainted = true;
+    }
+    Ok(())
+}
+
 /// One `narrater portal <verb> "Portal" …` command.
 async fn run_verb(p: &Portal, label: &str, verb: &str, args: &[String]) -> Result<String, String> {
+    guard_secret(p, verb).await?;
     match verb {
         "snapshot" | "a11y" => eval_str(p, page::SNAPSHOT, json!({})).await,
         "info" => eval_str(p, page::INFO, json!({})).await,
@@ -716,6 +752,39 @@ impl BrowserState {
             Ok(s) => s,
             Err(e) => format!("Error: {}", e),
         }
+    }
+}
+
+impl BrowserState {
+    /// `narrater me fill` (D48): types a value from Me into a field of a
+    /// browser connected to `req.from` — a password only into a password
+    /// field, and only when the page is on the item's site over https.
+    pub async fn fill_secret(&self, app: &AppHandle, req: crate::me::FillReq) -> Result<String, String> {
+        let mut inner = self.0.lock().await;
+        let id = resolve_portal(&inner, &req.from, &req.browser).map_err(|e| e.trim_start_matches("Error: ").to_string())?;
+        let portal = inner.portal(app, &id, None).await?;
+        drop(inner);
+        if portal.secret.lock().unwrap().tainted {
+            return Err(
+                "a script you ran with `evaluate` is still on this page — reload it (`narrater browser navigate` to its URL) before typing anything from Me"
+                    .into(),
+            );
+        }
+        let at = eval(&portal, page::SECRET_FIELD, json!({ "sel": req.target, "field": req.field })).await?;
+        let host = at["host"].as_str().unwrap_or("");
+        let protocol = at["protocol"].as_str().unwrap_or("");
+        let local = host == "localhost" || host == "127.0.0.1";
+        if !(protocol == "https:" || (protocol == "http:" && local)) {
+            return Err(format!("the page isn't on https ({}//{}) — nothing from Me is typed there", protocol, host));
+        }
+        if !crate::me::host_matches(host, &req.domain) {
+            return Err(format!("this page is on {}, not {} — Me only types it on its own site", host, req.domain));
+        }
+        insert_text(&portal, &req.value).await?;
+        if req.field == "password" {
+            portal.secret.lock().unwrap().armed = true;
+        }
+        Ok("ok".into())
     }
 }
 

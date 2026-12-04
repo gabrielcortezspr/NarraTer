@@ -89,6 +89,20 @@ fn emit(out: &str) {
     }
 }
 
+/// `narrater me run "Item" --env VAR -- command…` (D48): the app runs the
+/// approved command itself, with the secret in $VAR, and answers with its
+/// output (already scrubbed of the value) and exit code. The secret never
+/// reaches this process.
+fn me_run(payload: &Value) {
+    let reply = request(payload);
+    let Some(run) = serde_json::from_str::<Value>(&reply).ok().filter(|v| v["run"].is_object()) else { return emit(&reply) };
+    let run = &run["run"];
+    let _ = std::io::stdout().write_all(run["out"].as_str().unwrap_or("").as_bytes());
+    let _ = std::io::stderr().write_all(run["err"].as_str().unwrap_or("").as_bytes());
+    let _ = std::io::stdout().flush();
+    exit(run["code"].as_i64().unwrap_or(1) as i32)
+}
+
 fn cmd_debug() {
     println!("=== NarraTer CLI Diagnostics ===\n");
     println!("--- Environment ---");
@@ -151,6 +165,7 @@ fn main() {
     };
     match cli_core::parse(&argv, &mut env) {
         Ok(Outcome::Print(text)) => println!("{}", text),
+        Ok(Outcome::Request(payload)) if payload["mode"] == "me" && payload["params"]["action"] == "run" => me_run(&payload),
         Ok(Outcome::Request(payload)) => emit(&request(&payload)),
         Ok(Outcome::Debug) => cmd_debug(),
         Err(msg) => fail(&msg),

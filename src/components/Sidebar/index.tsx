@@ -3,8 +3,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   BookOpen, Plus, Pencil, Trash2, Check, X,
   ChevronLeft, ChevronRight, Keyboard, Users, Folder, FolderOpen, Square, Server, Container, History, Feather,
-  Camera, Globe, StickyNote, GitBranch, AppWindow,
+  Camera, Globe, StickyNote, GitBranch, AppWindow, UserRound, Lock,
 } from "lucide-react";
+import { useMeStore } from "@/stores/me";
 import { dropOnDesk, pullFromShelf, readShelfApps, readShelfFolders, writeShelfApps, writeShelfFolders, type ShelfItem } from "@/lib/shelf";
 import { toast } from "@/stores/toasts";
 import EnvironmentSheet from "@/components/EnvironmentSheet";
@@ -298,6 +299,8 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
           </div>
 
           <CastSection />
+
+          <MeSection />
 
           <ShelfSection />
 
@@ -811,7 +814,38 @@ function ActsList() {
   );
 }
 
-const SHELF_ICON = { folder: Folder, camera: Camera, page: Globe, note: StickyNote, app: AppWindow } as const;
+/** Me (D48): the user's own information, and whether agents can read it now. */
+function MeSection() {
+  const status = useMeStore((s) => s.status);
+  const open = useMeStore((s) => s.open);
+  const asks = useMeStore((s) => s.asks.length);
+  const line = !status.exists
+    ? "Not set up. Keep your facts, files and passwords for every agent."
+    : !status.unlocked
+      ? "Locked. Agents can't read anything."
+      : `${status.items} ${status.items === 1 ? "thing" : "things"} kept${asks ? ` · ${asks} waiting for you` : ""}`;
+  return (
+    <div className="px-3 pt-4 pb-1">
+      <button
+        onClick={() => useMeStore.getState().setOpen(!open)}
+        title={WORDS.meHint}
+        className={`w-full flex items-start gap-2 px-1.5 py-1.5 rounded-md text-left min-w-0 ${open ? "bg-accent/10" : "hover:bg-hover"}`}
+      >
+        {status.exists && !status.unlocked ? (
+          <Lock size={13} className="text-ink-muted shrink-0 mt-0.5" />
+        ) : (
+          <UserRound size={13} className="text-ink-muted shrink-0 mt-0.5" />
+        )}
+        <span className="min-w-0">
+          <span className="block text-[13px] text-ink font-medium">{WORDS.me}</span>
+          <span className={`block font-serif italic text-[12.5px] line-clamp-2 ${asks ? "text-warn-text" : "text-ink-muted"}`}>{line}</span>
+        </span>
+      </button>
+    </div>
+  );
+}
+
+const SHELF_ICON = { folder: Folder, camera: Camera, page: Globe, note: StickyNote, app: AppWindow, me: UserRound } as const;
 
 /** A ghost of the thing being pulled, that follows the pointer. */
 function ghostOf(label: string): HTMLElement {
@@ -847,6 +881,7 @@ function ShelfSection({ compact = false }: { compact?: boolean }) {
     { item: { kind: "camera" }, label: "Camera", sub: "this computer's" },
     { item: { kind: "page" }, label: "A web page" },
     { item: { kind: "note" }, label: "A note" },
+    { item: { kind: "me" }, label: WORDS.me, sub: "your information" },
     ...apps.map((c) => {
       const label = c.split(/\s+/)[0].split("/").pop() || c;
       return { item: { kind: "app", command: c } as ShelfItem, label, sub: c === label ? undefined : c, kept: true };

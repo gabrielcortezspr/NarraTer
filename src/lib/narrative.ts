@@ -55,6 +55,15 @@ export const WORDS = {
   lead: "Lead",
   leadMode: "Lead mode",
   browser: "Browser",
+  // Me (D48): the user's own information, kept for every agent
+  me: "Me",
+  meHint: "Your own information — facts, files, passwords — for your agents",
+  meLocked: "locked",
+  meUnlock: "Unlock",
+  meAsks: "wants to use",
+  meAllowOnce: "Allow once",
+  meAllowScene: "Allow for this scene",
+  meDeny: "Deny",
 } as const;
 
 /** Estados narrados como verbos; a cor do ponto continua sendo o sinal. */

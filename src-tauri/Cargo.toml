@@ -35,10 +35,11 @@ uuid = { version = "1", features = ["v4"] }
 tauri-plugin-dialog = "2"
 base64 = "0.22"
 vt100 = "0.16"
-tokio-tungstenite = "0.29.0"
-futures-util = "0.3.34"
 libc = "0.2.189"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+chacha20poly1305 = { version = "0.10", features = ["std", "getrandom"] }
+argon2 = { version = "0.5", features = ["std"] }
+zeroize = "1"
 
 # The camera page (D43) turns on media capture in the app's WebKitGTK view
 [target.'cfg(target_os = "linux")'.dependencies]

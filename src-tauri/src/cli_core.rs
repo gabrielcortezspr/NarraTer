@@ -175,6 +175,51 @@ impl Cli<'_, '_> {
         self.send(p)
     }
 
+    /// `narrater me …` (D48): the user's own information.
+    fn me(&self, mut a: Args) -> Parsed {
+        let command = match a.0.iter().position(|x| x == "--") {
+            Some(i) => {
+                let cmd = a.0.split_off(i + 1);
+                a.0.pop();
+                cmd
+            }
+            None => Vec::new(),
+        };
+        let action = a.0.first().cloned().unwrap_or_else(|| "list".into());
+        let usage = |u: &str| Err(format!("Usage: narrater me {}", u));
+        match action.as_str() {
+            "list" if a.len() <= 1 => self.send_params("me", json!({ "action": "list" })),
+            "get" | "file" if a.len() == 2 => self.send_params("me", json!({ "action": action, "name": a.get(1) })),
+            "get" | "file" => usage(&format!("{} \"Item\"", action)),
+            "fill" => {
+                let username = a.flag("--username");
+                if a.len() != 4 {
+                    return usage("fill \"Item\" \"Browser\" @e3 [--username]");
+                }
+                self.send_params(
+                    "me",
+                    json!({ "action": "fill", "name": a.get(1), "browser": a.get(2), "target": a.get(3), "username": username }),
+                )
+            }
+            "run" => {
+                let var = a.value("--env")?;
+                match var {
+                    Some(var) if a.len() == 2 && !command.is_empty() => self.send_params(
+                        "me",
+                        json!({ "action": "run", "name": a.get(1), "env": var, "command": command,
+                                "cwd": self.env.cwd.display().to_string() }),
+                    ),
+                    _ => usage("run \"Item\" --env VAR -- command [args…]"),
+                }
+            }
+            "suggest" if a.len() == 3 => {
+                self.send_params("me", json!({ "action": "suggest", "name": a.get(1), "value": decode(a.get(2), false) }))
+            }
+            "suggest" => usage("suggest \"Name\" \"value\""),
+            _ => Err(help_of("me")),
+        }
+    }
+
     fn canvas(&self, action: &str, params: Value) -> Parsed {
         let mut p = self.base("canvas");
         p.insert("action".into(), action.into());
@@ -687,7 +732,8 @@ pub fn parse(argv: &[String], env: &mut Env) -> Parsed {
     }
     let cmd = argv[0].as_str();
     let a = Args(argv[1..].to_vec());
-    if a.0.iter().any(|x| x == "--help" || x == "-h") {
+    // After `--` (me run … -- command) the words belong to the command
+    if a.0.iter().take_while(|x| *x != "--").any(|x| x == "--help" || x == "-h") {
         return Ok(Outcome::Print(help_of(cmd)));
     }
     let mut cli = Cli { env };
@@ -750,6 +796,7 @@ pub fn parse(argv: &[String], env: &mut Env) -> Parsed {
                 _ => Err(help_of("app")),
             }
         }
+        "me" => cli.me(a),
         "recruit" => cli.recruit(a),
         "team" => cli.team(a),
         "dismiss" => {
@@ -803,6 +850,20 @@ mod tests {
             Ok(Outcome::Request(v)) => v,
             other => panic!("{:?}", other),
         }
+    }
+
+    #[test]
+    fn me_commands() {
+        assert_eq!(request(&["me"])["params"]["action"], "list");
+        assert_eq!(request(&["me", "get", "Address"])["params"]["name"], "Address");
+        let fill = request(&["me", "fill", "LinkedIn", "Login", "@e3", "--username"]);
+        assert_eq!(fill["params"]["target"], "@e3");
+        assert_eq!(fill["params"]["username"], true);
+        let r = request(&["me", "run", "GitHub", "--env", "GH_TOKEN", "--", "gh", "pr", "list", "--help"]);
+        assert_eq!(r["params"]["env"], "GH_TOKEN");
+        assert_eq!(r["params"]["command"], json!(["gh", "pr", "list", "--help"]));
+        assert!(run(&["me", "run", "GitHub", "--", "gh"]).is_err());
+        assert!(run(&["me", "fill", "LinkedIn"]).is_err());
     }
 
     #[test]
@@ -897,7 +958,7 @@ mod tests {
 
     #[test]
     fn every_command_has_help() {
-        for t in ["ask", "wait", "asks", "check", "note", "list", "connect", "say", "recall", "browser", "portal", "camera", "app", "recruit", "dismiss", "role",
+        for t in ["ask", "wait", "asks", "check", "note", "list", "connect", "say", "recall", "browser", "portal", "camera", "app", "me", "recruit", "dismiss", "role",
                   "preset", "notify", "scene", "workspace", "branch", "floor", "routine", "team", "debug"] {
             assert!(help::topic(t).is_some(), "{}", t);
         }

@@ -13,6 +13,7 @@ pub mod fsops;
 mod ipc;
 mod costs;
 mod drafts;
+mod me;
 mod names;
 mod preferences;
 pub mod ports;
@@ -52,6 +53,7 @@ pub fn run() {
             let state_arc = std::sync::Arc::clone(&pty_state_for_ipc.0);
             let app_handle = tauri::Manager::app_handle(app).clone();
             activity::attach(&app_handle);
+            me::cleanup_stale();
             costs::attach(&app_handle);
             tauri::async_runtime::spawn(ipc::start_ipc_server(
                 app_handle.clone(),
@@ -72,6 +74,19 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            me::me_status,
+            me::me_create,
+            me::me_unlock,
+            me::me_lock,
+            me::me_change_password,
+            me::me_items,
+            me::me_save,
+            me::me_add_file,
+            me::me_delete,
+            me::me_reveal,
+            me::me_preview,
+            me::me_sync,
+            me::me_decide,
             usage::usage_snapshot,
             activity::activity_list,
             costs::cost_list,

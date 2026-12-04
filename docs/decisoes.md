@@ -2071,3 +2071,63 @@ O `check:design` passa a recusar no JSX Maestro, Portal, Floor, Workspace, Act I
 
 **Revisar se:** o usuário sentir falta da voz do narrador em algum ponto (aí, devolver só ali, com motivo), ou se
 *Branch* confundir com o branch do git no uso real (aí, *Lane* ou *Track*).
+
+## D48 · Me: as informações do usuário num cofre que todo agente usa, e segredo se usa sem ler
+
+**Contexto.** O usuário quer guardar "informações nossas" (foto, senhas, endereço, currículo, "bem abrangente") num
+lugar que **todas** as IAs usem juntas, não só o Claude (os artifacts e a memória de cada fornecedor não
+atravessam fornecedores). Escolheu aprovação **a cada uso** de segredo e pediu itens restritos a certas cenas. E
+pediu explicitamente: "verifica dps a confidencialidade dessa parte, é muito importante".
+
+**Decisão.** *Me*, um cofre local (`src-tauri/src/me.rs`) servido pela CLI `narrater me` — de novo o terminal como
+API universal (D01): qualquer agente que roda comandos o usa, sem MCP nem flag de fornecedor.
+
+- **Quatro tipos:** fato (endereço, telefone), arquivo (CV, foto, documento), conta (usuário + senha + site) e
+  segredo (chave de API, token, cartão). **Três níveis:** *public* (todo agente da cena), *private* (só agentes
+  ligados ao nó *Me* no canvas — aresta é permissão), *secret* (contas e segredos; ligados ao nó **e** aprovados a
+  cada uso).
+- **Escopo por cena:** cada item vale para todas as cenas ou só para algumas; outra cena nem fica sabendo que ele
+  existe (`list` não conta, `get`/`suggest` respondem como se não houvesse).
+- **Cifrado em repouso com senha mestra:** Argon2id (64 MiB, t=3) deriva a chave; XChaCha20-Poly1305 cifra o
+  `vault.json` (AAD fixa) e cada arquivo em `files/<id>` (AAD com o id: trocar blobs é detectado). A chave só existe
+  na memória do app: Me trancado ou app fechado = nada legível, nem por um processo do usuário. Arquivos entregues a
+  um agente são cópias em `$XDG_RUNTIME_DIR/narrater-me-<pid>/` (0700/0600), apagadas ao trancar e na partida.
+- **Segredo se usa, nunca se lê.** `get` nunca devolve segredo. Há dois usos, ambos aprovados pelo usuário num
+  cartão (*X wants to use Y*):
+  - `fill` digita a senha **só** num `input[type=password]`, **só** em https (ou http em localhost), **só** no
+    domínio do item ou subdomínio, e **só** numa página onde nenhum agente rodou `evaluate` desde que carregou.
+    Depois, a página fica "armada": `evaluate` e `html` recusados até navegar; `screenshot`/`snapshot`/`text`
+    recusados se o site trocou o campo para texto. Pode ser *Allow once* ou *Allow for this scene* (até o app
+    fechar).
+  - `run` roda **um** comando com o segredo numa variável de ambiente. **Quem roda é o app**, não o agente: o
+    programa é resolvido no PATH do app (o cartão mostra o caminho absoluto), o ambiente é o do app (sem
+    `NARRATER_*` nem marcadores de sessão), variáveis que mudam como programas carregam código (`LD_*`, `PATH`,
+    `BASH_ENV`, `NODE_OPTIONS`…) são recusadas, quebras de linha nos argumentos aparecem escapadas no cartão, e a
+    saída volta com o valor trocado por `[secret: Nome]`. Nunca "para a cena": todo `run` pergunta.
+- **Defesa em profundidade:** toda resposta do socket da CLI passa por `redact`, que troca qualquer valor de
+  segredo destravado (≥ 4 caracteres) — se uma tela, nota ou página contiver um, ele não viaja a outro agente.
+- **Terminais remotos** (SSH, Docker) recebem nada: o segredo sairia da máquina.
+- **Activity** registra o uso (*typed LinkedIn's password on linkedin.com (Me)*), nunca o valor.
+- `suggest` deixa o agente propor um fato; o usuário aprova; vira privado e desta cena. Atualizar um fato existente
+  mostra no cartão o valor que será substituído.
+- **O DevTools do Chrome das páginas passou a ser um pipe** (`--remote-debugging-pipe`, fds 3/4 com O_CLOEXEC),
+  não uma porta TCP. Com a porta, qualquer processo do usuário — um agente — se conectava em `127.0.0.1:<porta>`
+  e lia qualquer página (a senha recém-digitada, os cookies do perfil), passando por cima de todas as travas acima.
+
+**Alternativas recusadas.**
+- *Chaveiro do sistema (Secret Service/libsecret):* destravado na sessão, ele responde a qualquer processo do mesmo
+  usuário (`secret-tool lookup …`), ou seja, a qualquer agente. A senha mestra com a chave só na memória do app não
+  tem essa porta.
+- *Servidor MCP:* só os agentes com suporte a MCP usariam, e com configuração por fornecedor (quebra D01).
+- *Pasta em claro (`~/me/`) com arquivos e um `.env`:* qualquer agente leria tudo, de qualquer cena; nenhum controle
+  por uso.
+- *Memória do fornecedor (artifacts, memory):* não atravessa fornecedores — o motivo do pedido.
+- *1Password/Bitwarden CLI:* exige conta e app de terceiros; a CLI deles, destravada, também responde a qualquer
+  processo do usuário.
+- *Entregar o segredo ao processo da CLI para ela rodar o comando (a primeira versão deste D48):* a auditoria
+  mostrou que um agente fala com o socket direto, com o próprio token, mostra um comando inocente no cartão e
+  recebe o valor cru. Rodar no app fecha isso.
+- *"Allow for this scene" também no `run`:* um comando aprovado pode fazer qualquer coisa com o valor; aprovar o
+  próximo sem ler é aprovar no escuro.
+- *Um "artefato de orquestração" separado por cena:* o escopo por cena de cada item já cobre o pedido ("tal cena tem
+  acesso a X"); outro objeto seria mais um conceito sem ganho (o usuário concordou).

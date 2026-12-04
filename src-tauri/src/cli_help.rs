@@ -32,6 +32,7 @@ Usage:
   narrater browser create URL ["Name"] [--size WxH]  Open a browser next to you, connected to you
   narrater camera look ["Camera"]                  A frame from a camera wired to you, as a PNG path
   narrater app open "COMMAND" ["Name"]             Run a desktop program (gimp…) as a page next to you
+  narrater me [list]                               The user's own information you may use (Me); `narrater help me`
   narrater browser snapshot "Browser"                Elements with refs (@e1, @e2…) to use as selectors
   narrater browser click|hover|focus "Browser" @e3   Act on a ref, CSS selector or x,y
   narrater browser fill "Browser" @e2 "text"         Clear a field and type into it
@@ -223,6 +224,37 @@ Dates are local; --to includes that whole day. Attachments have stable ids:
 The user can put the computer's camera on the canvas, as a page. Wire it to
 you and `look` saves what it sees right now as a PNG; open the path to see it.
 Without a name, the only camera wired to you is used."#,
+        "me" => r#"Usage:
+  narrater me [list]                          what the user keeps in Me for this scene
+  narrater me get "Item"                      a fact (address, phone…), or an account's username and site
+  narrater me file "Item"                     the path of a private copy of a file (CV, photo…)
+  narrater me fill "Item" "Browser" @e3       type an account's password into a password field
+  narrater me fill "Item" "Browser" @e2 --username   type its username
+  narrater me run "Item" --env VAR -- command [args…]   run a command with a secret in $VAR
+  narrater me suggest "Name" "value"          ask the user to save something new in Me
+
+Me is where the user keeps their own information (facts, documents, photos,
+passwords, tokens) so every agent can use it instead of asking again. Look
+here before asking the user for something personal.
+
+What you can reach: items the user allowed for this scene. Public ones are
+open to every agent of the scene; private items and secrets only to agents
+connected to the Me node on the canvas.
+
+Secrets are never shown to you. `fill` types a password only into a password
+field, only on the item's own site (https), and asks the user first; `run`
+has NarraTer run one command, in your folder, with the secret in an
+environment variable, after the user approves that exact command. It runs
+with NarraTer's environment, not your shell's (no aliases, no activated
+virtualenv): name a program on PATH or give its full path. Its output comes
+back with the value replaced by [secret: Name]. Don't
+try to read a secret back (echo, base64, evaluate): while a page holds a
+password from Me, `narrater browser evaluate` and `html` are off until it
+navigates. If the user says no, or doesn't answer, carry on without it and
+tell them what you needed.
+
+Me can be locked: then nothing is read, and you should ask the user to unlock
+it in the sidebar."#,
         "app" => r#"Usage:
   narrater app open "COMMAND" ["Name"]   run a desktop program as a page next to you, connected to you
   narrater app close "Name"              stop the program and remove its page
