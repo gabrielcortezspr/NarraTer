@@ -1,4 +1,5 @@
 mod activity;
+pub mod apps;
 mod asks;
 mod bridge;
 mod browser;
@@ -8,12 +9,13 @@ mod composer;
 pub mod environments;
 pub mod cli_core;
 mod floors;
-mod fsops;
+pub mod fsops;
 mod ipc;
 mod costs;
 mod drafts;
 mod names;
 mod preferences;
+pub mod ports;
 mod pty;
 /// For `turn_eval`: the same environment rule the app applies to its terminals.
 pub use pty::is_inherited_session_var;
@@ -63,6 +65,7 @@ pub fn run() {
                 routines_for_tasks,
                 std::sync::Arc::clone(&state_arc),
             ));
+            tauri::async_runtime::spawn(ports::start_port_watch(app_handle.clone(), std::sync::Arc::clone(&state_arc)));
             tauri::async_runtime::spawn(pty::start_status_monitor(app_handle, state_arc));
             #[cfg(target_os = "linux")]
             allow_camera(app);
@@ -133,6 +136,8 @@ pub fn run() {
             scene::open_in_editor,
             fsops::fs_list_dir,
             fsops::camera_save_frame,
+            apps::app_open,
+            apps::app_close,
             fsops::fs_make_dir,
             fsops::fs_read_file_base64,
             fsops::pick_file,

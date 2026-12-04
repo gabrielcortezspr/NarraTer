@@ -8,7 +8,9 @@ export type ShelfItem =
   | { kind: "folder"; path: string }
   | { kind: "camera" }
   | { kind: "page" }
-  | { kind: "note" };
+  | { kind: "note" }
+  /** A desktop program (D46): its command */
+  | { kind: "app"; command: string };
 
 export interface ShelfDrop {
   item: ShelfItem;
@@ -63,6 +65,26 @@ export function pullFromShelf(e: React.PointerEvent, item: ShelfItem, ghost: HTM
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", up);
+}
+
+// The programs on the shelf (D46): the last ones the narrator opened
+const APPS = "narrater.shelf-apps";
+
+export function readShelfApps(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(APPS) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeShelfApps(commands: string[]) {
+  try {
+    localStorage.setItem(APPS, JSON.stringify(commands.slice(0, 8)));
+  } catch {
+    /* only this session keeps it */
+  }
 }
 
 // The folders on the shelf: the narrator's own list, kept in this window's

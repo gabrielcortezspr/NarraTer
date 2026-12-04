@@ -63,6 +63,8 @@ export interface SceneNode {
   cue?: string;
   /** A note that stays on the desk instead of behind its character (D43) */
   loose?: boolean;
+  app?: string;
+  app_dir?: string;
 }
 
 export interface SceneEdge {
@@ -608,3 +610,13 @@ export const activityList = (limit?: number, terminal?: string) =>
   invoke<ActivityEvent[]>("activity_list", { limit, terminal });
 
 export const activityClear = () => invoke<void>("activity_clear");
+
+// ---- Desktop programs as pages (D46) ----
+
+export interface AppOpened {
+  url: string;
+  program: string;
+  via: "xpra" | "vnc";
+}
+export const appOpen = (command: string, cwd?: string) => invoke<AppOpened>("app_open", { command, cwd });
+export const appClose = (url: string) => invoke<boolean>("app_close", { url });

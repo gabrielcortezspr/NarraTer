@@ -3,7 +3,8 @@ import NodeHandles from "@/components/ui/NodeHandles";
 import { NIB_AT, PLATE_H } from "@/lib/quill";
 import { entering } from "@/lib/entrance";
 import { NodeResizer } from "@xyflow/react";
-import { X, Globe, RotateCw, ExternalLink, ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { X, Globe, RotateCw, ExternalLink, ArrowLeft, ArrowRight, Loader2, AppWindow } from "lucide-react";
+import { appRunning, reopenApp } from "@/lib/apps";
 import { useCanvasStore } from "@/stores/canvas";
 import type { PortalNodeData } from "@/stores/canvas";
 import { openUrl, portalAttach, portalDetach, portalHistory, portalInput, portalNavigate } from "@/lib/tauri";
@@ -63,7 +64,12 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
       if (s.loading !== undefined) setLoading(s.loading);
       if (s.error) { setStatus("error"); setError(s.error); }
     });
-    portalAttach(id, data.url || undefined).catch((e) => { setStatus("error"); setError(String(e)); });
+    // A page that shows a program (D46) whose program isn't running (the app
+    // restarted): start it again first
+    const url = data.app && !appRunning(data.url) ? reopenApp(id, data.app, data.appDir) : Promise.resolve(data.url);
+    url
+      .then((u) => portalAttach(id, u || undefined))
+      .catch((e) => { setStatus("error"); setError(String(e)); });
     return () => {
       offFrame();
       offState();
@@ -148,7 +154,7 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
         title={data.title}
       >
         <span className="absolute -translate-x-1/2 -translate-y-1/2 flex text-ink-2" style={{ left: NIB_AT.x, top: NIB_AT.y }}>
-          {loading ? <Loader2 size={13} className="animate-spin" /> : <Globe size={13} />}
+          {loading ? <Loader2 size={13} className="animate-spin" /> : data.app ? <AppWindow size={13} /> : <Globe size={13} />}
         </span>
         <span className={`font-serif text-[17px] font-semibold truncate leading-none ${selected ? "text-accent-text" : "text-ink"} ${enter ? "narrater-enter-name" : ""}`}>
           {data.label}
@@ -158,7 +164,7 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); removeNode(id); }}
           className="text-ink-muted hover:text-danger-text transition-colors p-1 rounded nodrag shrink-0 opacity-0 group-hover:opacity-100"
-          title="Close portal"
+          title={data.app ? "Close the program and take its page off the desk" : "Close portal"}
         >
           <X size={13} />
         </button>
@@ -169,6 +175,13 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
         className="relative flex-1 min-h-0 flex flex-col rounded-xl overflow-hidden bg-surface border border-line transition-shadow duration-150"
         style={{ boxShadow: selected ? "var(--ring-accent), var(--shadow-tile)" : "var(--shadow-tile)" }}
       >
+      {data.app ? (
+        // A program, not a site: what runs instead of an address
+        <div className="flex items-center gap-2 px-3 py-1.5 shrink-0 border-b border-line" title={data.appDir ? `in ${data.appDir}` : undefined}>
+          <span className="font-serif italic text-[12.5px] text-ink-muted shrink-0">runs</span>
+          <span className="font-mono text-[12px] text-ink-2 truncate">{data.app}</span>
+        </div>
+      ) : (
       <div className="flex items-center gap-1.5 px-2.5 py-1.5 shrink-0 border-b border-line">
         {[
           { icon: <ArrowLeft size={11} />, title: "Back", run: () => portalHistory(id, -1) },
@@ -205,6 +218,7 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
           <ExternalLink size={11} />
         </button>
       </div>
+      )}
 
       {/* Page: screencast of the tab, input forwarded to it */}
       <div
@@ -240,7 +254,7 @@ function PortalTile({ id, data, selected }: NodeProps<PortalNode>) {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
             {status === "connecting" ? (
               <span className="flex items-center gap-2 text-[11px] text-ink-faint">
-                <Loader2 size={12} className="animate-spin" /> {data.url ? "Starting the browser…" : "Type a URL above"}
+                <Loader2 size={12} className="animate-spin" /> {data.app ? `Starting ${data.label}…` : data.url ? "Starting the browser…" : "Type a URL above"}
               </span>
             ) : (
               <>

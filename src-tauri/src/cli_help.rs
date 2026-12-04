@@ -31,6 +31,7 @@ Usage:
   narrater recall list | recall attachment ID      (NarraTer Chat only) The seven threads; fetch an attachment
   narrater portal create URL ["Name"] [--size WxH]  Open a browser portal next to you, connected to you
   narrater camera look ["Camera"]                  A frame from a camera wired to you, as a PNG path
+  narrater app open "COMMAND" ["Name"]             Run a desktop program (gimp…) as a page next to you
   narrater portal snapshot "Portal"                Elements with refs (@e1, @e2…) to use as selectors
   narrater portal click|hover|focus "Portal" @e3   Act on a ref, CSS selector or x,y
   narrater portal fill "Portal" @e2 "text"         Clear a field and type into it
@@ -215,6 +216,19 @@ Dates are local; --to includes that whole day. Attachments have stable ids:
 The narrator can put the computer's camera on the desk, as a page. Wire it to
 you and `look` saves what it sees right now as a PNG; open the path to see it.
 Without a name, the only camera wired to you is used."#,
+        "app" => r#"Usage:
+  narrater app open "COMMAND" ["Name"]   run a desktop program as a page next to you, connected to you
+  narrater app close "Name"              stop the program and take its page off the desk
+
+The program (gimp, libreoffice --calc, a GUI you are building) runs on a
+screen of its own and shows on the desk as a page; the narrator sees and uses
+it there. Drive it like a portal: `narrater portal screenshot "Name"` to see
+it, `narrater portal click "Name" 350,200` (coordinates: a program has no
+@refs), `narrater portal type "Name" "text"`, `narrater portal key "Name"
+"ctrl+s"`. Needs xpra 4+ (xpra-html5), or Xvfb + x11vnc + websockify + novnc.
+
+A web server you start (npm run dev, jupyter…) needs nothing: when it starts
+serving, its page opens next to you by itself."#,
         "portal" => r#"Usage:
   narrater portal create URL ["Name"] [--size WxH]   new portal next to you, connected to you
   narrater portal edit "Portal" --url URL            point a portal at a new URL

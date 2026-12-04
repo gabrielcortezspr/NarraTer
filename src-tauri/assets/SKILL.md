@@ -26,6 +26,7 @@ Agents connected to you on the canvas can exchange prompts and answers through t
 - `narrater note write "Note" "content"` — replace the whole note
 - `narrater note edit "Note" "old text" "new text"` — replace a substring
 - `narrater note delete "Note"` — **destructive; only when the user explicitly asks**
+- `narrater app open "COMMAND" ["Name"]` — run a desktop program as a page next to you (drive it with `narrater portal`; see the narrater-portal skill). A web server you start opens its own page next to you
 - `narrater camera look ["Camera"]` — take one frame from a camera page wired to you; prints the PNG's path (open it to see). Refused if the user covered the camera. Look only when the task needs it, never repeatedly
 - `narrater connect "From" "To"` — wire two things you can reach (agents or notes)
 

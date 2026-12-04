@@ -33,6 +33,8 @@ import PortalTile from "@/components/PortalTile";
 import CameraTile from "@/components/CameraTile";
 import { stuckKey } from "@/lib/postits";
 import { onShelfDrop } from "@/lib/shelf";
+import { openAppPage } from "@/lib/apps";
+import { useWorkspacesStore } from "@/stores/workspaces";
 import AgentNoteEdge from "@/components/AgentNoteEdge";
 import AgentPipeEdge from "@/components/AgentPipeEdge";
 import CommandPalette from "@/components/CommandPalette";
@@ -165,6 +167,12 @@ function CanvasInner() {
         else if (item.kind === "camera") st.addCameraNode(p);
         else if (item.kind === "page") st.addPortalNode(p);
         else if (item.kind === "note") st.addNoteNode(p, { loose: true });
+        else if (item.kind === "app") {
+          // A desktop program (D46): it starts in the scene's folder
+          const ws = useWorkspacesStore.getState();
+          const cwd = ws.layout.scenes[ws.current]?.dir ?? undefined;
+          openAppPage({ command: item.command, cwd, at: p }).catch((e) => toast.error(`${item.command}: ${e}`));
+        }
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [screenToFlowPosition]

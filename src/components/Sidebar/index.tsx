@@ -3,9 +3,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   BookOpen, Plus, Pencil, Trash2, Check, X,
   ChevronLeft, ChevronRight, Keyboard, Users, Folder, FolderOpen, Square, Server, Container, History, Feather,
-  Camera, Globe, StickyNote, GitBranch,
+  Camera, Globe, StickyNote, GitBranch, AppWindow,
 } from "lucide-react";
-import { pullFromShelf, readShelfFolders, writeShelfFolders, type ShelfItem } from "@/lib/shelf";
+import { dropOnDesk, pullFromShelf, readShelfApps, readShelfFolders, writeShelfApps, writeShelfFolders, type ShelfItem } from "@/lib/shelf";
 import { toast } from "@/stores/toasts";
 import EnvironmentSheet from "@/components/EnvironmentSheet";
 import BackupsSheet from "@/components/BackupsSheet";
@@ -819,7 +819,7 @@ function ActsList() {
   );
 }
 
-const SHELF_ICON = { folder: Folder, camera: Camera, page: Globe, note: StickyNote } as const;
+const SHELF_ICON = { folder: Folder, camera: Camera, page: Globe, note: StickyNote, app: AppWindow } as const;
 
 /** A ghost of the thing being pulled, that follows the pointer. */
 function ghostOf(label: string): HTMLElement {
@@ -838,6 +838,14 @@ function ShelfSection({ compact = false }: { compact?: boolean }) {
   const [folders, setFolders] = useState<string[]>(readShelfFolders);
   const [adding, setAdding] = useState<string | null>(null);
   const keep = (next: string[]) => { setFolders(next); writeShelfFolders(next); };
+  // Programs (D46): the ones opened before, and the field to name a new one
+  const [apps, setApps] = useState<string[]>(readShelfApps);
+  const [naming, setNaming] = useState<string | null>(null);
+  const keepApps = (next: string[]) => { setApps(next); writeShelfApps(next); };
+  const runApp = (command: string) => {
+    keepApps([command, ...apps.filter((a) => a !== command)]);
+    dropOnDesk({ item: { kind: "app", command } });
+  };
 
   const items: { item: ShelfItem; label: string; sub?: string; kept?: boolean }[] = [
     ...(sceneDir ? [{ item: { kind: "folder", path: sceneDir } as ShelfItem, label: baseName(sceneDir), sub: `${current}'s folder` }] : []),
@@ -847,6 +855,10 @@ function ShelfSection({ compact = false }: { compact?: boolean }) {
     { item: { kind: "camera" }, label: "Camera", sub: "this computer's" },
     { item: { kind: "page" }, label: "A web page" },
     { item: { kind: "note" }, label: "A note" },
+    ...apps.map((c) => {
+      const label = c.split(/\s+/)[0].split("/").pop() || c;
+      return { item: { kind: "app", command: c } as ShelfItem, label, sub: c === label ? undefined : c, kept: true };
+    }),
   ];
   const pull = (e: React.PointerEvent, it: (typeof items)[number]) => pullFromShelf(e, it.item, ghostOf(it.label));
 
@@ -889,7 +901,7 @@ function ShelfSection({ compact = false }: { compact?: boolean }) {
           const Icon = SHELF_ICON[it.item.kind];
           const path = it.item.kind === "folder" ? it.item.path : null;
           return (
-            <div key={`${it.item.kind}-${path ?? it.label}`} className="group/shelf relative">
+            <div key={`${it.item.kind}-${path ?? it.sub ?? it.label}`} className="group/shelf relative">
               <button
                 onPointerDown={(e) => pull(e, it)}
                 title={`${path ?? it.label} — ${WORDS.shelfHint.toLowerCase()}`}
@@ -899,9 +911,13 @@ function ShelfSection({ compact = false }: { compact?: boolean }) {
                 <span className="font-serif text-[13.5px] truncate">{it.label}</span>
                 {it.sub && <span className="ml-auto min-w-0 truncate text-[11px] text-ink-muted font-mono">{it.sub}</span>}
               </button>
-              {it.kept && path && (
+              {it.kept && (path || it.item.kind === "app") && (
                 <button
-                  onClick={() => keep(folders.filter((f) => f !== path))}
+                  onClick={() =>
+                    it.item.kind === "app"
+                      ? keepApps(apps.filter((a) => a !== (it.item as { command: string }).command))
+                      : keep(folders.filter((f) => f !== path))
+                  }
                   title="Take it off the shelf"
                   aria-label={`Take ${it.label} off the shelf`}
                   className="absolute right-1 top-1/2 -translate-y-1/2 p-1 rounded bg-side text-ink-muted hover:text-danger-text opacity-0 group-hover/shelf:opacity-100 transition-opacity"
@@ -912,6 +928,32 @@ function ShelfSection({ compact = false }: { compact?: boolean }) {
             </div>
           );
         })}
+        <button
+          onClick={() => setNaming("")}
+          title="Run a program on the desk (gimp, libreoffice…): it opens as a page"
+          className="flex items-center gap-2 w-full px-2 py-1 rounded-md text-left text-ink-2 hover:text-ink hover:bg-hover select-none"
+        >
+          <AppWindow size={13} className="shrink-0 text-ink-muted" />
+          <span className="font-serif text-[13.5px] truncate">An app…</span>
+        </button>
+        {naming !== null && (
+          <input
+            autoFocus
+            value={naming}
+            onChange={(e) => setNaming(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setNaming(null);
+              if (e.key !== "Enter") return;
+              const c = naming.trim();
+              if (c) runApp(c);
+              setNaming(null);
+            }}
+            onBlur={() => setNaming(null)}
+            placeholder="gimp (Enter)"
+            aria-label="Program to run on the desk"
+            className="mx-1 mt-0.5 bg-term border border-line text-ink text-[12px] font-mono rounded-md px-2 py-1 focus:outline-none focus:border-accent/60"
+          />
+        )}
         {adding !== null && (
           <input
             autoFocus

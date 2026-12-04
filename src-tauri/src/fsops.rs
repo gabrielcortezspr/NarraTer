@@ -21,7 +21,7 @@ pub struct FileBlob {
     pub size: u64,
 }
 
-fn expand_tilde(path: &str) -> PathBuf {
+pub fn expand_tilde(path: &str) -> PathBuf {
     if path == "~" {
         return dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"));
     }

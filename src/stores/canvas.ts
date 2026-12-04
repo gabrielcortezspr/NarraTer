@@ -10,6 +10,7 @@ import { disposeTerminal, replaceTerminal, startTerminal, spawnOptsFor } from "@
 import type { AgentType } from "@/lib/agents";
 import { toast } from "@/stores/toasts";
 import { sceneOpening } from "@/lib/entrance";
+import { stopApp } from "@/lib/apps";
 
 export interface TerminalNodeData extends Record<string, unknown> {
   agentType: AgentType;
@@ -76,6 +77,9 @@ export interface PortalNodeData extends Record<string, unknown> {
   label: string;
   /** Page title, live from the browser (not persisted). */
   title?: string;
+  /** A desktop program shown on this page (D46): its command and folder. */
+  app?: string;
+  appDir?: string;
 }
 
 export type AppNode =
@@ -232,7 +236,7 @@ function toNode(n: SceneNode, base: NodeBase): AppNode {
     return {
       ...base,
       type: "portal" as const,
-      data: { url: n.url ?? "", label: n.label ?? "Portal" },
+      data: { url: n.url ?? "", label: n.label ?? "Portal", ...(n.app ? { app: n.app, appDir: n.app_dir ?? undefined } : {}) },
     };
   }
   return {
@@ -409,6 +413,8 @@ function serialize(sl: SceneSlice): SceneData {
           : undefined,
         loose: n.type === "note" && (n.data as NoteNodeData).loose ? true : undefined,
         url: n.type === "portal" ? (n.data as PortalNodeData).url : undefined,
+        app: n.type === "portal" ? (n.data as PortalNodeData).app : undefined,
+        app_dir: n.type === "portal" ? (n.data as PortalNodeData).appDir : undefined,
         expanded_paths: n.type === "filetree" ? (n.data as FileTreeNodeData).expandedPaths : undefined,
         instructions: tdata?.instructions,
         schedule_command: tdata?.scheduleCommand,
@@ -859,6 +865,9 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
     const sl = sliceOf(scene);
     if (!sl) return;
     if (isOnScreen(scene)) get().snapshot();
+    const gone = sl.nodes.find((n) => n.id === id);
+    // A page that showed a program: the program stops with it (D46)
+    if (gone?.type === "portal" && (gone.data as PortalNodeData).app) stopApp((gone.data as PortalNodeData).url);
     if (sl.nodes.find((n) => n.id === id)?.type === "terminal") {
       disposeTerminal(id);
       linksRemoveNode(id).catch(console.error);

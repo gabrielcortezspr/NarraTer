@@ -8,6 +8,8 @@ import { findByName, freeSpot, labelOf, reachOf, str, uniqueName, type CanvasReq
 import { handleManager, MANAGER_ACTIONS } from "@/lib/managerCommands";
 import { handleTeam, TEAM_ACTIONS } from "@/lib/teamCommands";
 import { currentPreferences } from "@/stores/preferences";
+import { toast } from "@/stores/toasts";
+import { openAppPage } from "@/lib/apps";
 import type { AppEdge, AppNode, CameraNodeData, NoteNodeData, PortalNodeData, TerminalNodeData } from "@/stores/canvas";
 
 // Agent → canvas bridge for the `narrater` CLI: the backend emits
@@ -194,6 +196,34 @@ async function portalCreate(
   return `ok: portal '${label}' created at ${url}${size ? ` (${size.width}x${size.height})` : ""}, connected to you`;
 }
 
+/** `narrater app open`: a desktop program on its own screen, as a page wired to the caller (D46). */
+async function appOpenFor(
+  req: CanvasRequest, scene: string | undefined, sl: SceneSlice, params: Record<string, unknown>,
+): Promise<string> {
+  const store = useCanvasStore.getState();
+  const me = sl.nodes.find((n) => n.id === req.from);
+  if (me?.type !== "terminal") return "Error: unknown terminal";
+  const command = str(params.command).trim();
+  if (!command) return 'Usage: narrater app open "COMMAND" ["Name"]';
+  const name = str(params.name).trim();
+  try {
+    const page = await openAppPage({
+      command,
+      cwd: (me.data as TerminalNodeData).cwd,
+      name: name ? uniqueName(sl.nodes, "portal", name) : undefined,
+      at: freeSpot(sl.nodes, me, PORTAL_SIZE),
+      scene,
+    });
+    if (!name) useCanvasStore.getState().updateNodeData(page.id, { label: uniqueName(sl.nodes, "portal", page.label) });
+    const label = labelOf(sliceOf(scene)!.nodes.find((n) => n.id === page.id)!);
+    store.addEdge({ id: `edge-${crypto.randomUUID().slice(0, 8)}`, source: req.from, target: page.id, type: "default" }, scene);
+    await syncPortals();
+    return `ok: '${command}' runs in the page '${label}', connected to you. See it with \`narrater portal screenshot "${label}"\`; click with coordinates (\`narrater portal click "${label}" 350,200\`) and type with \`narrater portal type/key\`. \`narrater app close "${label}"\` stops it`;
+  } catch (e) {
+    return `Error: ${e}`;
+  }
+}
+
 function edgeTypeFor(a: AppNode, b: AppNode): string {
   if (a.type === "terminal" && b.type === "terminal") return "agent-pipe";
   if (a.type === "portal" || b.type === "portal") return "default";
@@ -291,6 +321,16 @@ function handleRequest(req: CanvasRequest): string | Promise<string> {
     case "portal_create":
       return portalCreate(req, scene, sl, params);
 
+    case "app_open":
+      return appOpenFor(req, scene, sl, params);
+
+    case "app_close": {
+      const page = findByName(reach().portals.filter((p) => (p.data as PortalNodeData).app), str(params.name), "app page");
+      if (typeof page === "string") return page;
+      store.removeNode(page.id);
+      return `ok: '${labelOf(page)}' closed`;
+    }
+
     case "camera_look":
       return cameraLook(req, reach().cameras, str(params.name));
 
@@ -340,4 +380,67 @@ export function initCanvasBridge(): Promise<() => void> {
       .then((result) => canvasRespond(req.req_id, result))
       .catch(console.error);
   });
+}
+
+// ---- Ports a character's program opened (D45) ----
+
+interface PortEvent {
+  id: string;
+  port: number;
+  program: string;
+}
+
+/** Does this page already show `port` on this machine? */
+export function showsPort(url: string, port: number): boolean {
+  try {
+    const u = new URL(url);
+    return /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(u.hostname) && Number(u.port || (u.protocol === "https:" ? 443 : 80)) === port;
+  } catch {
+    return false;
+  }
+}
+
+/** Ports whose page the narrator closed: not reopened until the port closes. */
+const dismissed = new Set<string>();
+/** Pages opened for a port: terminal|port → portal id */
+const opened = new Map<string, string>();
+
+/** A program in a character's terminal started serving HTTP: a page on it
+    goes on the desk next to that character, wired to it (it can drive it
+    with `narrater portal`). Nothing if a page wired to it already shows it. */
+export async function openPortPage(ev: PortEvent): Promise<string | null> {
+  const key = `${ev.id}|${ev.port}`;
+  const known = opened.get(key);
+  if (known && !sceneOfNode(known)) {
+    opened.delete(key);
+    dismissed.add(key);
+  }
+  if (dismissed.has(key) || opened.has(key)) return null;
+  const scene = sceneOfNode(ev.id);
+  const sl = sliceOf(scene);
+  const me = sl?.nodes.find((n) => n.id === ev.id);
+  if (!sl || me?.type !== "terminal") return null;
+  const reach = reachOf(sl.nodes, sl.edges, ev.id);
+  if (reach.portals.some((p) => showsPort((p.data as PortalNodeData).url, ev.port))) return null;
+  const store = useCanvasStore.getState();
+  const url = `http://localhost:${ev.port}`;
+  const label = uniqueName(sl.nodes, "portal", `localhost:${ev.port}`);
+  const id = store.addPortalNode(freeSpot(sl.nodes, me, PORTAL_SIZE), url, label, scene);
+  store.addEdge({ id: `edge-${crypto.randomUUID().slice(0, 8)}`, source: ev.id, target: id, type: "default" }, scene);
+  opened.set(key, id);
+  await syncPortals();
+  await portalOpen(id, url).catch(console.error);
+  toast.success(`${labelOf(me)} opened ${ev.program ? `${ev.program} on ` : ""}:${ev.port} — its page is on the desk`);
+  return id;
+}
+
+export function initPortWatch(): Promise<() => void> {
+  return Promise.all([
+    listen<PortEvent>("port_opened", (e) => void openPortPage(e.payload).catch(console.error)),
+    listen<PortEvent>("port_closed", (e) => {
+      const key = `${e.payload.id}|${e.payload.port}`;
+      dismissed.delete(key);
+      opened.delete(key);
+    }),
+  ]).then((fns) => () => fns.forEach((f) => f()));
 }

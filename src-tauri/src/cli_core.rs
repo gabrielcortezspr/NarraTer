@@ -735,6 +735,17 @@ pub fn parse(argv: &[String], env: &mut Env) -> Parsed {
                 _ => Err(help_of("camera")),
             }
         }
+        "app" => {
+            // A desktop program as a page on the desk (D46)
+            match a.0.first().map(String::as_str) {
+                Some("open") if a.len() == 2 || a.len() == 3 => cli.canvas(
+                    "app_open",
+                    json!({ "command": a.get(1), "name": if a.len() == 3 { a.get(2) } else { "" } }),
+                ),
+                Some("close") if a.len() == 2 => cli.canvas("app_close", json!({ "name": a.get(1) })),
+                _ => Err(help_of("app")),
+            }
+        }
         "recruit" => cli.recruit(a),
         "team" => cli.team(a),
         "dismiss" => {
@@ -882,7 +893,7 @@ mod tests {
 
     #[test]
     fn every_command_has_help() {
-        for t in ["ask", "wait", "asks", "check", "note", "list", "connect", "say", "recall", "portal", "camera", "recruit", "dismiss", "role",
+        for t in ["ask", "wait", "asks", "check", "note", "list", "connect", "say", "recall", "portal", "camera", "app", "recruit", "dismiss", "role",
                   "preset", "notify", "workspace", "floor", "routine", "team", "debug"] {
             assert!(help::topic(t).is_some(), "{}", t);
         }

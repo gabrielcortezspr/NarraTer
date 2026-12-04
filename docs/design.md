@@ -258,6 +258,11 @@ ligado mudou fica em marca-texto com *changed by X*. Rodapé em itálico: *X rea
 covered*, *can't see*); a imagem ao vivo só enquanto a página está na tela e sem LOD. Tampar a câmera recusa todo
 `narrater camera look`. Quando alguém olha, uma etiqueta *Vera looked 12s ago* (`bg-scrim`).
 
+**Programa (`PortalTile` com `app`; D46).** Um portal que mostra um programa de desktop: na placa, a janela
+(`AppWindow`) no lugar do globo; no lugar da barra de endereço, *runs* em itálico e o comando em mono. Na prateleira,
+*An app…* pede o comando; os programas abertos ficam guardados ali. Servidor que um personagem inicia abre sua
+página sozinho, com o nome da porta (`localhost:5173`; D45).
+
 **Vazio (`EmptyState`; D35).** *Every story starts with a premise.* Uma página (`bg-surface`, raio de 14 px,
 `shadow-tile`) com:
 - *What is this scene about?* em serifa e o campo da premissa;

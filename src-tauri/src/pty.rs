@@ -194,6 +194,31 @@ impl PtySession {
         busy
     }
 
+    /// The process whose descendants are this terminal's programs, on this
+    /// machine: the pane's shell under tmux, else the PTY's child. None for
+    /// a remote terminal (its ports live on the other machine).
+    pub fn process_root(&mut self, now: Instant) -> Option<i32> {
+        if self.remote.is_some() {
+            return None;
+        }
+        if self.tmux.is_some() {
+            if self.pane_pid.is_none() {
+                if self.pane_lookup_failed.is_some_and(|t| now.duration_since(t) < PANE_LOOKUP_RETRY) {
+                    return None;
+                }
+                let name = self.tmux.as_ref()?.name.clone();
+                let tmux = crate::environments::local_tmux()?;
+                self.pane_pid =
+                    crate::screen::tmux_pane_pid(&tmux.display().to_string(), crate::environments::LOCAL_TMUX_SOCKET, &name);
+                if self.pane_pid.is_none() {
+                    self.pane_lookup_failed = Some(now);
+                }
+            }
+            return self.pane_pid;
+        }
+        self.child_pid.map(|p| p as i32)
+    }
+
     fn compute_turn(&mut self, now: Instant) -> TurnState {
         // Remote: the local foreground is ssh / docker — only the screen tells
         let fg = match (self.is_shell() && self.remote.is_none(), self.tmux.is_some()) {

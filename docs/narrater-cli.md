@@ -104,6 +104,32 @@ over the DevTools Protocol (a minimal client in `browser/cdp.rs`).
   wire to agents.
 - Without Chrome, the tile and the CLI say so plainly; nothing else breaks.
 
+## Servers and desktop programs
+
+**A server opens its own page.** When a program started in a terminal begins serving HTTP on this machine
+(`npm run dev`, `jupyter lab`, `python -m http.server`), NarraTer sees it and opens a page on it next to that
+terminal, wired to it. Nothing to configure, and the program doesn't have to print its URL: the app reads which
+process listens on which port (`/proc`). Only answers a page can show count (2xx/3xx), so a WebSocket bridge or an
+API without a page at `/` opens nothing. If you close that page, it stays closed until the server stops.
+
+**A desktop program as a page.**
+
+```sh
+narrater app open "gimp"                 # its page appears next to you, connected to you
+narrater app open "libreoffice --calc" "Sheet"
+narrater app close "Sheet"               # stops the program
+```
+
+From the sidebar: *On the shelf* → *An app…*, type the command, Enter. The program runs on a screen of its own
+and the page shows it; click and type in it as in any page. Agents drive it like a portal, with coordinates
+(`narrater portal click "Gimp" 350,200`, `type`, `key`, `screenshot`). Closing the page stops the program; a
+scene saved with a program page starts it again when the page is seen.
+
+It needs one of these on the machine:
+- **xpra** 4 or later, with its HTML5 client (`xpra-html5`), or
+- **Xvfb, x11vnc, websockify and novnc** (Debian/Ubuntu: `sudo apt install xvfb x11vnc websockify novnc`).
+  With `matchbox-window-manager` too, the program fills its page.
+
 ## Camera
 
 A camera page puts the computer's camera on the canvas (drag *Camera* from the sidebar shelf). An agent wired to it

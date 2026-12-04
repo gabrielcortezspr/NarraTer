@@ -60,6 +60,12 @@ pub struct SceneNode {
     /// loose one stays on the desk, with its dotted line
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loose: Option<bool>,
+    /// A portal that shows a desktop program (D46): the command, and the
+    /// folder it runs in. The program starts again when the page is seen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_dir: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

@@ -55,6 +55,9 @@
           : args.path === W + "/src" ? [d("cart.test.ts", false), d("cart.ts", false), d("coupon.ts", false), d("index.ts", false)] : []; }
       // The camera (D43): the frame a character asked for, and the bridge's answer
       case "camera_save_frame": (window.__frames ||= []).push(args.pngBase64.length); return `/tmp/narrater/camera/${args.label}.png`;
+      // Desktop programs (D46): a fake page per command, and what was closed
+      case "app_open": { const n = (window.__apps ||= []).push(args.command); return { url: `http://127.0.0.1:${41000 + n}/vnc.html`, program: args.command.split(" ")[0], via: "vnc" }; }
+      case "app_close": (window.__appsClosed ||= []).push(args.url); return true;
       case "canvas_respond": (window.__responses ||= []).push(args); return null;
       case "work_changes": return { dir: W, repo: true, branch: "floor/cart", files: [
         { path: "src/cart.ts", status: "modified", added: 84, removed: 3 },

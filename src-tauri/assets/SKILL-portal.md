@@ -21,6 +21,12 @@ narrater portal create http://localhost:5173 "Mobile" --size 390x844
 
 `narrater portal edit "Portal" --url URL` points it elsewhere. `narrater portal close "Portal"` removes it — **destructive: only when the user explicitly asks**, never to tidy up.
 
+**A server you start opens its own portal.** When a program in your terminal starts serving HTTP on this machine (`npm run dev`, `jupyter`, `python -m http.server`), NarraTer opens a portal on it next to you, connected to you, named after the port (`localhost:5173`). Don't create a second one: run `narrater list` to see its name.
+
+## Desktop programs
+
+`narrater app open "COMMAND" ["Name"]` runs a desktop program (gimp, `libreoffice --calc`, a GUI you're building) on a screen of its own and shows it as a portal next to you. Drive it with coordinates — a program has no @refs: `screenshot` to see it, `click "Name" 350,200`, `type "Name" "text"`, `key "Name" "ctrl+s"`. `narrater app close "Name"` stops the program (only when the user asks or the task is over and they agreed). If the machine lacks the tools, the error says what to install: tell the user.
+
 ## Snapshot and selectors
 
 **`narrater portal snapshot "Portal"`** is the most important command: it lists the page's interactive elements (and headings) with **refs** you use as selectors:

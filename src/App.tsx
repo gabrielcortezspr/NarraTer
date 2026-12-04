@@ -18,7 +18,7 @@ import { useLedgerStore } from "@/stores/ledger";
 import { toast } from "@/stores/toasts";
 import Toaster from "@/components/Toaster";
 import { useAutoSave } from "@/hooks/useAutoSave";
-import { initCanvasBridge } from "@/lib/canvasBridge";
+import { initCanvasBridge, initPortWatch } from "@/lib/canvasBridge";
 import { onPortalState } from "@/lib/portalBus";
 import { initRoutines } from "@/stores/routines";
 import { initWorkspaceEvents } from "@/stores/workspaces";
@@ -104,6 +104,8 @@ export default function App() {
 
     // Agents using the canvas through the narrater CLI (canvas_request → store → respond)
     initCanvasBridge().then((fn) => (cancelled ? fn() : unlisteners.push(fn)));
+    // A program a character started serves HTTP: its page opens on the desk (D45)
+    initPortWatch().then((fn) => (cancelled ? fn() : unlisteners.push(fn)));
 
     return () => {
       cancelled = true;

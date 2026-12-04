@@ -1934,3 +1934,83 @@ se sobrepõem, o fio vai de centro a centro pelo lado mais próximo. A tinta, a 
 
 **Revisar se:** muitos fios chegarem na mesma porta e ficarem ilegíveis (aí, espalhar as portas ao longo do lado);
 ou o usuário sentir falta de ver de quem é o fio pelo nome (aí, uma marca da pena no nome quando o fio está em foco).
+
+## D45 · Servidor iniciado num terminal abre sua página sozinho, lido do /proc
+
+**Contexto.** O usuário quer pedir ao terminal para iniciar algo e ver a página aparecer na mesa, em vez de abrir por
+fora. Para programas web isso já era possível (`narrater portal create`), mas dependia do agente lembrar e saber a
+porta.
+
+**Decisão.** O backend (`ports.rs`) olha a cada 1,5 s os sockets TCP em escuta (`/proc/net/tcp`, `tcp6`), os
+sockets de cada processo (`/proc/<pid>/fd`) e a árvore de processos. Uma porta é de um terminal quando quem escuta
+descende da raiz dele: o filho do PTY ou, com tmux, o shell do painel. A porta só é anunciada (`port_opened`) quando
+responde a um `GET /` com 2xx ou 3xx. O canvas abre um portal nela, ligado ao terminal, a menos que um portal ligado a
+ele já mostre essa porta. Se o narrador fecha essa página, ela não reabre até a porta fechar (`port_closed`).
+
+**Alternativas recusadas.**
+- *Ler a URL que o programa imprime na tela:* cada ferramenta imprime de um jeito (Vite, Next, Jupyter com token),
+  e a regra viraria uma lista de formatos. O `/proc` não depende do que o programa diz (D01).
+- *Hook ou flag do agente para avisar a porta:* exige cooperação (contra D01).
+- *Abrir para qualquer porta em escuta:* abriria página para bancos, LSPs e a ponte WebSocket do próprio Claude
+  Code (que responde 426). Exigir 2xx/3xx no `GET /` filtra isso.
+- *Só sugerir (um chip "abrir?") em vez de abrir:* o pedido do usuário é que a página apareça; fechar uma vez é a
+  recusa, e ela é lembrada.
+
+**Evidência.**
+- `[medido]` `cargo test ports`: um `python3 -m http.server` filho de um `sh` tratado como raiz é encontrado, com
+  a porta e o nome do programa, e responde HTTP. Um processo fora das raízes não é de ninguém. 426, 404 e SSH não
+  contam como página.
+- `[medido]` `node bench/e2e/apps.cjs` (front real, backend falso): uma porta já mostrada por um portal ligado não
+  abre nada; uma porta nova abre uma página; a mesma porta duas vezes abre uma só.
+- `[observado]` App real (build release, Xvfb, tmux ligado): um terminal que roda `python3 -m http.server 8765`
+  ganhou o portal `localhost:8765`, ligado a ele, mostrando a listagem. Reaberta a cena, o portal salvo foi
+  reconhecido e nenhum segundo portal foi criado.
+
+**Revisar se:** abrir sozinho incomodar (aí, preferência para só sugerir); aparecerem servidores com página que
+respondem 401 em `/` (aí, aceitar 401); ou terminais remotos (SSH, Docker) precisarem disso (aí, ler o `/proc`
+remoto, como o tmux remoto).
+
+## D46 · Programa de desktop como página: tela própria servida na web, vista num portal
+
+**Contexto.** Na mesma conversa, o usuário pediu para iniciar aplicativos de desktop dentro do NarraTer, como uma
+página na mesa.
+
+**Decisão.** `narrater app open "COMMAND" ["Name"]` (ou *An app…* na prateleira) roda o programa numa tela X própria,
+servida como página web, e o canvas abre um portal nela, ligado ao terminal que pediu (`apps.rs`, `src/lib/apps.ts`).
+O caminho depende do que está instalado:
+- se há **xpra 4+ com xpra-html5**, ele é usado;
+- se não, **Xvfb + x11vnc + websockify + noVNC**, com matchbox-window-manager (opcional) para o programa encher a
+  tela.
+
+O agente dirige o programa como um portal: screenshot, clique por coordenada, `type` e `key`. Como o noVNC só lê
+teclas, o `portal type` numa página de programa manda tecla por tecla em vez de `insertText`. Fechar a página para o
+programa. Quando o programa sai, a tela e os servidores param, e todos morrem com o app (`PR_SET_PDEATHSIG`). A
+página guarda o comando (`app`, `app_dir`), e o programa recomeça quando a cena é aberta e a página aparece.
+
+**Alternativas recusadas.**
+- *Encaixar a janela nativa dentro da janela do Tauri (XEmbed/reparent):* frágil, não existe no Wayland e não segue
+  o zoom nem a posição da mesa.
+- *GTK Broadway:* só serve para programas GTK; Qt, Electron e X11 puros ficam de fora.
+- *Só xpra:* o pacote do Ubuntu 24.04 (xpra 3.1.5) não tem servidor funcionando (`Invalid subcommand 'start'`), e o
+  xpra novo vem de um repositório de fora. As peças VNC estão em toda distribuição.
+- *Capturar a janela por um processo nativo e desenhar num `<canvas>`:* reimplementaria o VNC.
+
+**Evidência.**
+- `[medido]` `cargo test apps -- --include-ignored`: o xclock abre, a página responde HTTP, e `close` para tudo
+  (a porta deixa de responder).
+- `[medido]` Chromium headless na página do noVNC (`cargo run --example app_probe -- gedit`): o gedit enche a tela
+  com o matchbox. Cliques e teclas (`keyboard.type`) chegam ao programa. O `insertText` se perdia, daí o `type`
+  tecla por tecla.
+- `[observado]` App real (build release, Xvfb): um terminal rodou `narrater app open "gedit" Editor`. A página
+  *Editor* apareceu ligada a ele, com a faixa *runs gedit*. Depois, pela CLI, `portal click 600,300`, `type`,
+  `key Enter`, `type` e `screenshot`; o screenshot mostra as duas linhas escritas no gedit. A página salva da
+  execução anterior reabriu o programa sozinha. Fechado o app, nenhum Xvfb, x11vnc, websockify ou gedit ficou para
+  trás (21 processos antes, 0 depois).
+- `[medido]` `node bench/e2e/apps.cjs`: `app open` responde com o nome da página; a página mostra o que roda;
+  `app close` para o programa e tira a página; `app close` recusa um portal que não é programa; a prateleira abre
+  um programa e o guarda.
+- `[inferido]` O caminho xpra não foi visto funcionando: não há xpra 4 instalável aqui sem o repositório de fora.
+
+**Revisar se:** o caminho xpra falhar na máquina do usuário (aí, preferir VNC sempre); o usuário quiser vários
+programas na mesma tela (aí, uma tela por cena); ou o Wayland puro sem XWayland for comum (aí, um compositor
+aninhado com wayvnc).

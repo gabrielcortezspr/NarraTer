@@ -459,6 +459,21 @@ async fn press_key(p: &Portal, spec: &str) -> Result<(), String> {
 }
 
 async fn insert_text(p: &Portal, text: &str) -> Result<(), String> {
+    // A page that shows a desktop program (D46) reads keys, not inserted
+    // text (noVNC/xpra turn key events into the program's keystrokes)
+    let href = p.cdp.call("Runtime.evaluate", json!({ "expression": "location.href", "returnByValue": true })).await?;
+    if crate::apps::is_app_page(href["result"]["value"].as_str().unwrap_or("")) {
+        for c in text.chars() {
+            let s = c.to_string();
+            if c == '\n' {
+                press_key(p, "Enter").await?;
+                continue;
+            }
+            p.cdp.call("Input.dispatchKeyEvent", json!({ "type": "keyDown", "key": s, "text": s, "unmodifiedText": s })).await?;
+            p.cdp.call("Input.dispatchKeyEvent", json!({ "type": "keyUp", "key": s })).await?;
+        }
+        return Ok(());
+    }
     p.cdp.call("Input.insertText", json!({ "text": text })).await.map(|_| ())
 }
 
