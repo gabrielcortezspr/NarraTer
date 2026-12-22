@@ -11,6 +11,7 @@ import { useRolesStore } from "@/stores/roles";
 import { toast } from "@/stores/toasts";
 import type { TerminalNodeData } from "@/stores/canvas";
 import { useThemeStore, xtermFontWeight, xtermTheme } from "@/lib/theme";
+import { isWindows, WINDOWS_BUILD } from "@/lib/platform";
 
 // xterm+PTY lifecycle outside React (item 1.2 of the frontend plan).
 // The session belongs to the canvas, not to the tile: scenes start every
@@ -69,10 +70,25 @@ function openInDom(mt: ManagedTerminal): void {
   if (mt.opened || !mt.container.isConnected) return;
   mt.opened = true;
   mt.term.open(mt.container);
+  loadWebgl(mt.term);
+}
+
+// Terminals draw on the GPU (WebGL). A lost context (driver update, GPU
+// reset, too many contexts) falls back to the DOM renderer and tries the GPU
+// again a moment later, a few times.
+const WEBGL_RETRY_MS = 2000;
+const WEBGL_MAX_RETRIES = 3;
+
+function loadWebgl(term: XTerm, attempt = 0): void {
   try {
     const webgl = new WebglAddon();
-    webgl.onContextLoss(() => webgl.dispose());
-    mt.term.loadAddon(webgl);
+    webgl.onContextLoss(() => {
+      webgl.dispose();
+      if (attempt < WEBGL_MAX_RETRIES) {
+        window.setTimeout(() => loadWebgl(term, attempt + 1), WEBGL_RETRY_MS);
+      }
+    });
+    term.loadAddon(webgl);
   } catch (e) {
     console.warn("[NarraTer] WebGL unavailable, using DOM renderer:", e);
   }
@@ -212,6 +228,8 @@ export function ensureTerminal(id: string, opts: SpawnOpts): ManagedTerminal {
     // the background. Claude Code's default (dark) theme draws highlights in
     // light blue/pink that measured 1.4–2.0:1 on the Day terminal.
     minimumContrastRatio: 4.5,
+    // Windows terminals run on ConPTY, which reflows and redraws on its own
+    ...(isWindows ? { windowsPty: { backend: "conpty" as const, buildNumber: WINDOWS_BUILD } } : {}),
   });
   const fit = new FitAddon();
   term.loadAddon(fit);

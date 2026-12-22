@@ -15,6 +15,7 @@ mod costs;
 mod drafts;
 mod me;
 mod names;
+pub mod platform;
 mod preferences;
 pub mod ports;
 mod pty;

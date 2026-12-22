@@ -653,7 +653,7 @@ pub fn pre_run(env: &Environment, script: &str, cwd: &str, vars: &[(&str, String
 pub fn fetch(env: &Environment, remote: &str) -> Result<std::path::PathBuf, String> {
     let bytes = run_bytes(env, &format!("cat -- {}\n", sh_path(remote)))
         .map_err(|e| format!("can't read {} on {}: {}", remote, env.describe(), e))?;
-    let dir = dirs::data_local_dir().unwrap_or_else(std::env::temp_dir).join("narrater/remote-drops");
+    let dir = crate::platform::local_data().join("remote-drops");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let name = Path::new(remote).file_name().map_or("file".into(), |n| n.to_string_lossy().into_owned());
     let path = dir.join(format!("{}-{}", uuid::Uuid::new_v4().simple(), name));
@@ -714,6 +714,7 @@ mod tests {
 
     /// The whole remote flow, with this machine standing in for the remote
     /// (Environment::Local runs the same scripts through `sh -s`).
+    #[cfg(unix)]
     #[test]
     fn setup_and_launch_scripts_run() {
         let home = std::env::temp_dir().join(format!("narrater-envtest-{}", uuid::Uuid::new_v4()));
@@ -756,6 +757,10 @@ pub fn local_tmux() -> Option<std::path::PathBuf> {
     static FOUND: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
     FOUND
         .get_or_init(|| {
+            // Windows has no tmux for native programs: terminals live as long as the app
+            if cfg!(windows) {
+                return None;
+            }
             std::env::var_os("PATH").and_then(|paths| {
                 std::env::split_paths(&paths).map(|d| d.join("tmux")).find(|p| p.is_file())
             })
@@ -764,7 +769,7 @@ pub fn local_tmux() -> Option<std::path::PathBuf> {
 }
 
 fn local_dir() -> std::path::PathBuf {
-    dirs::data_local_dir().unwrap_or_else(std::env::temp_dir).join("narrater")
+    crate::platform::local_data()
 }
 
 /// Our tmux config file (written when it changed).
@@ -791,8 +796,7 @@ pub fn local_launch(key: &str, exports: &[(&str, &str)], dir: &Path, argv: &[Str
     run.push_str(&format!("exec {}\n", argv.join(" ")));
     let path = launch.join(format!("{}.run", key));
     std::fs::write(&path, run).map_err(|e| e.to_string())?;
-    use std::os::unix::fs::PermissionsExt;
-    let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700));
+    crate::platform::set_mode(&path, 0o700);
     Ok(path)
 }
 

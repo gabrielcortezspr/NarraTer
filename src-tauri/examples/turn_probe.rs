@@ -58,7 +58,12 @@ fn main() {
         let mut s = screen.lock().unwrap();
         s.refresh(now);
         let fg = if is_shell {
-            pair.master.process_group_leader().zip(pid).map(|(l, p)| l != p)
+            #[cfg(unix)]
+            let busy = pair.master.process_group_leader().zip(pid).map(|(l, p)| l != p);
+            // As pty.rs on Windows: the shell has a child
+            #[cfg(windows)]
+            let busy = pid.and_then(|p| narrater_lib::platform::foreground_busy(p as i32));
+            busy
         } else {
             None
         };

@@ -269,8 +269,8 @@ impl RoutinesState {
 /// Runs the pre-run script; its stdout replaces `{{output}}`. A non-zero exit
 /// skips the fire.
 async fn pre_run(script: &str, cwd: PathBuf, env: &[(&str, String)]) -> Result<String, String> {
-    let mut cmd = tokio::process::Command::new("sh");
-    cmd.arg("-c").arg(script).current_dir(cwd).kill_on_drop(true);
+    let mut cmd = crate::platform::shell_command_async(script);
+    cmd.current_dir(cwd).kill_on_drop(true);
     for (k, v) in env {
         cmd.env(k, v);
     }

@@ -1,7 +1,7 @@
 [package]
 name = "narrater"
 version = "0.1.0"
-description = "NarraTer — spatial terminal canvas for Linux"
+description = "NarraTer — spatial terminal canvas for Linux and Windows"
 authors = []
 edition = "2021"
 rust-version = "1.75"
@@ -44,6 +44,20 @@ zeroize = "1"
 # The camera page (D43) turns on media capture in the app's WebKitGTK view
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = { version = "2.0", features = ["v2_40"] }
+
+# Windows (platform.rs): the process tree (Tool Help), who holds a TCP socket
+# (IP Helper), and the browser's DevTools pipe handles
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Threading",
+    "Win32_System_JobObjects",
+    "Win32_System_Pipes",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Networking_WinSock",
+] }
 
 [profile.release]
 panic = "abort"

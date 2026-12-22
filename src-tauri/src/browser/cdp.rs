@@ -13,6 +13,7 @@
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
+#[cfg(unix)]
 use std::os::fd::{FromRawFd, OwnedFd, RawFd};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -45,6 +46,7 @@ pub struct Cdp {
 
 /// The two pipes Chrome talks on: what the child gets as fd 3 and fd 4, and
 /// the ends this process keeps.
+#[cfg(unix)]
 pub struct PipeFds {
     pub child_in: RawFd,
     pub child_out: RawFd,
@@ -52,6 +54,7 @@ pub struct PipeFds {
     ours_read: OwnedFd,
 }
 
+#[cfg(unix)]
 fn pipe() -> std::io::Result<(OwnedFd, OwnedFd)> {
     let mut fds = [0; 2];
     // SAFETY: pipe2 fills two fds we then own; O_CLOEXEC keeps them out of
@@ -62,6 +65,52 @@ fn pipe() -> std::io::Result<(OwnedFd, OwnedFd)> {
     Ok(unsafe { (OwnedFd::from_raw_fd(fds[0]), OwnedFd::from_raw_fd(fds[1])) })
 }
 
+/// Windows: the same two pipes, as handles. The child's ends are inheritable
+/// and become its CRT fds 3 and 4 (browser/winproc.rs); the ends this
+/// process keeps are not inheritable.
+#[cfg(windows)]
+pub struct PipeFds {
+    ours_write: std::os::windows::io::OwnedHandle,
+    ours_read: std::os::windows::io::OwnedHandle,
+}
+
+#[cfg(windows)]
+impl PipeFds {
+    pub fn new() -> std::io::Result<(PipeFds, std::os::windows::io::OwnedHandle, std::os::windows::io::OwnedHandle)> {
+        use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+        use windows_sys::Win32::Foundation::{SetHandleInformation, HANDLE_FLAG_INHERIT};
+        use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
+        use windows_sys::Win32::System::Pipes::CreatePipe;
+        let pipe = || -> std::io::Result<(OwnedHandle, OwnedHandle)> {
+            let sa = SECURITY_ATTRIBUTES {
+                nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+                lpSecurityDescriptor: std::ptr::null_mut(),
+                bInheritHandle: 1,
+            };
+            let (mut r, mut w) = (std::ptr::null_mut(), std::ptr::null_mut());
+            // SAFETY: CreatePipe fills two handles we then own
+            if unsafe { CreatePipe(&mut r, &mut w, &sa, 0) } == 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(unsafe { (OwnedHandle::from_raw_handle(r), OwnedHandle::from_raw_handle(w)) })
+        };
+        let (to_chrome_r, to_chrome_w) = pipe()?;
+        let (from_chrome_r, from_chrome_w) = pipe()?;
+        for ours in [&to_chrome_w, &from_chrome_r] {
+            // SAFETY: a live handle we own
+            if unsafe { SetHandleInformation(ours.as_raw_handle(), HANDLE_FLAG_INHERIT, 0) } == 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+        }
+        let fds = PipeFds {
+            ours_write: to_chrome_w,
+            ours_read: from_chrome_r,
+        };
+        Ok((fds, to_chrome_r, from_chrome_w))
+    }
+}
+
+#[cfg(unix)]
 impl PipeFds {
     pub fn new() -> std::io::Result<(PipeFds, OwnedFd, OwnedFd)> {
         use std::os::fd::AsRawFd;
@@ -249,7 +298,20 @@ mod tests {
         let _ = std::fs::remove_dir_all(&profile);
     }
 
+    /// Ports in LISTEN state held by `root` or its descendants (Windows).
+    #[cfg(windows)]
+    fn listening_sockets_of_tree(root: u32) -> Vec<String> {
+        let table = crate::platform::process_table();
+        assert!(table.values().any(|(ppid, _)| *ppid == root as i32), "chrome should have child processes");
+        crate::platform::listening_ports()
+            .into_iter()
+            .filter(|(_, pid)| crate::platform::descends_from(*pid, root as i32))
+            .map(|(port, _)| port.to_string())
+            .collect()
+    }
+
     /// Inodes of TCP sockets in LISTEN state held by `root` or its descendants.
+    #[cfg(unix)]
     fn listening_sockets_of_tree(root: u32) -> Vec<String> {
         let mut pids = vec![root];
         let mut i = 0;

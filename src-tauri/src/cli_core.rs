@@ -936,6 +936,7 @@ mod tests {
         assert_eq!(v["params"]["name"], "");
     }
 
+    #[cfg(unix)]
     #[test]
     fn say_paths_and_stdin_follow_the_callers_environment() {
         let v = request(&["say", "--attach", "~/a.pdf", "--attach", "rel/../b.png", "done"]);

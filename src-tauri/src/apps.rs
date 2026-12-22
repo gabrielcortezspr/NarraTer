@@ -18,6 +18,7 @@
 
 use std::collections::HashMap;
 use std::net::{TcpListener, TcpStream};
+#[cfg(unix)]
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -87,6 +88,10 @@ fn novnc_dir() -> Option<&'static str> {
 
 /// What is missing to open programs, in the narrator's words (None: ready).
 pub fn missing() -> Option<String> {
+    // Both ways serve an X display: there is none for Windows programs
+    if cfg!(windows) {
+        return Some("opening desktop programs on the desk needs Linux (xpra or Xvfb); on Windows, use a Browser page instead".into());
+    }
     if xpra().is_some() {
         return None;
     }
@@ -145,6 +150,7 @@ fn helper(bin: impl AsRef<std::ffi::OsStr>) -> Command {
             c.env_remove(k);
         }
     }
+    #[cfg(target_os = "linux")]
     unsafe {
         c.pre_exec(|| {
             libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
@@ -258,7 +264,9 @@ pub fn open(command: &str, cwd: Option<&str>) -> Result<AppOpened, String> {
         .filter(|p| p.is_dir())
         .or_else(dirs::home_dir)
         .unwrap_or_else(|| PathBuf::from("/"));
-    let (url, procs, via) = if let Some(bin) = xpra() {
+    let (url, procs, via) = if let Some(why) = missing().filter(|_| cfg!(windows)) {
+        return Err(why);
+    } else if let Some(bin) = xpra() {
         let (u, p) = open_with_xpra(&bin, command, &cwd)?;
         (u, p, "xpra")
     } else if let Some(why) = missing() {

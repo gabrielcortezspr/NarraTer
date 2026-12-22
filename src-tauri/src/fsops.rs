@@ -119,14 +119,11 @@ pub fn open_url(url: String) -> Result<(), String> {
     if !url.starts_with("http://") && !url.starts_with("https://") {
         return Err("Invalid URL — http(s) only".to_string());
     }
-    std::process::Command::new("xdg-open")
-        .arg(&url)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("xdg-open failed: {}", e))
+    crate::platform::open_with_default(&url)
 }
 
 /// Desktop notification (`narrater notify`), via libnotify's notify-send.
+#[cfg(unix)]
 #[tauri::command]
 pub fn system_notify(title: String, body: String) -> Result<(), String> {
     std::process::Command::new("notify-send")
@@ -136,6 +133,30 @@ pub fn system_notify(title: String, body: String) -> Result<(), String> {
         .map_err(|e| format!("notify-send failed: {}", e))
 }
 
+/// Desktop notification (`narrater notify`): a Windows toast, shown by
+/// Windows PowerShell through the WinRT notification API. Title and body go
+/// in as environment variables, never as script text.
+#[cfg(windows)]
+#[tauri::command]
+pub fn system_notify(title: String, body: String) -> Result<(), String> {
+    const TOAST: &str = "\
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null;\
+$t = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02);\
+$n = $t.GetElementsByTagName('text');\
+$n.Item(0).AppendChild($t.CreateTextNode($env:NARRATER_TOAST_TITLE)) | Out-Null;\
+$n.Item(1).AppendChild($t.CreateTextNode($env:NARRATER_TOAST_BODY)) | Out-Null;\
+$app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe';\
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show([Windows.UI.Notifications.ToastNotification]::new($t))";
+    let mut cmd = std::process::Command::new("powershell.exe");
+    cmd.args(["-NoProfile", "-NonInteractive", "-Command", TOAST])
+        .env("NARRATER_TOAST_TITLE", format!("NarraTer · {}", title))
+        .env("NARRATER_TOAST_BODY", body);
+    crate::platform::hide_window(&mut cmd)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("notification failed: {}", e))
+}
+
 /// Opens a local file with the desktop's default app (chat attachments).
 #[tauri::command]
 pub fn open_path(path: String) -> Result<(), String> {
@@ -143,11 +164,7 @@ pub fn open_path(path: String) -> Result<(), String> {
     if !p.is_absolute() || !p.exists() {
         return Err(format!("{} doesn't exist", path));
     }
-    std::process::Command::new("xdg-open")
-        .arg(&p)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("xdg-open failed: {}", e))
+    crate::platform::open_with_default(&p.display().to_string())
 }
 
 /// A frame the camera page took for a character (`narrater camera look`, D43):

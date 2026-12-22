@@ -2,17 +2,16 @@
 //! tool (Maestri's `maestri` binary). A thin client: the command line is
 //! parsed by `cli_core` (shared with the app's bridge, which serves remote
 //! workspaces), sent as one JSON request over the app's Unix socket
-//! ($NARRATER_SOCKET), and the answer printed. All the logic lives in the app.
+//! ($NARRATER_SOCKET; on Windows `tcp:127.0.0.1:PORT`), and the answer
+//! printed. All the logic lives in the app.
 //!
-//! The app copies this binary to ~/.local/bin/narrater at startup and points
+//! The app copies this binary to ~/.local/bin/narrater(.exe) at startup and points
 //! $NARRATER_CLI at it. Only std + serde_json, so it starts in milliseconds.
 
 #[path = "../../cli_core.rs"]
 mod cli_core;
 
 use std::io::{IsTerminal, Read, Write};
-use std::os::unix::fs::{MetadataExt, PermissionsExt};
-use std::os::unix::net::UnixStream;
 use std::process::exit;
 use std::time::Duration;
 
@@ -26,15 +25,59 @@ fn fail(msg: &str) -> ! {
     exit(1)
 }
 
+/// The app's endpoint: a Unix socket path, or `tcp:HOST:PORT` (Windows,
+/// where the app listens on loopback).
+enum Conn {
+    #[cfg(unix)]
+    Unix(std::os::unix::net::UnixStream),
+    Tcp(std::net::TcpStream),
+}
+
+impl Conn {
+    fn open(sock: &str) -> std::io::Result<Conn> {
+        if let Some(addr) = sock.strip_prefix("tcp:") {
+            return std::net::TcpStream::connect(addr).map(Conn::Tcp);
+        }
+        #[cfg(unix)]
+        return std::os::unix::net::UnixStream::connect(sock).map(Conn::Unix);
+        #[cfg(not(unix))]
+        Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "not a tcp: address"))
+    }
+
+    fn set_timeouts(&self, t: Duration) -> std::io::Result<()> {
+        match self {
+            #[cfg(unix)]
+            Conn::Unix(s) => s.set_read_timeout(Some(t)).and_then(|_| s.set_write_timeout(Some(t))),
+            Conn::Tcp(s) => s.set_read_timeout(Some(t)).and_then(|_| s.set_write_timeout(Some(t))),
+        }
+    }
+
+    /// Sends the request, ends the writing side and reads the whole answer.
+    fn exchange(mut self, body: &[u8]) -> std::io::Result<Vec<u8>> {
+        let mut buf = Vec::new();
+        match &mut self {
+            #[cfg(unix)]
+            Conn::Unix(s) => {
+                s.write_all(body)?;
+                s.shutdown(std::net::Shutdown::Write)?;
+                s.read_to_end(&mut buf)?;
+            }
+            Conn::Tcp(s) => {
+                s.write_all(body)?;
+                s.shutdown(std::net::Shutdown::Write)?;
+                s.read_to_end(&mut buf)?;
+            }
+        }
+        Ok(buf)
+    }
+}
+
 fn request_at(sock: &str, payload: &Value) -> String {
     let fail_reach = |e: std::io::Error| -> ! {
         fail(&format!("Error: cannot reach NarraTer at {} ({}). Run `narrater debug`.", sock, e))
     };
-    let mut s = UnixStream::connect(sock).unwrap_or_else(|e| fail_reach(e));
-    s.write_all(payload.to_string().as_bytes()).unwrap_or_else(|e| fail_reach(e));
-    s.shutdown(std::net::Shutdown::Write).unwrap_or_else(|e| fail_reach(e));
-    let mut buf = Vec::new();
-    s.read_to_end(&mut buf).unwrap_or_else(|e| fail_reach(e));
+    let conn = Conn::open(sock).unwrap_or_else(|e| fail_reach(e));
+    let buf = conn.exchange(payload.to_string().as_bytes()).unwrap_or_else(|e| fail_reach(e));
     String::from_utf8_lossy(&buf).into_owned()
 }
 
@@ -122,28 +165,37 @@ fn cmd_debug() {
         println!("Socket:          (no NARRATER_SOCKET — not inside a NarraTer terminal?)");
         return;
     }
-    let Ok(meta) = std::fs::metadata(&sock) else {
-        println!("Socket exists:   no");
-        println!("Hint:            stale NARRATER_SOCKET (NarraTer restarted?) — restart this terminal from the canvas.");
-        return;
-    };
-    println!("Socket exists:   yes");
-    println!("Socket mode:     {:o}", meta.permissions().mode() & 0o777);
-    println!("Socket owner:    {} (you are {})", meta.uid(), unsafe { libc::getuid() });
+    if sock.starts_with("tcp:") {
+        println!("Transport:       TCP on loopback ({})", sock);
+    } else {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{MetadataExt, PermissionsExt};
+            let Ok(meta) = std::fs::metadata(&sock) else {
+                println!("Socket exists:   no");
+                println!("Hint:            stale NARRATER_SOCKET (NarraTer restarted?) — restart this terminal from the canvas.");
+                return;
+            };
+            println!("Socket exists:   yes");
+            println!("Socket mode:     {:o}", meta.permissions().mode() & 0o777);
+            println!("Socket owner:    {} (you are {})", meta.uid(), unsafe { libc::getuid() });
+        }
+    }
     let ping = (|| -> std::io::Result<String> {
-        let mut s = UnixStream::connect(&sock)?;
-        s.set_read_timeout(Some(Duration::from_secs(5)))?;
-        s.set_write_timeout(Some(Duration::from_secs(5)))?;
-        s.write_all(json!({ "mode": "ping" }).to_string().as_bytes())?;
-        s.shutdown(std::net::Shutdown::Write)?;
-        let mut buf = String::new();
-        s.read_to_string(&mut buf)?;
-        Ok(buf)
+        let conn = Conn::open(&sock)?;
+        conn.set_timeouts(Duration::from_secs(5))?;
+        let buf = conn.exchange(json!({ "mode": "ping" }).to_string().as_bytes())?;
+        Ok(String::from_utf8_lossy(&buf).into_owned())
     })();
     match ping {
         Ok(answer) if answer.trim() == "ok" => println!("Ping:            OK"),
         Ok(_) => println!("Ping:            unexpected answer"),
-        Err(e) => println!("Ping:            FAILED ({})", e),
+        Err(e) => {
+            println!("Ping:            FAILED ({})", e);
+            if sock.starts_with("tcp:") {
+                println!("Hint:            stale NARRATER_SOCKET (NarraTer restarted?) — restart this terminal from the canvas.");
+            }
+        }
     }
     if var("NARRATER_ID").is_some_and(|id| !id.is_empty()) {
         let out = request(&Value::Object(base("whoami")));

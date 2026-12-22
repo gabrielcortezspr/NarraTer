@@ -95,6 +95,13 @@ pub fn plan(current: Option<&str>, ours: &str, installed_before: bool) -> SlotAc
     }
 }
 
+/// A path as sh reads it: on Windows, `C:/Users/…` (Git Bash takes forward
+/// slashes; backslashes would be escapes).
+fn sh_path(p: &std::path::Path) -> String {
+    let s = p.display().to_string();
+    if cfg!(windows) { s.replace('\\', "/") } else { s }
+}
+
 fn write_atomic(path: &std::path::Path, content: &str) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
@@ -114,14 +121,16 @@ pub fn install_claude_statusline() {
 
 fn try_install() -> Result<(), String> {
     let script = script_path();
-    let body = SCRIPT.replace("__USER_CMD_FILE__", &wrapped_path().display().to_string());
+    let body = SCRIPT.replace("__USER_CMD_FILE__", &sh_path(&wrapped_path()));
     write_atomic(&script, &body).map_err(|e| e.to_string())?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         let _ = std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755));
     }
-    let ours = script.display().to_string();
+    // Windows: Claude Code runs the command in Git Bash, which can't execute
+    // a backslashed path by itself
+    let ours = if cfg!(windows) { format!("sh \"{}\"", sh_path(&script)) } else { script.display().to_string() };
 
     let settings_path = claude_settings_path();
     let mut root: Value = match std::fs::read_to_string(&settings_path) {

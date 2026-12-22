@@ -161,10 +161,17 @@ impl PtySession {
     }
 
     /// Shells only: is a job other than the shell itself in the foreground?
+    #[cfg(unix)]
     fn foreground_busy(&self) -> Option<bool> {
         let leader = self.master.process_group_leader()?;
         let pid = self.child_pid? as i32;
         Some(leader != pid)
+    }
+
+    /// Windows: no process groups on a console — the shell has a child.
+    #[cfg(windows)]
+    fn foreground_busy(&self) -> Option<bool> {
+        crate::platform::foreground_busy(self.child_pid? as i32)
     }
 
     /// Local tmux: the shell runs in the tmux server, so the PTY's own
@@ -330,6 +337,43 @@ pub fn is_inherited_session_var(name: &str) -> bool {
     INHERITED_SESSION_VARS.contains(&name) || INHERITED_SESSION_PREFIXES.iter().any(|p| name.starts_with(p))
 }
 
+/// The program a local terminal starts. On Linux, as given. On Windows the
+/// presets' Unix shell (`/bin/bash`) becomes the Windows shell
+/// (`platform::default_shell`), and a bare name is looked up on PATH with
+/// %PATHEXT%: npm installs agents as `.cmd` shims, which ConPTY can only
+/// start through `cmd /c`. Remote terminals (ssh, docker) are left alone.
+#[cfg_attr(unix, allow(unused_variables))]
+fn local_program(program: String, args: Vec<String>, remote: bool) -> (String, Vec<String>) {
+    #[cfg(windows)]
+    if !remote {
+        if program == "/bin/bash" || program == "/bin/sh" {
+            return (crate::platform::default_shell(), args);
+        }
+        let found = if program.contains(['/', '\\']) {
+            Some(PathBuf::from(&program)).filter(|p| p.is_file())
+        } else {
+            crate::platform::find_on_path(&program).or_else(|| crate::platform::find_installed(&program))
+        };
+        if let Some(path) = found {
+            let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+            let shown = path.display().to_string();
+            return match ext.as_str() {
+                "cmd" | "bat" => ("cmd.exe".to_string(), ["/c".to_string(), shown].into_iter().chain(args).collect()),
+                "ps1" => (
+                    "powershell.exe".to_string(),
+                    ["-NoLogo", "-ExecutionPolicy", "Bypass", "-File", shown.as_str()]
+                        .iter()
+                        .map(|s| s.to_string())
+                        .chain(args)
+                        .collect(),
+                ),
+                _ => (shown, args),
+            };
+        }
+    }
+    (program, args)
+}
+
 /// Expands `~` and falls back to $HOME when the directory doesn't exist.
 fn resolve_cwd(cwd: Option<&str>) -> PathBuf {
     let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"));
@@ -352,7 +396,9 @@ fn resolve_cwd(cwd: Option<&str>) -> PathBuf {
 fn pre_trust_claude_dir(dir: &std::path::Path, bypass_permissions: bool) {
     let Some(home) = dirs::home_dir() else { return };
     let config_path = home.join(".claude.json");
+    // Claude Code on Windows keys projects as `C:/Users/…` (forward slashes)
     let dir = dir.to_string_lossy().to_string();
+    let dir = if cfg!(windows) { dir.replace('\\', "/") } else { dir };
 
     // A corrupt/unreadable existing config is left untouched — never clobber.
     let mut root: serde_json::Value = match std::fs::read_to_string(&config_path) {
@@ -503,6 +549,8 @@ pub async fn pty_spawn(
             (program, parts.map(str::to_string).collect())
         }
     };
+    let remote_scene = crate::workspaces::environment_of(scene.as_deref().unwrap_or_default()).is_some();
+    let (program, prog_args) = local_program(program, prog_args, remote_scene);
     let agent_type = agent_type.unwrap_or_else(|| "shell".to_string());
     let agent_type_for_log = agent_type.clone();
     let role = role.filter(|r| agent_type != "shell" && !r.instructions.trim().is_empty());
@@ -600,9 +648,9 @@ pub async fn pty_spawn(
             // running when NarraTer closes; reopening reattaches (`-A`)
             let tmux = crate::preferences::get().persistent_sessions.then(crate::environments::local_tmux).flatten();
             let launched = tmux.and_then(|tmux| {
-                let bin = dirs::home_dir().map(|h| h.join(".local/bin")).unwrap_or_default();
-                let cli = bin.join("narrater").display().to_string();
-                let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap_or_default());
+                let bin = crate::platform::local_bin().unwrap_or_default();
+                let cli = bin.join(crate::platform::CLI_NAME).display().to_string();
+                let path = crate::platform::path_with(&bin).to_string_lossy().into_owned();
                 let socket = crate::ipc::socket_path();
                 let exports = [
                     ("NARRATER_SOCKET", socket.as_str()),
@@ -652,14 +700,10 @@ pub async fn pty_spawn(
     cmd.env("COLORTERM", "truecolor");
     cmd.env("TERM_PROGRAM", "NarraTer");
 
-    if let Some(home) = dirs::home_dir() {
+    if let (Some(home), Some(bin)) = (dirs::home_dir(), crate::platform::local_bin()) {
         cmd.env("HOME", &home);
-        let bin = home.join(".local/bin");
-        match std::env::var("PATH") {
-            Ok(path) => cmd.env("PATH", format!("{}:{}", bin.display(), path)),
-            Err(_) => cmd.env("PATH", bin.display().to_string()),
-        }
-        cmd.env("NARRATER_CLI", bin.join("narrater").display().to_string());
+        cmd.env("PATH", crate::platform::path_with(&bin));
+        cmd.env("NARRATER_CLI", bin.join(crate::platform::CLI_NAME).display().to_string());
     }
 
     cmd.env("NARRATER_SOCKET", crate::ipc::socket_path());
@@ -1331,6 +1375,7 @@ mod tests {
         assert!(!is_inherited_session_var("PATH"));
     }
 
+    #[cfg(unix)]
     #[test]
     fn resolve_cwd_expands_home_and_falls_back() {
         let home = dirs::home_dir().unwrap();

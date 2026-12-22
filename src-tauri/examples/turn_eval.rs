@@ -241,7 +241,12 @@ fn run(sc: &Scenario, rep: usize, out: &Path, work: &Path, tmux_fg: &str, tmux: 
                 None // the app today: inside tmux only the screen tells
             }
         } else {
-            pair.master.process_group_leader().zip(pid).map(|(l, p)| l != p)
+            #[cfg(unix)]
+            let busy = pair.master.process_group_leader().zip(pid).map(|(l, p)| l != p);
+            // As pty.rs on Windows: the shell has a child
+            #[cfg(windows)]
+            let busy = pid.and_then(|p| narrater_lib::platform::foreground_busy(p as i32));
+            busy
         };
         let mut s = screen.lock().unwrap();
         s.refresh(now);
