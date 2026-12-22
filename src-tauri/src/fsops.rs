@@ -175,7 +175,7 @@ pub fn camera_save_frame(label: String, png_base64: String) -> Result<String, St
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(png_base64.trim_start_matches("data:image/png;base64,"))
         .map_err(|e| e.to_string())?;
-    let dir = std::env::temp_dir().join(format!("narrater-{}/camera", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("narrater-{}", std::process::id())).join("camera");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let safe: String = label.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
     let path = dir.join(format!("{}-{}.png", safe, crate::pty::now_ms()));

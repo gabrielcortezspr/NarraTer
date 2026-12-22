@@ -240,7 +240,7 @@ async fn launch_chrome() -> Result<Chrome, String> {
     let (child, cdp) = match spawn_chrome(&bin, &base).await {
         Ok(r) => r,
         Err(_) => {
-            let private = std::env::temp_dir().join(format!("narrater-{}/browser-profile", std::process::id()));
+            let private = std::env::temp_dir().join(format!("narrater-{}", std::process::id())).join("browser-profile");
             spawn_chrome(&bin, &private).await?
         }
     };
@@ -545,7 +545,7 @@ async fn settle() {
 }
 
 fn shots_dir() -> PathBuf {
-    std::env::temp_dir().join(format!("narrater-{}/screenshots", std::process::id()))
+    std::env::temp_dir().join(format!("narrater-{}", std::process::id())).join("screenshots")
 }
 
 async fn screenshot(p: &Portal, label: &str) -> Result<String, String> {

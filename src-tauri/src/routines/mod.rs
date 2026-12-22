@@ -583,7 +583,7 @@ fn apply_options(r: &mut Routine, p: &Value) -> Result<(), String> {
     Ok(())
 }
 
-const NOT_MAESTRO: &str = "Error: this terminal is not the Maestro — the user must turn on Maestro mode on your terminal (the crown in its header) to unlock this command";
+const NOT_MAESTRO: &str = "Error: this terminal is not the Lead — the user must turn on Lead mode on your terminal (the crown in its header) to unlock this command";
 
 impl RoutinesState {
     pub async fn run_cli(&self, app: &AppHandle, pty: &Arc<Mutex<PtyStateInner>>, from: &str, p: &Value) -> String {

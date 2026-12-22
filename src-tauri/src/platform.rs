@@ -172,6 +172,14 @@ pub fn git_bash() -> Option<PathBuf> {
         .clone()
 }
 
+/// Git Bash's path on Windows; None elsewhere (sh is on PATH).
+pub fn git_bash_path() -> Option<PathBuf> {
+    #[cfg(windows)]
+    return git_bash();
+    #[cfg(not(windows))]
+    None
+}
+
 /// A command line run by the shell: `sh -c CMD` on Linux; on Windows Git
 /// Bash's `bash -c CMD` when installed, else `cmd /C CMD`.
 pub fn shell_command(cmd: &str) -> std::process::Command {
@@ -347,6 +355,22 @@ pub fn alive(pid: i32) -> bool {
             CloseHandle(h);
             ok != 0 && code == STILL_ACTIVE as u32
         }
+    }
+}
+
+/// Blocks until process `pid` exits (at once when it's already gone).
+#[cfg(windows)]
+pub fn wait_for_exit(pid: u32) {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE};
+    // SAFETY: the handle is checked and closed
+    unsafe {
+        let h = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+        if h.is_null() {
+            return;
+        }
+        WaitForSingleObject(h, INFINITE);
+        CloseHandle(h);
     }
 }
 

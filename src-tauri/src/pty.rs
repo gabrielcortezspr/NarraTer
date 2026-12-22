@@ -81,7 +81,9 @@ pub struct AskWaiter {
 
 pub struct PtySession {
     writer: Box<dyn Write + Send>,
-    master: Box<dyn MasterPty + Send>,
+    /// None once the program exited on Windows: the pseudoconsole is closed
+    /// so the reader sees EOF (see `close_console_on_exit`).
+    master: Option<Box<dyn MasterPty + Send>>,
     child: Box<dyn Child + Send + Sync>,
     child_pid: Option<u32>,
     /// Headless emulator mirroring the PTY: screen text, paste mode, activity.
@@ -163,7 +165,7 @@ impl PtySession {
     /// Shells only: is a job other than the shell itself in the foreground?
     #[cfg(unix)]
     fn foreground_busy(&self) -> Option<bool> {
-        let leader = self.master.process_group_leader()?;
+        let leader = self.master.as_ref()?.process_group_leader()?;
         let pid = self.child_pid? as i32;
         Some(leader != pid)
     }
@@ -745,7 +747,7 @@ pub async fn pty_spawn(
         inner.booting.remove(&id);
         inner.sessions.insert(id.clone(), PtySession {
             writer: Box::new(writer),
-            master: pair.master,
+            master: Some(pair.master),
             child_pid: child.process_id(),
             child,
             screen: ScreenModel::new(rows, cols),
@@ -775,6 +777,8 @@ pub async fn pty_spawn(
     let id_clone = id.clone();
     let app_clone = app_handle.clone();
     let state_arc = Arc::clone(&state.0);
+    #[cfg(windows)]
+    close_console_on_exit(Arc::clone(&state.0), id.clone(), token.clone());
 
     std::thread::spawn(move || {
         let mut buf = [0u8; 8192];
@@ -836,13 +840,29 @@ pub fn pty_write(id: String, data: String, state: State<'_, PtyState>) -> Result
     session.writer.flush().map_err(|e| e.to_string())
 }
 
+/// Windows: ConPTY keeps its output pipe open after the program exits, until
+/// the pseudoconsole itself is closed — the reader would never see EOF, and an
+/// exited or closed terminal would stay in the map, never reported as exited.
+/// Wait for the program, then close the pseudoconsole (drop the master); the
+/// reader then ends and cleans up as on Linux.
+#[cfg(windows)]
+fn close_console_on_exit(state: Arc<Mutex<PtyStateInner>>, id: String, token: String) {
+    let Some(pid) = state.lock().unwrap().sessions.get(&id).and_then(|s| s.child_pid) else { return };
+    std::thread::spawn(move || {
+        crate::platform::wait_for_exit(pid);
+        // Same session (not a respawn under the same id)
+        let master = state.lock().unwrap().sessions.get_mut(&id).filter(|s| s.token == token).and_then(|s| s.master.take());
+        drop(master);
+    });
+}
+
 #[tauri::command]
 pub fn pty_resize(id: String, cols: u16, rows: u16, state: State<'_, PtyState>) -> Result<(), String> {
     let mut inner = state.0.lock().unwrap();
     if let Some(session) = inner.sessions.get_mut(&id) {
-        session.master
-            .resize(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 })
-            .map_err(|e| e.to_string())?;
+        if let Some(master) = &session.master {
+            master.resize(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 }).map_err(|e| e.to_string())?;
+        }
         session.screen.resize(rows, cols);
     }
     Ok(())
