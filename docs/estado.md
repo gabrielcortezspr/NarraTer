@@ -11,16 +11,17 @@ pelo pipe do CRT, IP Helper para portas, instalador NSIS com a CLI. GPU: WebGL n
 
 ## Onde parou
 
-- `cargo test` passa no Windows (131 lib + 8 CLI + transcrições); 8 testes Unix-only com `#[cfg(unix)]`.
-- App real testado: shell PowerShell, `narrater debug`, Claude Code em Lead recrutando e perguntando a um shell
-  (42), porta aberta virando página, uso do Claude no painel. Instalador construído, instalado e aberto.
-- Não compilado no Linux depois das mudanças: os `cfg` foram escritos para manter o Linux igual, mas falta rodar
-  `cargo test` e `ui:shot` numa máquina Linux antes de juntar com a `main`.
+- `cargo test` passa no Windows (133 lib + 8 CLI + transcrições, com 8 gravações novas `windows-*`);
+  6 testes Unix-only com `#[cfg(unix)]`. `turn_eval` medido no Windows (PowerShell 15/15, Claude 8/8).
+- App real testado nas duas rodadas (D49, evidência): agentes, ask/check/raw, notas, rotinas, navegador, notify,
+  portas, Noite, Codex/Gemini/OpenCode abrindo. Corrigido o fim de sessão no ConPTY. Instalador reconstruído.
+- `ui:shot`/`ui:perf` rodam no Windows. Workflow de CI (Ubuntu + Windows) criado, ainda não enviado (sem push).
+- Não compilado no Linux depois das mudanças.
 
 ## Próximo passo
 
-Rodar `cargo test` + `check:design` no Linux neste branch; medir a regra de prompt do shell (D49) com o
-`turn_eval` no Windows; testar Codex e Gemini no Windows (shims `.cmd` do npm por `cmd /c`).
+Dar push no branch `windows` para o CI rodar no Ubuntu (ou reiniciar e `wsl --install -d Ubuntu`); entrar nas
+contas do Codex/Gemini/OpenCode e repetir o `ask` com eles; depois decidir juntar com a `main`.
 
 ## Decisões pendentes
 
@@ -32,5 +33,9 @@ Rodar `cargo test` + `check:design` no Linux neste branch; medir a regra de prom
 - Windows: Rust em `%USERPROFILE%\.cargo\bin` (abra um terminal novo ou ponha no PATH); Build Tools 2022 + SDK
   instalados. `npm run tauri dev` / `npm run tauri build` (gera `bundle\nsis\NarraTer_0.1.0_x64-setup.exe`).
 - Para guiar o app real no Windows: `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9229`.
+- `ui:shot` no Windows: `NODE_PATH=%LOCALAPPDATA%\narrater-playwright\node_modules` (Playwright 1.49.1 local);
+  usa o Chrome instalado, porque o download do Chromium do Playwright trava aqui.
+- O WSL ficou meio instalado (componentes do Windows sim, distro não): reiniciar e rodar
+  `wsl --install -d Ubuntu` como administrador.
 - O link `claude.exe` do WinGet sumiu numa atualização falha (claude rodando); `winget upgrade
   Anthropic.ClaudeCode` com o Claude fechado o recria. O app acha o `claude.exe` mesmo assim.

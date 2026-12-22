@@ -2259,8 +2259,22 @@ branches `--copy` (NTFS não clona instantâneo; a mensagem diz isso e o branch 
   canvas `webgl2`.
 - `[medido]` `npm run tauri build`: instalador de 3,4 MB; instalado em silêncio, o app abre e copia o
   `narrater.exe` para `~/.local/bin`.
-- Não medido: `turn_eval` contra o oráculo no Windows (a regra do prompt veio só do `turn_probe`), Codex/Gemini
-  no Windows, `ui:shot` (Playwright não instalado), Noite no app real.
+- `[medido]` `turn_eval` no Windows (oráculo: o próprio comando grava o horário; ganchos do Claude no Git Bash):
+  PowerShell 15/15 certos, nenhum prematuro, latência mediana 0,73–0,83 s (cmdlet silencioso, saída contínua,
+  rajada e silêncio, programa externo, instantâneo); Claude Code 2.1.302 (Haiku) 6/6 (curta, ferramenta silenciosa
+  de 8 s, resposta longa), 0,50–0,93 s; permissão 2/2 *attention* a 0,12 s do `PermissionRequest`. As gravações
+  estão em `tests/transcripts/windows-*` (as de PowerShell só se reproduzem no Windows).
+- `[medido]` App real, segunda rodada: rotina criada e disparada (`routine run`, pre-run no Git Bash), `browser
+  create/snapshot/screenshot` no example.com, `ask --raw`, `check`, `ask --check`, `notify` (toast), notas;
+  Codex, Gemini CLI e OpenCode (shims `.cmd` do npm) abrem no canvas — Gemini na pergunta de confiança lida como
+  *needs you*; Codex e OpenCode param no login/provedor, que dependem da conta do usuário. Noite no app real.
+- **Fim de sessão no ConPTY** `[medido]`: fechar um terminal (ou `exit` no shell) deixava a sessão no mapa para
+  sempre — o ConPTY só fecha a saída quando o pseudoconsole fecha, e o leitor esperava EOF. Uma thread espera o
+  processo e fecha o pseudoconsole; depois da correção, `exit 7` vira *has exited* e fechar esvazia o backend.
+- `[medido]` `ui:shot` e `ui:perf` rodam no Windows (Vite por `cmd`, parado pela porta; Chrome/Edge instalados
+  quando falta o Chromium do Playwright): capturas de Dia e Noite iguais às do Linux; 30 agentes a 100–139 fps.
+- Não medido: `cargo test` no Linux depois das mudanças (o WSL pede reinício e administrador; o workflow
+  `.github/workflows/ci.yml` roda Ubuntu e Windows a cada push), Codex/Gemini/OpenCode com conta.
 
 **Revisar se:** um prompt de PowerShell personalizado (oh-my-posh com prompt em duas linhas ou sem `>`) deixar o
 shell em *working* até o `STALE_BUSY`; o Windows ganhar socket Unix no std/tokio (aí, voltar a um só transporte);
