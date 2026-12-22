@@ -1,0 +1,7 @@
+{
+  "scenario": "claude-short",
+  "is_shell": false,
+  "expected": "idle",
+  "delivered_s": 2.412122,
+  "oracle_s": 3.71241741015625
+}

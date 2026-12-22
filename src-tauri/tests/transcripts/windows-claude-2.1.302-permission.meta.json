@@ -1,0 +1,7 @@
+{
+  "scenario": "claude-permission",
+  "is_shell": false,
+  "expected": "attention",
+  "delivered_s": 2.4153559,
+  "oracle_s": 4.010709171484375
+}

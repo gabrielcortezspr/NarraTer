@@ -1,0 +1,7 @@
+{
+  "scenario": "claude-silent-tool",
+  "is_shell": false,
+  "expected": "idle",
+  "delivered_s": 3.0307637,
+  "oracle_s": 15.22874416875
+}

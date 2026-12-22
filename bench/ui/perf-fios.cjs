@@ -5,9 +5,18 @@
 let chromium; try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(require("path").join(require("child_process").execSync("npm root -g").toString().trim(), "playwright"))); }
 const { spawn } = require("child_process");
 (async () => {
-  const vite = spawn("npx", ["vite", "--port", "5184", "--strictPort"], { cwd: require("path").resolve(__dirname, "../.."), stdio: "ignore", detached: true });
+  // Windows: npx is npx.cmd (needs a shell) and has no process groups (taskkill below)
+  const win = process.platform === "win32";
+  const cwd = require("path").resolve(__dirname, "../..");
+  const vite = win
+    ? spawn("npx vite --port 5184 --strictPort", { cwd, stdio: "ignore", shell: true })
+    : spawn("npx", ["vite", "--port", "5184", "--strictPort"], { cwd, stdio: "ignore", detached: true });
   for (let i = 0; i < 60; i++) { try { await fetch("http://localhost:5184/"); break; } catch { await new Promise(r => setTimeout(r, 500)); } }
-  const b = await chromium.launch();
+  // Playwright's own Chromium; without it, the Chrome or Edge already installed
+  let b;
+  for (const channel of [undefined, "chrome", "msedge"]) {
+    try { b = await chromium.launch({ channel }); break; } catch (e) { if (channel === "msedge") throw e; }
+  }
   const p = await b.newPage({ viewport: { width: 1600, height: 960 } });
   await p.addInitScript({ path: __dirname + "/mock-30.js" });
   await p.goto("http://localhost:5184/"); await p.waitForTimeout(5000);
@@ -45,5 +54,13 @@ const { spawn } = require("child_process");
   const drag = await fps("arrastando", true);
   const drag2 = await fps("arrastando de novo", true);
   console.log(JSON.stringify({ inkOutline_ms: +micro.toFixed(4), idle, drag, drag2 }, null, 1));
-  await b.close(); process.kill(-vite.pid);
+  await b.close();
+  if (!win) process.kill(-vite.pid);
+  else {
+    // npx → cmd → vite escape a kill of the shell: stop whoever listens on the port too
+    const { spawnSync } = require("child_process");
+    const netstat = spawnSync("netstat", ["-ano", "-p", "TCP"]).stdout.toString();
+    const pids = netstat.split("\n").filter((l) => l.includes(":5184 ") && /LISTENING/.test(l)).map((l) => l.trim().split(/\s+/).pop());
+    for (const pid of [String(vite.pid), ...pids]) spawnSync("taskkill", ["/pid", pid, "/T", "/F"]);
+  }
 })();

@@ -1296,6 +1296,19 @@ mod tests {
         d
     }
 
+    /// A POSIX sh for `me run`: `sh` on Linux, Git for Windows' bash by path.
+    fn test_sh() -> String {
+        if cfg!(windows) {
+            crate::platform::git_bash_path().expect("Git for Windows").display().to_string()
+        } else {
+            "sh".into()
+        }
+    }
+
+    fn test_cwd() -> String {
+        std::env::temp_dir().display().to_string()
+    }
+
     fn caller(id: &str, scene: &str) -> Caller {
         Caller { id: id.into(), label: id.into(), scene: scene.into(), remote: None }
     }
@@ -1442,7 +1455,6 @@ mod tests {
         assert!(fake.emitted.lock().unwrap().iter().any(|(e, _)| e == "me_locked"));
     }
 
-    #[cfg(unix)]
     #[tokio::test]
     async fn secrets_are_used_never_read() {
         let me = leak(Me::for_tests(tmp()));
@@ -1495,7 +1507,7 @@ mod tests {
 
         // run: the app runs the approved command; only its scrubbed output comes back, never "for the scene"
         let p = json!({"action": "run", "name": "GitHub token", "env": "GH_TOKEN",
-                       "command": ["sh", "-c", "echo got:$GH_TOKEN; echo err:$GH_TOKEN >&2; exit 3"], "cwd": "/tmp"});
+                       "command": [test_sh(), "-c", "echo got:$GH_TOKEN; echo err:$GH_TOKEN >&2; exit 3"], "cwd": test_cwd()});
         let out = cli(me, &fake, &dev, p.clone(), Some(Decision::Deny)).await;
         assert!(!out.contains("ghp_") && out.contains("said no"), "{}", out);
         let out = cli(me, &fake, &dev, p.clone(), Some(Decision::Once)).await;
@@ -1507,8 +1519,9 @@ mod tests {
         let ask = fake.emitted.lock().unwrap().iter().rev().find(|(e, _)| e == "me_ask").unwrap().1.clone();
         let detail = ask["detail"].as_str().unwrap();
         // The card names the real program (from the app's PATH) and shows hidden line breaks
-        assert!(detail.contains("/sh -c") && ask["scene_option"] == false, "{}", detail);
-        let sneaky = json!({"action": "run", "name": "GitHub token", "env": "T", "command": ["echo", "ok\n\n\n\nhidden"], "cwd": "/tmp"});
+        let shown = if cfg!(windows) { "bash.exe\" -c" } else { "/sh -c" };
+        assert!(detail.contains(shown) && ask["scene_option"] == false, "{}", detail);
+        let sneaky = json!({"action": "run", "name": "GitHub token", "env": "T", "command": ["whoami", "ok\n\n\n\nhidden"], "cwd": test_cwd()});
         cli(me, &fake, &dev, sneaky, Some(Decision::Deny)).await;
         let ask = fake.emitted.lock().unwrap().iter().rev().find(|(e, _)| e == "me_ask").unwrap().1.clone();
         assert!(!ask["detail"].as_str().unwrap().contains('\n') && ask["detail"].as_str().unwrap().contains("hidden"), "{}", ask["detail"]);
@@ -1532,7 +1545,6 @@ mod tests {
         assert_eq!(me.redact(text), text);
     }
 
-    #[cfg(unix)]
     #[tokio::test]
     async fn an_unanswered_request_uses_nothing() {
         let me = leak(Me::for_tests(tmp()));
@@ -1540,7 +1552,7 @@ mod tests {
         me.create("correct horse").unwrap();
         me.save(ItemInput { name: "Key".into(), kind: Kind::Secret, value: Some("sk-0123456789".into()), ..Default::default() }).unwrap();
         me.set_wired(vec!["t1".into()]);
-        let p = json!({"action": "run", "name": "Key", "env": "KEY", "command": ["env"], "cwd": "/"});
+        let p = json!({"action": "run", "name": "Key", "env": "KEY", "command": ["whoami"], "cwd": test_cwd()});
         let out = cli(me, &fake, &caller("t1", "S"), p, None).await;
         assert!(out.contains("didn't answer") && !out.contains("sk-"), "{}", out);
         assert!(fake.emitted.lock().unwrap().iter().any(|(e, _)| e == "me_ask_gone"));

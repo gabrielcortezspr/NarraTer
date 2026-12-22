@@ -1,0 +1,7 @@
+{"version": 2, "width": 120, "height": 40}
+[0.1972, "o", "\u001b[2J\u001b[m\u001b[HPS C:\\Users\\Gabriel\\AppData\\Local\\Temp\\nt-eval-shell\\work>\u001b[1C\u001b]0;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\u0007\u001b[?25h"]
+[1.8797, "o", "\u001b[?25l"]
+[1.8991, "o", "\u001b[93mp\u001b[?25h"]
+[1.9147, "o", "\u001b[25l\u001b[97m\u001b[m\u001b[HPS C:\\Users\\Gabriel\\AppData\\Local\\Temp\\nt-eval-shell\\work\u001b[91m> \u001b[93mping\u001b[m \u001b[90m-n\u001b[m \u001b[97m5\u001b[m 127.0.0.1 | \u001b[93mOut-Null\u001b[m; \u001b[93mAdd-Content\u001b[m \u001b[90m-Encoding\u001b[m ascii \u001b[36m'\r\nC:\\Users\\Gabriel\\AppData\\Local\\Temp\\nt-eval-shell\\work\\pwsh-external-1.oracle'\u001b[m ([DateTimeOffset]::\u001b[97mUtcNow\u001b[m.\u001b[97mToUnixTimeMilli\r\nseconds\u001b[m() \u001b[90m*\u001b[m \u001b[97m1000\u001b[m\u001b[K\u001b[104C"]
+[1.9309, "o", "\u001b[HPS C:\\Users\\Gabriel\\AppData\\Local\\Temp\\nt-eval-shell\\work> \u001b[93mping\u001b[m \u001b[90m-n\u001b[m \u001b[97m5\u001b[m 127.0.0.1 | \u001b[93mOut-Null\u001b[m; \u001b[93mAdd-Content\u001b[m \u001b[90m-Encoding\u001b[m ascii \u001b[36m'\r\nC:\\Users\\Gabriel\\AppData\\Local\\Temp\\nt-eval-shell\\work\\pwsh-external-1.oracle'\u001b[m ([DateTimeOffset]::\u001b[97mUtcNow\u001b[m.\u001b[97mToUnixTimeMilli\r\nseconds\u001b[m() \u001b[90m*\u001b[m \u001b[97m1000000\u001b[m)\u001b[K\r\n\u001b[?25h"]
+[6.0427, "o", "PS C:\\Users\\Gabriel\\AppData\\Local\\Temp\\nt-eval-shell\\work> "]

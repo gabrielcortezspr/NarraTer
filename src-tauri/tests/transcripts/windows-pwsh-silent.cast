@@ -1,0 +1,6 @@
+{"version": 2, "width": 120, "height": 40}
+[0.2326, "o", "\u001b[2J\u001b[m\u001b[HPS C:\\Users\\Gabriel\\AppData\\Local\\Temp\\nt-eval-shell\\work>\u001b[1C\u001b]0;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\u0007\u001b[?25h"]
+[2.0946, "o", "\u001b[?25l"]
+[2.1162, "o", "\u001b[93mS\u001b[?25h"]
+[2.1321, "o", "\u001b[25l\u001b[m\u001b[HPS C:\\Users\\Gabriel\\AppData\\Local\\Temp\\nt-eval-shell\\work> \u001b[93mStart-Sleep\u001b[m \u001b[97m4\u001b[m; \u001b[93mAdd-Content\u001b[m \u001b[90m-Encoding\u001b[m ascii \u001b[36m'C:\\Users\\Gabriel\\\r\nAppData\\Local\\Temp\\nt-eval-shell\\work\\pwsh-silent-1.oracle'\u001b[m ([DateTimeOffset]::\u001b[97mUtcNow\u001b[m.\u001b[97mToUnixTimeMilliseconds\u001b[m() \u001b[90m*\u001b[m \u001b[97m1000000\u001b[m\r\n)\u001b[K\r\n\u001b[?25h"]
+[6.2457, "o", "PS C:\\Users\\Gabriel\\AppData\\Local\\Temp\\nt-eval-shell\\work> "]
