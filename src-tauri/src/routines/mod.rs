@@ -269,8 +269,8 @@ impl RoutinesState {
 /// Runs the pre-run script; its stdout replaces `{{output}}`. A non-zero exit
 /// skips the fire.
 async fn pre_run(script: &str, cwd: PathBuf, env: &[(&str, String)]) -> Result<String, String> {
-    let mut cmd = tokio::process::Command::new("sh");
-    cmd.arg("-c").arg(script).current_dir(cwd).kill_on_drop(true);
+    let mut cmd = crate::platform::shell_command_async(script);
+    cmd.current_dir(cwd).kill_on_drop(true);
     for (k, v) in env {
         cmd.env(k, v);
     }
@@ -583,7 +583,7 @@ fn apply_options(r: &mut Routine, p: &Value) -> Result<(), String> {
     Ok(())
 }
 
-const NOT_MAESTRO: &str = "Error: this terminal is not the Maestro — the user must turn on Maestro mode on your terminal (the crown in its header) to unlock this command";
+const NOT_MAESTRO: &str = "Error: this terminal is not the Lead — the user must turn on Lead mode on your terminal (the crown in its header) to unlock this command";
 
 impl RoutinesState {
     pub async fn run_cli(&self, app: &AppHandle, pty: &Arc<Mutex<PtyStateInner>>, from: &str, p: &Value) -> String {

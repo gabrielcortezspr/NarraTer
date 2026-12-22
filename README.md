@@ -288,6 +288,35 @@ npm install && npm run tauri dev   # development
 npm run tauri build                # release build → src-tauri/target/release/
 ```
 
+### On Windows
+
+NarraTer also runs on Windows 10 (1809+) and 11. You need:
+
+- Node.js 18+, Rust (stable, `rustup`, MSVC toolchain) and the
+  [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the
+  *Desktop development with C++* workload (MSVC + Windows SDK). WebView2 ships with Windows.
+- [Git for Windows](https://git-scm.com/download/win): branches use `git`, and acceptance checks
+  (`--check`) and routine scripts run in its bash.
+- Optional: Chrome or Brave for browsers on the canvas (Microsoft Edge is used when neither is installed).
+
+```powershell
+npm install
+npm run tauri dev     # development
+npm run tauri build   # installer → src-tauri\target\release\bundle\nsis\NarraTer_<version>_x64-setup.exe
+```
+
+What changes on Windows:
+
+- A *Shell* agent opens PowerShell 7 when installed, else Windows PowerShell (`NARRATER_SHELL` picks
+  another). Terminals run on ConPTY.
+- The `narrater` CLI is installed to `%USERPROFILE%\.local\bin\narrater.exe` and talks to the app over
+  loopback TCP (`NARRATER_SOCKET=tcp:127.0.0.1:PORT`); every request still carries the terminal's token.
+- Terminals, the canvas and browser pages draw on the GPU (WebGL through Direct3D 11); the window asks
+  Windows for the high-performance GPU.
+- Not on Windows: persistent sessions (tmux), desktop apps as pages (they need an X display), and
+  `--copy` branches (NTFS can't clone instantly; plain worktree branches work).
+- App data lives in `%LOCALAPPDATA%\app.narrater` and `%APPDATA%\narrater`.
+
 ### Tests
 
 ```sh
@@ -303,7 +332,7 @@ npm run ui:shot              # screenshots of the real frontend (Day and Night)
 
 | | |
 |---|---|
-| **[Tauri 2](https://tauri.app/) + Rust** | PTYs, the screen model, the queue, Unix-socket IPC, git worktrees, saving scenes |
+| **[Tauri 2](https://tauri.app/) + Rust** | PTYs (ConPTY on Windows), the screen model, the queue, IPC (Unix socket; loopback TCP on Windows), git worktrees, saving scenes |
 | **React 18 + TypeScript + Vite** | the interface |
 | **[React Flow](https://reactflow.dev/)** | the canvas |
 | **[xterm.js](https://xtermjs.org/)** | terminals, rendered with WebGL |

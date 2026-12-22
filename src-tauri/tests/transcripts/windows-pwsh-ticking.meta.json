@@ -1,0 +1,7 @@
+{
+  "scenario": "pwsh-ticking",
+  "is_shell": true,
+  "expected": "idle",
+  "delivered_s": 2.1326140000000002,
+  "oracle_s": 5.9928056503906255
+}

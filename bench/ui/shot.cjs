@@ -1,6 +1,6 @@
 // Capturas do front real com o backend falso (mock.js), de Dia e de Noite.
 //
-//   npm run ui:shot                 # → /tmp/narrater-ui/{dia,noite,historia,personagem,cena-vazia,premissa,mudancas}.png
+//   npm run ui:shot                 # → <temp>/narrater-ui/{dia,noite,historia,personagem,cena-vazia,premissa,mudancas}.png
 //   npm run ui:shot -- ./saida      # outro diretório
 //
 // Sobe o Vite numa porta livre, abre o Chromium do Playwright em 1600×960,
@@ -25,7 +25,20 @@ try {
 }
 
 const root = path.resolve(__dirname, "../..");
-const out = path.resolve(process.argv[2] || "/tmp/narrater-ui");
+const out = path.resolve(process.argv[2] || path.join(require("os").tmpdir(), "narrater-ui"));
+// Windows: npx is npx.cmd (needs a shell), and there are no process groups:
+// npx → cmd → vite escape a kill of the shell, so the server is found by its port
+const win = process.platform === "win32";
+const stopVite = (vite, port) => {
+  if (!win) {
+    try { process.kill(-vite.pid); } catch { vite.kill(); }
+    return;
+  }
+  const { spawnSync } = require("child_process");
+  const netstat = spawnSync("netstat", ["-ano", "-p", "TCP"]).stdout.toString();
+  const pids = netstat.split("\n").filter((l) => l.includes(`:${port} `) && /LISTENING/.test(l)).map((l) => l.trim().split(/\s+/).pop());
+  for (const pid of [String(vite.pid), ...pids]) spawnSync("taskkill", ["/pid", pid, "/T", "/F"]);
+};
 fs.mkdirSync(out, { recursive: true });
 
 const freePort = () =>
@@ -36,13 +49,21 @@ const freePort = () =>
 
 (async () => {
   const port = await freePort();
-  const vite = spawn("npx", ["vite", "--port", String(port), "--strictPort"], { cwd: root, stdio: "ignore", detached: true });
+  const viteCmd = ["npx", "vite", "--port", String(port), "--strictPort"];
+  const vite = win
+    ? spawn(viteCmd.join(" "), { cwd: root, stdio: "ignore", shell: true })
+    : spawn(viteCmd[0], viteCmd.slice(1), { cwd: root, stdio: "ignore", detached: true });
   const url = `http://localhost:${port}/`;
   for (let i = 0; i < 60; i++) {
     try { await fetch(url); break; } catch { await new Promise((r) => setTimeout(r, 500)); }
   }
   // A fake camera (D43): the camera page shows a test picture instead of an error
-  const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+  // Playwright's own Chromium; without it, the Chrome or Edge already installed
+  const launchArgs = { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] };
+  let browser;
+  for (const channel of [undefined, "chrome", "msedge"]) {
+    try { browser = await chromium.launch({ ...launchArgs, channel }); break; } catch (e) { if (channel === "msedge") throw e; }
+  }
   const errors = [];
   // `act`: "story" opens the story so far; a function drives the page (clicks)
   const shoot = async (name, theme, act) => {
@@ -98,7 +119,7 @@ const freePort = () =>
     await shoot("me-pede-noite", "night");
   } finally {
     await browser.close();
-    try { process.kill(-vite.pid); } catch { vite.kill(); }
+    stopVite(vite, port);
   }
   console.log(`Capturas em ${out}: dia.png, noite.png, historia.png, personagem.png, cena-vazia.png, cena-vazia-noite.png, premissa.png, mudancas.png`);
   if (errors.length) { console.log("Erros na página:\n" + errors.join("\n")); process.exitCode = 1; }

@@ -59,17 +59,10 @@ pub fn parse_listening(text: &str) -> HashMap<u64, u16> {
 fn process_table() -> (HashMap<i32, i32>, HashMap<i32, String>) {
     let mut parent = HashMap::new();
     let mut name = HashMap::new();
-    let Ok(dir) = std::fs::read_dir("/proc") else { return (parent, name) };
-    for e in dir.flatten() {
-        let Some(pid) = e.file_name().to_str().and_then(|s| s.parse::<i32>().ok()) else { continue };
-        let Ok(stat) = std::fs::read_to_string(format!("/proc/{}/stat", pid)) else { continue };
-        let (Some(open), Some(close)) = (stat.find('('), stat.rfind(')')) else { continue };
-        let comm = stat[open + 1..close].to_string();
-        let rest: Vec<&str> = stat[close + 1..].split_whitespace().collect();
-        if let Some(ppid) = rest.get(1).and_then(|p| p.parse::<i32>().ok()) {
-            parent.insert(pid, ppid);
-            name.insert(pid, comm);
-        }
+    for (pid, (ppid, comm)) in crate::platform::process_table() {
+        parent.insert(pid, ppid);
+        // Windows names carry the extension: "node.exe" reads as "node"
+        name.insert(pid, comm.strip_suffix(".exe").map(str::to_string).unwrap_or(comm));
     }
     (parent, name)
 }
@@ -90,6 +83,7 @@ fn root_of(pid: i32, parent: &HashMap<i32, i32>, roots: &HashMap<i32, String>) -
 }
 
 /// Socket inodes a process holds.
+#[cfg(target_os = "linux")]
 fn sockets_of(pid: i32) -> Vec<u64> {
     let Ok(dir) = std::fs::read_dir(format!("/proc/{}/fd", pid)) else { return vec![] };
     dir.flatten()
@@ -136,6 +130,28 @@ pub fn answers_http(port: u16) -> bool {
 }
 
 /// The ports (with the program listening) each terminal serves right now.
+/// Windows: IP Helper says which pid holds each listening socket.
+#[cfg(windows)]
+fn scan(roots: &HashMap<i32, String>) -> HashMap<(String, u16), String> {
+    let mut out = HashMap::new();
+    if roots.is_empty() {
+        return out;
+    }
+    let listening = crate::platform::listening_ports();
+    if listening.is_empty() {
+        return out;
+    }
+    let (parent, name) = process_table();
+    for (port, pid) in listening {
+        let Some(id) = root_of(pid, &parent, roots) else { continue };
+        let comm = name.get(&pid).cloned().unwrap_or_default();
+        out.entry((id, port)).or_insert(comm);
+    }
+    out
+}
+
+/// The ports (with the program listening) each terminal serves right now.
+#[cfg(target_os = "linux")]
 fn scan(roots: &HashMap<i32, String>) -> HashMap<(String, u16), String> {
     let mut listening = HashMap::new();
     for f in ["/proc/net/tcp", "/proc/net/tcp6"] {
@@ -222,11 +238,11 @@ mod tests {
         assert!(!is_page_response(b""));
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn finds_a_server_started_under_a_root_and_its_http() {
         // A real HTTP server, child of a shell we treat as a terminal's root
-        let mut sh = std::process::Command::new("sh")
-            .args(["-c", "exec python3 -m http.server 0 --bind 127.0.0.1"])
+        let mut sh = crate::platform::shell_command("exec python3 -m http.server 0 --bind 127.0.0.1")
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()

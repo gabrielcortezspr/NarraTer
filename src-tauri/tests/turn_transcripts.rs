@@ -76,6 +76,11 @@ fn the_reader_matches_the_oracle_on_real_transcripts() {
         let meta: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(path.with_extension("meta.json")).unwrap()).unwrap();
         let name = path.file_stem().unwrap().to_string_lossy().to_string();
+        // PowerShell recordings: the shell rule that reads them (back at the
+        // prompt) is Windows-only (D49)
+        if name.starts_with("windows-pwsh") && !cfg!(windows) {
+            continue;
+        }
         let (delivered, oracle) = (meta["delivered_s"].as_f64().unwrap(), meta["oracle_s"].as_f64().unwrap());
         let expected = if meta["expected"] == "attention" { TurnState::Attention } else { TurnState::Idle };
         match ask_returns(&path, delivered, meta["is_shell"].as_bool().unwrap()) {

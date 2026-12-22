@@ -1,0 +1,7 @@
+{
+  "scenario": "pwsh-silent",
+  "is_shell": true,
+  "expected": "idle",
+  "delivered_s": 2.0804553,
+  "oracle_s": 6.173750221875
+}

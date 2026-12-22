@@ -1,0 +1,7 @@
+{
+  "scenario": "pwsh-external",
+  "is_shell": true,
+  "expected": "idle",
+  "delivered_s": 1.8658201,
+  "oracle_s": 5.9852693187499995
+}

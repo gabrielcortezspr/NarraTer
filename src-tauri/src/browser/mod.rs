@@ -7,6 +7,8 @@
 
 pub mod cdp;
 pub mod page;
+#[cfg(windows)]
+mod winproc;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -58,7 +60,7 @@ struct SecretMark {
 }
 
 struct Chrome {
-    child: tokio::process::Child,
+    child: BrowserChild,
     cdp: Arc<Cdp>,
     /// The browser's UA without "HeadlessChrome" (sites block that).
     default_ua: String,
@@ -103,6 +105,26 @@ fn find_browser() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("NARRATER_BROWSER").map(PathBuf::from).filter(|p| p.exists()) {
         return Some(p);
     }
+    // Windows: Chrome, Brave or Edge where their installers put them (Edge
+    // ships with Windows, so there is always one)
+    #[cfg(windows)]
+    {
+        let mut candidates = Vec::new();
+        for var in ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"] {
+            let Some(base) = std::env::var_os(var).map(PathBuf::from) else { continue };
+            candidates.push(base.join(r"Google\Chrome\Application\chrome.exe"));
+            candidates.push(base.join(r"Chromium\Application\chrome.exe"));
+            candidates.push(base.join(r"BraveSoftware\Brave-Browser\Application\brave.exe"));
+        }
+        for var in ["ProgramFiles(x86)", "ProgramFiles"] {
+            if let Some(base) = std::env::var_os(var).map(PathBuf::from) {
+                candidates.push(base.join(r"Microsoft\Edge\Application\msedge.exe"));
+            }
+        }
+        if let Some(found) = candidates.into_iter().find(|p| p.is_file()) {
+            return Some(found);
+        }
+    }
     let path = std::env::var_os("PATH").unwrap_or_default();
     for name in ["google-chrome-stable", "google-chrome", "chromium", "chromium-browser", "brave-browser", "microsoft-edge-stable"] {
         for dir in std::env::split_paths(&path) {
@@ -120,27 +142,56 @@ fn find_browser() -> Option<PathBuf> {
         .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("chromium-")))
         .collect();
     builds.sort();
-    builds.into_iter().rev().map(|b| b.join("chrome-linux/chrome")).find(|p| p.exists())
+    let inner = if cfg!(windows) { "chrome-win/chrome.exe" } else { "chrome-linux/chrome" };
+    builds.into_iter().rev().map(|b| b.join(inner)).find(|p| p.exists())
 }
 
-async fn spawn_chrome(bin: &PathBuf, profile: &PathBuf) -> Result<(tokio::process::Child, Arc<Cdp>), String> {
+fn chrome_args(profile: &std::path::Path) -> Vec<String> {
+    vec![
+        "--headless=new".into(),
+        "--remote-debugging-pipe".into(),
+        format!("--user-data-dir={}", profile.display()),
+        "--no-first-run".into(),
+        "--no-default-browser-check".into(),
+        "--disable-background-timer-throttling".into(),
+        "--disable-renderer-backgrounding".into(),
+        format!("--window-size={},{}", DEFAULT_VIEWPORT.0, DEFAULT_VIEWPORT.1),
+        "about:blank".into(),
+    ]
+}
+
+/// The browser's process: tokio's child on Linux; on Windows our own handle
+/// (see winproc.rs for why).
+#[cfg(unix)]
+type BrowserChild = tokio::process::Child;
+#[cfg(windows)]
+type BrowserChild = winproc::BrowserChild;
+
+#[cfg(windows)]
+async fn spawn_chrome(bin: &PathBuf, profile: &PathBuf) -> Result<(BrowserChild, Arc<Cdp>), String> {
+    std::fs::create_dir_all(profile).map_err(|e| format!("cannot create the browser profile: {}", e))?;
+    // DevTools over a private pipe, never a port (D48): see cdp.rs
+    let (fds, child_in, child_out) = cdp::PipeFds::new().map_err(|e| format!("cannot open the browser pipe: {}", e))?;
+    let child = winproc::spawn_with_pipe(bin, &chrome_args(profile), &child_in, &child_out)
+        .map_err(|e| format!("cannot start {}: {}", bin.display(), e))?;
+    // The child has its copies; ours of its ends must close, or EOF never comes
+    drop((child_in, child_out));
+    let (cdp, _events) = Cdp::over_pipe(fds);
+    match tokio::time::timeout(LAUNCH_TIMEOUT, cdp.call("Browser.getVersion", json!({}))).await {
+        Ok(Ok(_)) => Ok((child, cdp)),
+        _ => Err("the browser did not start (no DevTools answer)".to_string()),
+    }
+}
+
+#[cfg(unix)]
+async fn spawn_chrome(bin: &PathBuf, profile: &PathBuf) -> Result<(BrowserChild, Arc<Cdp>), String> {
     std::fs::create_dir_all(profile).map_err(|e| format!("cannot create the browser profile: {}", e))?;
     // DevTools over a private pipe, never a port (D48): see cdp.rs
     let (fds, child_in, child_out) = cdp::PipeFds::new().map_err(|e| format!("cannot open the browser pipe: {}", e))?;
     let (fd_in, fd_out) = (fds.child_in, fds.child_out);
     let mut command = tokio::process::Command::new(bin);
     command
-        .args([
-            "--headless=new",
-            "--remote-debugging-pipe",
-            &format!("--user-data-dir={}", profile.display()),
-            "--no-first-run",
-            "--no-default-browser-check",
-            "--disable-background-timer-throttling",
-            "--disable-renderer-backgrounding",
-            &format!("--window-size={},{}", DEFAULT_VIEWPORT.0, DEFAULT_VIEWPORT.1),
-            "about:blank",
-        ])
+        .args(chrome_args(profile))
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -176,7 +227,7 @@ pub(crate) fn find_browser_for_tests() -> Option<PathBuf> {
 }
 
 #[cfg(test)]
-pub(crate) async fn spawn_chrome_for_tests(bin: &PathBuf, profile: &PathBuf) -> Result<(tokio::process::Child, Arc<Cdp>), String> {
+pub(crate) async fn spawn_chrome_for_tests(bin: &PathBuf, profile: &PathBuf) -> Result<(BrowserChild, Arc<Cdp>), String> {
     spawn_chrome(bin, profile).await
 }
 
@@ -184,12 +235,12 @@ async fn launch_chrome() -> Result<Chrome, String> {
     let bin = find_browser().ok_or(
         "no Chrome/Chromium found — install Google Chrome or Chromium (or set NARRATER_BROWSER to its path) to use browsers",
     )?;
-    let base = dirs::data_local_dir().unwrap_or_else(std::env::temp_dir).join("narrater/browser-profile");
+    let base = crate::platform::local_data().join("browser-profile");
     // Another NarraTer may hold the profile lock: fall back to a private one
     let (child, cdp) = match spawn_chrome(&bin, &base).await {
         Ok(r) => r,
         Err(_) => {
-            let private = std::env::temp_dir().join(format!("narrater-{}/browser-profile", std::process::id()));
+            let private = std::env::temp_dir().join(format!("narrater-{}", std::process::id())).join("browser-profile");
             spawn_chrome(&bin, &private).await?
         }
     };
@@ -494,7 +545,7 @@ async fn settle() {
 }
 
 fn shots_dir() -> PathBuf {
-    std::env::temp_dir().join(format!("narrater-{}/screenshots", std::process::id()))
+    std::env::temp_dir().join(format!("narrater-{}", std::process::id())).join("screenshots")
 }
 
 async fn screenshot(p: &Portal, label: &str) -> Result<String, String> {

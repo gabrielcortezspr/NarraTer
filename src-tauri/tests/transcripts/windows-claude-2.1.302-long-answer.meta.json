@@ -1,0 +1,7 @@
+{
+  "scenario": "claude-long-answer",
+  "is_shell": false,
+  "expected": "idle",
+  "delivered_s": 2.4096029,
+  "oracle_s": 10.451215937109374
+}

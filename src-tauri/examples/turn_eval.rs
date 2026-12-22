@@ -56,6 +56,35 @@ fn scenarios() -> Vec<Scenario> {
     let shell = |name, cmd, tmux| Scenario { name, kind: Kind::Shell { cmd, tmux } };
     let claude = |name, prompt, args, expect_attention| Scenario { name, kind: Kind::Claude { prompt, args, expect_attention, tmux: false } };
     let claude_tmux = |name, prompt, args, expect_attention| Scenario { name, kind: Kind::Claude { prompt, args, expect_attention, tmux: true } };
+    // Windows: the Shell preset is PowerShell (no tmux there). Cmdlets run
+    // inside PowerShell (no child process); ping is an external program (D49)
+    if cfg!(windows) {
+        let mut v = vec![
+            shell("pwsh-silent", "Start-Sleep 4", false),
+            shell("pwsh-ticking", "1..12 | % { \"tick $_\"; Start-Sleep -Milliseconds 300 }", false),
+            shell("pwsh-burst-then-silent", "1..300; Start-Sleep 3", false),
+            shell("pwsh-external", "ping -n 5 127.0.0.1 | Out-Null", false),
+            shell("pwsh-instant", "Get-Date", false),
+        ];
+        v.extend([
+            claude("claude-short", "Reply with exactly PONG and nothing else.", &[], false),
+            claude(
+                "claude-silent-tool",
+                "Use the Bash tool to run `sleep 8`, then reply with exactly DONE.",
+                &["--allowedTools", "Bash"],
+                false,
+            ),
+            claude("claude-long-answer", "Write about 250 words on the history of terminal emulators. No tools.", &[], false),
+            // The account's own mode (auto mode approves `touch` by itself) would skip the dialog
+            claude(
+                "claude-permission",
+                "Use the Bash tool to run `touch narrater-eval-marker.txt`.",
+                &["--permission-mode", "default"],
+                true,
+            ),
+        ]);
+        return v;
+    }
     vec![
         shell("shell-silent", "sleep 4", false),
         shell("shell-ticking", "for i in $(seq 1 12); do echo tick $i; sleep 0.3; done", false),
@@ -149,6 +178,11 @@ fn run(sc: &Scenario, rep: usize, out: &Path, work: &Path, tmux_fg: &str, tmux: 
             c.args(&title_args);
             (c, true, true)
         }
+        Kind::Shell { .. } if cfg!(windows) => {
+            let mut c = CommandBuilder::new("powershell.exe");
+            c.args(["-NoLogo", "-NoProfile"]);
+            (c, true, false)
+        }
         Kind::Shell { .. } => {
             let mut c = CommandBuilder::new("bash");
             c.args(["--norc", "--noprofile"]);
@@ -156,7 +190,8 @@ fn run(sc: &Scenario, rep: usize, out: &Path, work: &Path, tmux_fg: &str, tmux: 
         }
         Kind::Claude { args, tmux: in_tmux_claude, .. } => {
             let settings = work.join(format!("{}-{}.settings.json", sc.name, rep));
-            let hook = |file: &Path| format!("date +%s%N >> {}", file.display());
+            // Claude Code runs hooks in sh (Git Bash on Windows: forward slashes)
+            let hook = |file: &Path| format!("date +%s%N >> '{}'", file.display().to_string().replace('\\', "/"));
             let mut s = serde_json::json!({
                 "hooks": {
                     "Stop": [{ "hooks": [{ "type": "command", "command": hook(&oracle) }] }],
@@ -179,7 +214,11 @@ fn run(sc: &Scenario, rep: usize, out: &Path, work: &Path, tmux_fg: &str, tmux: 
                 }
                 c
             } else {
-                CommandBuilder::new("claude")
+                // As the app resolves agent commands (pty.rs)
+                let claude = narrater_lib::platform::find_on_path("claude")
+                    .or_else(|| narrater_lib::platform::find_installed("claude"))
+                    .map_or("claude".to_string(), |p| p.display().to_string());
+                CommandBuilder::new(claude)
             };
             c.args(["--model", "haiku", "--settings"]);
             c.arg(settings.display().to_string());
@@ -241,7 +280,12 @@ fn run(sc: &Scenario, rep: usize, out: &Path, work: &Path, tmux_fg: &str, tmux: 
                 None // the app today: inside tmux only the screen tells
             }
         } else {
-            pair.master.process_group_leader().zip(pid).map(|(l, p)| l != p)
+            #[cfg(unix)]
+            let busy = pair.master.process_group_leader().zip(pid).map(|(l, p)| l != p);
+            // As pty.rs on Windows: the shell has a child
+            #[cfg(windows)]
+            let busy = pid.and_then(|p| narrater_lib::platform::foreground_busy(p as i32));
+            busy
         };
         let mut s = screen.lock().unwrap();
         s.refresh(now);
@@ -293,6 +337,14 @@ fn run(sc: &Scenario, rep: usize, out: &Path, work: &Path, tmux_fg: &str, tmux: 
     }
 
     let (prompt, expected) = match &sc.kind {
+        Kind::Shell { cmd, .. } if cfg!(windows) => (
+            format!(
+                "{}; Add-Content -Encoding ascii '{}' ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() * 1000000)",
+                cmd,
+                oracle.display()
+            ),
+            "idle",
+        ),
         Kind::Shell { cmd, .. } => (format!("{}; date +%s%N >> {}", cmd, oracle.display()), "idle"),
         Kind::Claude { prompt, expect_attention, .. } => {
             (prompt.to_string(), if *expect_attention { "attention" } else { "idle" })
@@ -401,6 +453,8 @@ fn main() {
     let _ = std::fs::remove_dir_all(&out);
     std::fs::create_dir_all(&out).unwrap();
     let work = std::fs::canonicalize(&out).unwrap().join("work");
+    // Windows: canonicalize gives a `\\?\C:\…` path, which Claude Code keys differently
+    let work = PathBuf::from(work.display().to_string().trim_start_matches(r"\\?\"));
     std::fs::create_dir_all(&work).unwrap();
     if with_claude {
         pre_trust(&work);
@@ -454,17 +508,20 @@ fn main() {
 }
 
 fn which(name: &str) -> Option<String> {
-    std::env::var("PATH").ok()?.split(':').map(|d| Path::new(d).join(name)).find(|p| p.exists()).map(|p| p.display().to_string())
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path).map(|d| d.join(name)).find(|p| p.exists()).map(|p| p.display().to_string())
 }
 
 /// Claude Code asks whether to trust a new folder; the app pre-trusts the
 /// terminal's directory the same way (`pre_trust_claude_dir` in pty.rs).
 fn pre_trust(dir: &Path) {
-    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else { return };
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from).or_else(dirs::home_dir) else { return };
     let path = home.join(".claude.json");
     let mut root: serde_json::Value =
         std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(serde_json::json!({}));
-    root["projects"][dir.display().to_string()]["hasTrustDialogAccepted"] = serde_json::json!(true);
+    // Claude Code on Windows keys projects with forward slashes
+    let key = if cfg!(windows) { dir.display().to_string().replace('\\', "/") } else { dir.display().to_string() };
+    root["projects"][key]["hasTrustDialogAccepted"] = serde_json::json!(true);
     // A user's machine has been through the first-run screens (theme, login notice)
     root["hasCompletedOnboarding"] = serde_json::json!(true);
     if root.get("theme").is_none() {

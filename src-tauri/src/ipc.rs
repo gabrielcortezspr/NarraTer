@@ -1,11 +1,10 @@
-use std::os::unix::fs::PermissionsExt;
+#[cfg(unix)]
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use serde::Deserialize;
 use tauri::{AppHandle, Emitter};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::UnixListener;
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::oneshot;
 
 use crate::pty::{
@@ -102,6 +101,7 @@ struct IpcRequest {
 }
 
 /// Per-process socket inside a private (0700) directory.
+#[cfg(unix)]
 pub fn socket_path() -> String {
     static PATH: OnceLock<String> = OnceLock::new();
     PATH.get_or_init(|| {
@@ -109,6 +109,32 @@ pub fn socket_path() -> String {
         dir.join("narrater.sock").display().to_string()
     })
     .clone()
+}
+
+/// Windows has no Unix socket in std or tokio: the CLI reaches the app over
+/// TCP on loopback, `tcp:127.0.0.1:PORT`. The port is bound on first use, so
+/// a terminal spawned before the server loop starts already has its address.
+/// What a Unix socket's file mode gave (only the user reaches it) is kept by
+/// the terminal token on every request, and Me also checks the caller's
+/// process tree (`platform::tcp_peer_pid`).
+#[cfg(windows)]
+fn tcp_listener() -> &'static (String, Mutex<Option<std::net::TcpListener>>) {
+    static LISTENER: OnceLock<(String, Mutex<Option<std::net::TcpListener>>)> = OnceLock::new();
+    LISTENER.get_or_init(|| match std::net::TcpListener::bind(("127.0.0.1", 0)) {
+        Ok(l) => {
+            let addr = l.local_addr().map(|a| format!("tcp:{}", a)).unwrap_or_default();
+            (addr, Mutex::new(Some(l)))
+        }
+        Err(e) => {
+            eprintln!("[NarraTer IPC] Failed to listen on loopback: {}", e);
+            (String::new(), Mutex::new(None))
+        }
+    })
+}
+
+#[cfg(windows)]
+pub fn socket_path() -> String {
+    tcp_listener().0.clone()
 }
 
 pub async fn start_ipc_server(
@@ -124,29 +150,57 @@ pub async fn start_ipc_server(
     remove_legacy_files();
     remove_stale_socket_dirs();
 
+    let ctx = IpcCtx { app, state, browser, routines, chat };
+    // Remote workspaces (SSH, Docker) reach the same dispatch over HTTP
+    tokio::spawn(crate::bridge::serve(ctx.clone()));
+    serve_local(ctx).await;
+}
+
+#[cfg(unix)]
+async fn serve_local(ctx: IpcCtx) {
     let socket_path = socket_path();
     let dir = PathBuf::from(&socket_path).parent().map(PathBuf::from).unwrap_or_default();
     let _ = std::fs::create_dir_all(&dir);
-    let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
+    crate::platform::set_mode(&dir, 0o700);
     let _ = std::fs::remove_file(&socket_path);
 
-    let listener = match UnixListener::bind(&socket_path) {
+    let listener = match tokio::net::UnixListener::bind(&socket_path) {
         Ok(l) => l,
         Err(e) => {
             eprintln!("[NarraTer IPC] Failed to bind socket {}: {}", socket_path, e);
             return;
         }
     };
-    let _ = std::fs::set_permissions(&socket_path, std::fs::Permissions::from_mode(0o600));
-
-    let ctx = IpcCtx { app, state, browser, routines, chat };
-    // Remote workspaces (SSH, Docker) reach the same dispatch over HTTP
-    tokio::spawn(crate::bridge::serve(ctx.clone()));
+    crate::platform::set_mode(std::path::Path::new(&socket_path), 0o600);
 
     loop {
         match listener.accept().await {
             Ok((stream, _)) => {
-                tokio::spawn(handle_connection(stream, ctx.clone()));
+                let peer = stream.peer_cred().ok().and_then(|c| c.pid());
+                tokio::spawn(handle_connection(stream, peer, ctx.clone()));
+            }
+            Err(e) => eprintln!("[NarraTer IPC] Accept error: {}", e),
+        }
+    }
+}
+
+#[cfg(windows)]
+async fn serve_local(ctx: IpcCtx) {
+    let Some(std_listener) = tcp_listener().1.lock().unwrap().take() else { return };
+    let listener = match std_listener.set_nonblocking(true).and_then(|_| tokio::net::TcpListener::from_std(std_listener)) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("[NarraTer IPC] Failed to listen on {}: {}", socket_path(), e);
+            return;
+        }
+    };
+    let ours = listener.local_addr().ok();
+    loop {
+        match listener.accept().await {
+            Ok((stream, peer)) => {
+                // The connection is in the table as soon as accept returns
+                let pid = ours.and_then(|ours| crate::platform::tcp_peer_pid(peer, ours));
+                tokio::spawn(handle_connection(stream, pid, ctx.clone()));
             }
             Err(e) => eprintln!("[NarraTer IPC] Accept error: {}", e),
         }
@@ -163,7 +217,8 @@ pub struct IpcCtx {
     pub chat: ChatState,
 }
 
-async fn handle_connection(mut stream: tokio::net::UnixStream, ctx: IpcCtx) {
+/// One CLI request; `peer` is the pid of the process that connected.
+async fn handle_connection<S: AsyncRead + AsyncWrite + Unpin>(mut stream: S, peer: Option<i32>, ctx: IpcCtx) {
     let mut buf = Vec::new();
     if stream.read_to_end(&mut buf).await.is_err() {
         return;
@@ -171,7 +226,6 @@ async fn handle_connection(mut stream: tokio::net::UnixStream, ctx: IpcCtx) {
     // Me (D48): a token can be read from another terminal's environment by any
     // process of the user, so for Me the token isn't enough — the asking
     // process must run inside the terminal it claims to be.
-    let peer = stream.peer_cred().ok().and_then(|c| c.pid());
     if let Some(refusal) = me_caller_check(&ctx, &buf, peer) {
         let _ = stream.write_all(refusal.as_bytes()).await;
         return;
@@ -199,22 +253,8 @@ fn me_caller_check(ctx: &IpcCtx, buf: &[u8], peer: Option<i32>) -> Option<String
 }
 
 /// Is `pid` the process `root` or one of its descendants?
-pub fn descends_from(mut pid: i32, root: i32) -> bool {
-    for _ in 0..64 {
-        if pid == root {
-            return true;
-        }
-        if pid <= 1 {
-            return false;
-        }
-        let stat = std::fs::read_to_string(format!("/proc/{}/stat", pid)).unwrap_or_default();
-        // The command name may hold spaces or ')': the fields after the last ')'
-        match stat.rsplit(')').next().and_then(|r| r.split_whitespace().nth(1)).and_then(|p| p.parse().ok()) {
-            Some(ppid) => pid = ppid,
-            None => return false,
-        }
-    }
-    false
+pub fn descends_from(pid: i32, root: i32) -> bool {
+    crate::platform::descends_from(pid, root)
 }
 
 /// Runs one CLI request (the JSON `cli_core` builds); returns what to print.
@@ -544,9 +584,7 @@ const CHECK_OUTPUT_CAP: usize = 3000;
 /// after the turn ends — no cooperation needed (D01).
 pub async fn run_check(cmd: &str, dir: &std::path::Path) -> (bool, String) {
     let started = Instant::now();
-    let child = tokio::process::Command::new("sh")
-        .arg("-c")
-        .arg(cmd)
+    let child = crate::platform::shell_command_async(cmd)
         .current_dir(dir)
         .stdin(std::process::Stdio::null())
         .kill_on_drop(true)
@@ -1106,7 +1144,7 @@ fn write_file(path: &std::path::Path, content: &str, mode: u32) {
         eprintln!("[NarraTer] Failed to write {}: {}", path.display(), e);
         return;
     }
-    let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode));
+    crate::platform::set_mode(path, mode);
 }
 
 /// The `narrater` CLI every agent reaches through its shell tool: the
@@ -1115,9 +1153,10 @@ fn write_file(path: &std::path::Path, content: &str, mode: u32) {
 /// through a temp file + rename, so an agent running the old one mid-call
 /// isn't disturbed ("text file busy").
 fn install_cli() {
-    let Some(home) = dirs::home_dir() else { return };
-    let Some(src) = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("narrater-cli"))) else { return };
-    let dest = home.join(".local/bin/narrater");
+    use crate::platform::{local_bin, CLI_NAME, CLI_SOURCE};
+    let Some(bin) = local_bin() else { return };
+    let Some(src) = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join(CLI_SOURCE))) else { return };
+    let dest = bin.join(CLI_NAME);
     if let Err(e) = install_binary(&src, &dest) {
         eprintln!("[NarraTer] Could not install the CLI from {} to {}: {}", src.display(), dest.display(), e);
     }
@@ -1132,7 +1171,24 @@ fn install_binary(src: &std::path::Path, dest: &std::path::Path) -> std::io::Res
     std::fs::create_dir_all(dir)?;
     let tmp = dir.join(format!(".narrater-cli.{}.tmp", std::process::id()));
     std::fs::write(&tmp, &bytes)?;
-    std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))?;
+    crate::platform::set_mode(&tmp, 0o755);
+    // Windows can't replace an .exe that is running (an agent mid-call), but
+    // can rename it: the old copy steps aside and is removed next time
+    #[cfg(windows)]
+    {
+        for e in std::fs::read_dir(dir)?.flatten() {
+            if e.file_name().to_string_lossy().starts_with(".narrater-cli.old.") {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+        if dest.exists() {
+            if std::fs::rename(&tmp, dest).is_ok() {
+                return Ok(());
+            }
+            let aside = dir.join(format!(".narrater-cli.old.{}", uuid::Uuid::new_v4().simple()));
+            std::fs::rename(dest, &aside)?;
+        }
+    }
     std::fs::rename(&tmp, dest).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
         e
@@ -1159,7 +1215,7 @@ fn remove_stale_socket_dirs() {
     for entry in entries.flatten() {
         let name = entry.file_name();
         let Some(pid) = name.to_str().and_then(|n| n.strip_prefix("narrater-")) else { continue };
-        if pid.parse::<u32>().is_ok() && !std::path::Path::new("/proc").join(pid).exists() {
+        if pid.parse::<i32>().is_ok_and(|p| !crate::platform::alive(p)) {
             let _ = std::fs::remove_dir_all(entry.path());
         }
     }
@@ -1169,7 +1225,7 @@ fn remove_stale_socket_dirs() {
 /// skill + screen-state protocol replaced them. Remove our stale copies.
 fn remove_legacy_files() {
     let Some(home) = dirs::home_dir() else { return };
-    let mcp = home.join(".local/bin/narrater-mcp");
+    let mcp = home.join(".local").join("bin").join("narrater-mcp");
     if std::fs::read_to_string(&mcp).is_ok_and(|s| s.contains("narrater-mcp - MCP server")) {
         let _ = std::fs::remove_file(&mcp);
     }
@@ -1178,6 +1234,7 @@ fn remove_legacy_files() {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
     #[test]
     fn me_checks_the_process_tree() {
         let me = std::process::id() as i32;
@@ -1193,7 +1250,6 @@ mod tests {
 
     use super::*;
     use std::collections::{HashMap, HashSet, VecDeque};
-    use std::os::unix::fs::MetadataExt;
 
     fn inner_with(labels: &[(&str, &str)], connections: &[(&str, &str)]) -> PtyStateInner {
         let mut inner = PtyStateInner {
@@ -1264,15 +1320,20 @@ mod tests {
         std::fs::write(&src, b"v1").unwrap();
         install_binary(&src, &dest).unwrap();
         assert_eq!(std::fs::read(&dest).unwrap(), b"v1");
-        assert_eq!(std::fs::metadata(&dest).unwrap().permissions().mode() & 0o777, 0o755);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&dest).unwrap().permissions().mode() & 0o777, 0o755);
+        }
         // An old script in place (the Python CLI) is replaced
         std::fs::write(&dest, b"#!/usr/bin/env python3").unwrap();
         install_binary(&src, &dest).unwrap();
         assert_eq!(std::fs::read(&dest).unwrap(), b"v1");
-        // Identical: untouched (same inode)
-        let ino = std::fs::metadata(&dest).unwrap().ino();
+        // Identical: untouched (same modification time)
+        let mtime = std::fs::metadata(&dest).unwrap().modified().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
         install_binary(&src, &dest).unwrap();
-        assert_eq!(std::fs::metadata(&dest).unwrap().ino(), ino);
+        assert_eq!(std::fs::metadata(&dest).unwrap().modified().unwrap(), mtime);
         // No temp files left behind
         assert_eq!(std::fs::read_dir(dest.parent().unwrap()).unwrap().count(), 1);
         let _ = std::fs::remove_dir_all(&dir);

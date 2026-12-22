@@ -42,3 +42,6 @@ docs/apresentacao/*.nav
 docs/apresentacao/*.snm
 docs/apresentacao/*.toc
 docs/apresentacao/*.vrb
+
+# Staged CLI for the Windows bundle (scripts/stage-cli.cjs)
+src-tauri/binaries/

@@ -58,7 +58,8 @@ impl Anchor {
                 for e in entries.flatten() {
                     let p = e.path();
                     if p.extension().is_some_and(|x| x == "jsonl") {
-                        a.files.insert(p, e.metadata().map(|m| m.len()).unwrap_or(0));
+                        let len = file_len(&p);
+                        a.files.insert(p, len);
                     }
                 }
             }
@@ -86,7 +87,7 @@ impl Anchor {
                 if !p.extension().is_some_and(|x| x == "jsonl") {
                     continue;
                 }
-                let len = e.metadata().map(|m| m.len()).unwrap_or(0);
+                let len = file_len(&p);
                 let from = self.files.get(&p).copied().unwrap_or(0);
                 if len > from && !out.iter().any(|(q, _)| q == &p) {
                     out.push((p, from));
@@ -99,6 +100,12 @@ impl Anchor {
         }
         out
     }
+}
+
+/// A file's current size. Not the directory entry's (`DirEntry::metadata`):
+/// on Windows, NTFS doesn't update that while the writer keeps the file open.
+fn file_len(p: &Path) -> u64 {
+    fs::metadata(p).map(|m| m.len()).unwrap_or(0)
 }
 
 /// What the transcript says about the turn that answers our prompt.

@@ -121,7 +121,7 @@ async fn save_drop(state: &Arc<Mutex<PtyStateInner>>, terminal_id: &str, bytes: 
             Ok(path)
         }
         None => {
-            let dir = dirs::data_local_dir().unwrap_or_else(std::env::temp_dir).join("narrater/drops");
+            let dir = crate::platform::local_data().join("drops");
             std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
             let path = dir.join(name);
             std::fs::write(&path, bytes).map_err(|e| e.to_string())?;

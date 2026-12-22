@@ -1,4 +1,5 @@
 import { Terminal, Bot, Code2, Wrench, Sparkles, Braces, type LucideIcon } from "lucide-react";
+import { isWindows } from "@/lib/platform";
 
 // Agent presets as data. The communication protocol is the same for every
 // one of them (CLI + skill + screen-state), so a preset only says how to
@@ -34,7 +35,7 @@ export interface ModelChoice {
 export const AGENT_PRESETS: Record<AgentType, AgentPreset> = {
   shell: {
     label: "Shell",
-    description: "bash / zsh / fish — default terminal",
+    description: isWindows ? "PowerShell — default terminal" : "bash / zsh / fish — default terminal",
     color: "var(--agent-shell)",
     Icon: Terminal,
   },

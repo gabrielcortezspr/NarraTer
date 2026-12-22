@@ -56,10 +56,7 @@ fn store_of(folder: &Path) -> PathBuf {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     folder.hash(&mut h);
     let name = folder.file_name().map(|n| crate::floors::slug(&n.to_string_lossy())).unwrap_or_default();
-    dirs::data_local_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("narrater/drafts")
-        .join(format!("{}-{:016x}", name, h.finish()))
+    crate::platform::local_data().join("drafts").join(format!("{}-{:016x}", name, h.finish()))
 }
 
 /// One lock per store: two characters in one folder end turns together.

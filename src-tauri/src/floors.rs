@@ -122,7 +122,7 @@ fn git_status(dir: &Path, args: &[&str]) -> Result<(bool, String), String> {
 }
 
 fn floors_root() -> PathBuf {
-    dirs::data_local_dir().unwrap_or_else(std::env::temp_dir).join("narrater/floors")
+    crate::platform::local_data().join("floors")
 }
 
 /// A floor's checkout is a copy of the repository (its own `.git`
@@ -169,6 +169,37 @@ const REFLINK: &str = "always";
 /// Copies the whole repository (working tree, untracked files, .git) to
 /// `dest`, exactly as it is right now — only where the filesystem can do it
 /// instantly. The copy forgets the project's worktrees: those are Ground's.
+#[cfg(windows)]
+fn copy_repo(top: &Path, dest: &Path, reflink: &str) -> Result<(), String> {
+    // NTFS has no reflinks (ReFS block cloning isn't reachable from here)
+    if reflink == "always" {
+        return Err("--copy needs a disk that clones instantly, which Windows' NTFS can't — \
+                    drop --copy to get a worktree branch"
+            .to_string());
+    }
+    fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(to)?;
+        for e in std::fs::read_dir(from)? {
+            let e = e?;
+            let target = to.join(e.file_name());
+            if e.file_type()?.is_dir() {
+                copy_dir(&e.path(), &target)?;
+            } else {
+                std::fs::copy(e.path(), &target)?;
+            }
+        }
+        Ok(())
+    }
+    // As `cp -a top dest` with dest not there yet: dest becomes the copy
+    if let Err(e) = copy_dir(top, dest) {
+        let _ = std::fs::remove_dir_all(dest);
+        return Err(format!("cannot copy the repository: {}", e));
+    }
+    let _ = std::fs::remove_dir_all(dest.join(".git").join("worktrees"));
+    Ok(())
+}
+
+#[cfg(unix)]
 fn copy_repo(top: &Path, dest: &Path, reflink: &str) -> Result<(), String> {
     let out = Command::new("cp")
         .arg("-a")
@@ -811,7 +842,15 @@ fn remove_checkout(checkout: &Path, force: bool) -> Result<(), String> {
         args.extend(["--force", "--force"]);
     }
     args.push(&wt);
-    git(checkout, &args).map(|_| ())
+    // Run from the main repository, not from inside the checkout: Windows
+    // can't delete a directory that a running process (git) is in
+    let common = git(checkout, &["rev-parse", "--path-format=absolute", "--git-common-dir"])?;
+    let common = PathBuf::from(common);
+    let repo = match common.file_name() {
+        Some(n) if n == ".git" => common.parent().map(Path::to_path_buf).unwrap_or(common),
+        _ => common,
+    };
+    git(&repo, &args).map(|_| ())
 }
 
 /// Removes a floor's checkout (the branch and its commits stay in the repo).
@@ -1144,7 +1183,7 @@ mod tests {
         assert!(prepare(Some(root.to_str().unwrap()), &scene, "Y", Some("exp-one"), true, false, false, "auto")
             .unwrap_err().contains("already checked out"));
         let wt = PathBuf::from(info.worktree.clone().unwrap());
-        assert!(info.dir.unwrap().ends_with("/app"));
+        assert!(Path::new(&info.dir.unwrap()).ends_with("app"));
         assert!(wt.join(".git").exists());
 
         // Same branch again → refused; --existing-branch on a new name → refused
@@ -1279,10 +1318,11 @@ mod tests {
     }
 
     /// A fake `gh` answering `pr view` with `json` (and logging its args).
+    #[cfg(unix)]
     fn fake_gh(dir: &Path, json: &str) -> String {
         let path = dir.join("fake-gh");
         std::fs::write(&path, format!("#!/bin/sh\necho \"$@\" >> \"{}\"\ncat <<'JSON'\n{}\nJSON\n", dir.join("gh.log").display(), json)).unwrap();
-        std::fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        crate::platform::set_mode(&path, 0o755);
         // A test forking in parallel may still hold the write fd for a
         // moment ("text file busy"): wait until the stub can run
         for _ in 0..200 {
@@ -1296,6 +1336,7 @@ mod tests {
 
     /// A project cloned from a bare "host" repo that has branch `fix-login`
     /// one commit ahead of main, plus a fork-style ref refs/pull/7/head.
+    #[cfg(unix)]
     fn hosted() -> (PathBuf, PathBuf, String, String) {
         let host = std::env::temp_dir().join(format!("narrater-host-{}", uuid::Uuid::new_v4()));
         let seed = repo();
@@ -1330,6 +1371,7 @@ mod tests {
         assert_eq!(repo_path_of("https://gitlab.com/g/sub/app/-/merge_requests/9").as_deref(), Some("g/sub/app"));
     }
 
+    #[cfg(unix)]
     #[test]
     fn pull_request_floor_from_the_same_repo() {
         let (host, project, fix, _) = hosted();
@@ -1380,6 +1422,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(floors_root().join(slug(&scene)));
     }
 
+    #[cfg(unix)]
     #[test]
     fn pull_request_floor_from_a_fork_gets_a_copy_of_its_commits() {
         let (host, project, _, fork) = hosted();
@@ -1398,6 +1441,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(floors_root().join(slug(&scene)));
     }
 
+    #[cfg(unix)]
     #[test]
     fn pull_request_status_line() {
         let dir = std::env::temp_dir().join(format!("narrater-prs-{}", uuid::Uuid::new_v4()));

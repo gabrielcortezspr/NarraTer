@@ -33,7 +33,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Mutex, OnceLock};
@@ -315,7 +314,7 @@ pub fn cleanup_stale() {
     for e in rd.flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
         let Some(pid) = name.strip_prefix("narrater-me-").and_then(|p| p.parse::<i32>().ok()) else { continue };
-        if pid != std::process::id() as i32 && unsafe { libc::kill(pid, 0) } != 0 {
+        if pid != std::process::id() as i32 && !crate::platform::alive(pid) {
             let _ = std::fs::remove_dir_all(e.path());
         }
     }
@@ -374,13 +373,11 @@ fn file_aad(id: &str) -> Vec<u8> {
 fn write_private(path: &Path, bytes: &[u8]) -> Result<(), String> {
     use std::io::Write;
     let tmp = path.with_extension("tmp");
-    let mut f = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(&tmp)
-        .map_err(|e| e.to_string())?;
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut opts, 0o600);
+    let mut f = opts.open(&tmp).map_err(|e| e.to_string())?;
     f.write_all(bytes).map_err(|e| e.to_string())?;
     f.sync_all().map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, path).map_err(|e| e.to_string())
@@ -388,7 +385,12 @@ fn write_private(path: &Path, bytes: &[u8]) -> Result<(), String> {
 
 fn private_dir(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 fn size_text(n: u64) -> String {
@@ -1151,15 +1153,11 @@ const FORBIDDEN_VARS: &[&str] = &["PATH", "HOME", "SHELL", "IFS", "ENV", "BASH_E
 /// The program the user approves: an absolute path, a path from `cwd`, or
 /// a name on the app's own PATH.
 fn resolve_program(name: &str, cwd: &Path) -> Option<PathBuf> {
-    use std::os::unix::fs::PermissionsExt;
-    let runnable = |p: &Path| p.is_file() && p.metadata().map(|m| m.permissions().mode() & 0o111 != 0).unwrap_or(false);
-    if name.contains('/') {
+    if name.contains('/') || (cfg!(windows) && name.contains('\\')) {
         let p = if Path::new(name).is_absolute() { PathBuf::from(name) } else { cwd.join(name) };
-        return p.canonicalize().ok().filter(|p| runnable(p));
+        return p.canonicalize().ok().filter(|p| crate::platform::is_runnable(p));
     }
-    std::env::var_os("PATH")
-        .map(|path| std::env::split_paths(&path).map(|d| d.join(name)).find(|p| runnable(p)))
-        .flatten()
+    crate::platform::find_on_path(name)
 }
 
 /// An argument as the user reads it on the approval card: quoted when it has
@@ -1298,6 +1296,19 @@ mod tests {
         d
     }
 
+    /// A POSIX sh for `me run`: `sh` on Linux, Git for Windows' bash by path.
+    fn test_sh() -> String {
+        if cfg!(windows) {
+            crate::platform::git_bash_path().expect("Git for Windows").display().to_string()
+        } else {
+            "sh".into()
+        }
+    }
+
+    fn test_cwd() -> String {
+        std::env::temp_dir().display().to_string()
+    }
+
     fn caller(id: &str, scene: &str) -> Caller {
         Caller { id: id.into(), label: id.into(), scene: scene.into(), remote: None }
     }
@@ -1366,8 +1377,12 @@ mod tests {
             .unwrap();
         let raw = std::fs::read_to_string(dir.join("vault.json")).unwrap();
         assert!(!raw.contains("Rua das Flores") && !raw.contains("ghp_SECRET") && !raw.contains("Address"), "{}", raw);
-        let mode = std::fs::metadata(dir.join("vault.json")).unwrap().permissions().mode() & 0o777;
-        assert_eq!(mode, 0o600);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(dir.join("vault.json")).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600);
+        }
         me.lock();
         assert!(me.views().is_err());
         assert_eq!(me.unlock("wrong horse").unwrap_err(), "wrong password");
@@ -1492,7 +1507,7 @@ mod tests {
 
         // run: the app runs the approved command; only its scrubbed output comes back, never "for the scene"
         let p = json!({"action": "run", "name": "GitHub token", "env": "GH_TOKEN",
-                       "command": ["sh", "-c", "echo got:$GH_TOKEN; echo err:$GH_TOKEN >&2; exit 3"], "cwd": "/tmp"});
+                       "command": [test_sh(), "-c", "echo got:$GH_TOKEN; echo err:$GH_TOKEN >&2; exit 3"], "cwd": test_cwd()});
         let out = cli(me, &fake, &dev, p.clone(), Some(Decision::Deny)).await;
         assert!(!out.contains("ghp_") && out.contains("said no"), "{}", out);
         let out = cli(me, &fake, &dev, p.clone(), Some(Decision::Once)).await;
@@ -1504,8 +1519,9 @@ mod tests {
         let ask = fake.emitted.lock().unwrap().iter().rev().find(|(e, _)| e == "me_ask").unwrap().1.clone();
         let detail = ask["detail"].as_str().unwrap();
         // The card names the real program (from the app's PATH) and shows hidden line breaks
-        assert!(detail.contains("/sh -c") && ask["scene_option"] == false, "{}", detail);
-        let sneaky = json!({"action": "run", "name": "GitHub token", "env": "T", "command": ["echo", "ok\n\n\n\nhidden"], "cwd": "/tmp"});
+        let shown = if cfg!(windows) { "bash.exe\" -c" } else { "/sh -c" };
+        assert!(detail.contains(shown) && ask["scene_option"] == false, "{}", detail);
+        let sneaky = json!({"action": "run", "name": "GitHub token", "env": "T", "command": ["whoami", "ok\n\n\n\nhidden"], "cwd": test_cwd()});
         cli(me, &fake, &dev, sneaky, Some(Decision::Deny)).await;
         let ask = fake.emitted.lock().unwrap().iter().rev().find(|(e, _)| e == "me_ask").unwrap().1.clone();
         assert!(!ask["detail"].as_str().unwrap().contains('\n') && ask["detail"].as_str().unwrap().contains("hidden"), "{}", ask["detail"]);
@@ -1536,7 +1552,7 @@ mod tests {
         me.create("correct horse").unwrap();
         me.save(ItemInput { name: "Key".into(), kind: Kind::Secret, value: Some("sk-0123456789".into()), ..Default::default() }).unwrap();
         me.set_wired(vec!["t1".into()]);
-        let p = json!({"action": "run", "name": "Key", "env": "KEY", "command": ["env"], "cwd": "/"});
+        let p = json!({"action": "run", "name": "Key", "env": "KEY", "command": ["whoami"], "cwd": test_cwd()});
         let out = cli(me, &fake, &caller("t1", "S"), p, None).await;
         assert!(out.contains("didn't answer") && !out.contains("sk-"), "{}", out);
         assert!(fake.emitted.lock().unwrap().iter().any(|(e, _)| e == "me_ask_gone"));

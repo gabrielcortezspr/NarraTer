@@ -5,30 +5,37 @@ Máximo de ~30 linhas: se passar disso, algo aqui deveria estar num commit ou nu
 
 ## Última sessão
 
-2026-12-04, Gabriel com Claude Code, na `main`. Nomes simples na tela e na CLI (D47), README novo com tour, e
-**Me** (D48): cofre cifrado com as informações do usuário (fatos, arquivos, contas, segredos) que todo agente usa
-pela CLI `narrater me`, por cena e por fio, com segredo usado (`fill`, `run`) e nunca lido.
+2026-12-22, Gabriel com Claude Code, no branch **`windows`** (Windows 10 19045, RTX 3080). NarraTer roda no
+Windows (D49): `platform.rs` concentra o que difere; IPC por TCP em loopback, ConPTY + PowerShell, Chrome/Edge
+pelo pipe do CRT, IP Helper para portas, instalador NSIS com a CLI. GPU: WebGL no D3D11 da RTX 3080.
 
 ## Onde parou
 
-- Auditoria de confidencialidade do Me feita no app real (Xvfb, HOME isolado), tabela na D48. Fechou: DevTools do
-  Chrome por pipe (era porta TCP aberta a qualquer agente), `run` executado pelo app, checagem de árvore de
-  processos contra roubo de token, `suggest` sem vazar entre cenas, URL com senha mascarada na cena, redação de
-  formas codificadas, `fill` checa antes de perguntar.
-- Testado só com terminais `shell` e uma página local; não com um agente real usando o Me numa tarefa.
+- `cargo test` passa no Windows (133 lib + 8 CLI + transcrições, com 8 gravações novas `windows-*`);
+  6 testes Unix-only com `#[cfg(unix)]`. `turn_eval` medido no Windows (PowerShell 15/15, Claude 8/8).
+- App real testado nas duas rodadas (D49, evidência): agentes, ask/check/raw, notas, rotinas, navegador, notify,
+  portas, Noite, Codex/Gemini/OpenCode abrindo. Corrigido o fim de sessão no ConPTY. Instalador reconstruído.
+- `ui:shot`/`ui:perf` rodam no Windows. CI verde no Ubuntu 22.04 e no Windows 2022 (run 51159724640):
+  `cargo test`, `tsc` e `check:design` passam no Linux com as mudanças do Windows.
 
 ## Próximo passo
 
-Usar o Me numa tarefa real (ex.: atualizar o LinkedIn com login por `fill`) com Claude Code e Codex, e ver se a
-skill `narrater-me` basta para eles acharem e usarem os itens. Depois decidir se a checagem de árvore de
-processos vale para toda a CLI (hoje um token roubado ainda passa fora do Me — limite na D48).
+Entrar nas contas do Codex/Gemini/OpenCode e repetir o `ask` com eles; depois juntar o branch `windows` com a
+`main`.
 
 ## Decisões pendentes
 
 - Herdadas: relato como notificação do sistema (U1); Automatic teams; O3; poda de `drafts` (D41).
+- Windows: sessões persistentes sem tmux (ConPTY não sobrevive ao app); programas de desktop como página.
 
 ## Lembrar
 
-- Este contêiner tem Xvfb, xdotool, tmux e google-chrome; o E2E do Me rodou aqui com `TMUX_TMPDIR` isolado.
-- O Playwright do `ui:shot` não é global: use `NODE_PATH` com um `npm i playwright@1.49.1` se faltar.
-- App real: `npx tauri build --no-bundle`; ou `./iniciar.sh`. Não usar `pkill -f` com padrão da própria linha.
+- Windows: Rust em `%USERPROFILE%\.cargo\bin` (abra um terminal novo ou ponha no PATH); Build Tools 2022 + SDK
+  instalados. `npm run tauri dev` / `npm run tauri build` (gera `bundle\nsis\NarraTer_0.1.0_x64-setup.exe`).
+- Para guiar o app real no Windows: `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9229`.
+- `ui:shot` no Windows: `NODE_PATH=%LOCALAPPDATA%\narrater-playwright\node_modules` (Playwright 1.49.1 local);
+  usa o Chrome instalado, porque o download do Chromium do Playwright trava aqui.
+- O WSL ficou meio instalado (componentes do Windows sim, distro não): reiniciar e rodar
+  `wsl --install -d Ubuntu` como administrador.
+- O link `claude.exe` do WinGet sumiu numa atualização falha (claude rodando); `winget upgrade
+  Anthropic.ClaudeCode` com o Claude fechado o recria. O app acha o `claude.exe` mesmo assim.

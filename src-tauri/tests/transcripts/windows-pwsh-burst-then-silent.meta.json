@@ -1,0 +1,7 @@
+{
+  "scenario": "pwsh-burst-then-silent",
+  "is_shell": true,
+  "expected": "idle",
+  "delivered_s": 1.8805469000000001,
+  "oracle_s": 5.0375322515625
+}

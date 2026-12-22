@@ -224,6 +224,16 @@ fn is_attention_footer(footer: &str) -> bool {
     })
 }
 
+/// Does the screen end at a shell prompt? The last line ends like one:
+/// PowerShell and cmd `>`, sh `$`/`#`, zsh `%`, starship/oh-my-posh `❯`.
+pub fn ends_at_prompt(footer: &str) -> bool {
+    footer
+        .lines()
+        .last()
+        .map(str::trim_end)
+        .is_some_and(|l| l.ends_with(['>', '$', '#', '%', '❯', '›']))
+}
+
 /// Turn state from what's on screen.
 /// - `title`: the window title (agents that report their state there settle
 ///   faster: TITLE_SETTLE instead of SETTLE);
@@ -233,6 +243,13 @@ fn is_attention_footer(footer: &str) -> bool {
 pub fn classify(footer: &str, title: &str, since_change: Duration, is_shell: bool, fg_busy: Option<bool>) -> TurnState {
     if is_shell {
         if fg_busy == Some(true) || since_change < SHELL_SETTLE {
+            return TurnState::Working;
+        }
+        // Windows: PowerShell runs cmdlets in its own process (Start-Sleep,
+        // Invoke-WebRequest…), so no child shows the job. The shell is back
+        // only when its prompt is (`PS C:\…>`, `C:\…>`); a quiet screen
+        // without one goes stale like a busy footer (turn_probe, D49)
+        if cfg!(windows) && !ends_at_prompt(footer) && since_change < STALE_BUSY {
             return TurnState::Working;
         }
         return TurnState::Idle;
@@ -267,18 +284,11 @@ pub fn classify(footer: &str, title: &str, since_change: Duration, is_shell: boo
 }
 
 /// Is a job other than the shell in the foreground of `shell_pid`'s
-/// terminal? Read from /proc: the terminal's foreground process group
-/// (`tpgid`) differs from the shell's own group while a job runs. Works for
-/// a shell inside tmux, where the PTY's own foreground is the tmux client.
-/// None when the process is gone or /proc is unreadable.
+/// terminal? See `platform::foreground_busy` (Linux reads /proc, which also
+/// works for a shell inside tmux, where the PTY's own foreground is the tmux
+/// client). None when the process is gone.
 pub fn foreground_busy(shell_pid: i32) -> Option<bool> {
-    let stat = std::fs::read_to_string(format!("/proc/{}/stat", shell_pid)).ok()?;
-    // Fields after the parenthesised command name: state ppid pgrp session tty_nr tpgid
-    let rest = &stat[stat.rfind(')')? + 1..];
-    let f: Vec<&str> = rest.split_whitespace().collect();
-    let pgrp: i32 = f.get(2)?.parse().ok()?;
-    let tpgid: i32 = f.get(5)?.parse().ok()?;
-    Some(tpgid > 0 && tpgid != pgrp)
+    crate::platform::foreground_busy(shell_pid)
 }
 
 /// The pid of the shell running in a tmux session's (first) pane.
@@ -308,8 +318,10 @@ pub fn plan_delivery(text: &str, bracketed: bool, is_shell: bool) -> Vec<PtyWrit
         .filter(|&c| !c.is_control() || matches!(c, '\n' | '\t' | '\r'))
         .collect();
     let step = |data: String, delay_ms| PtyWriteStep { data, delay_ms };
-    // Shells: clear any half-typed line first (^U)
-    let prefix = if is_shell { "\x15" } else { "" };
+    // Shells: clear any half-typed line first (^U). Not on Windows: PowerShell
+    // and cmd type ^U as a character (`§echo …`, measured with turn_probe),
+    // and their clear key (Esc) is Meta in Git Bash
+    let prefix = if is_shell && cfg!(unix) { "\x15" } else { "" };
     if bracketed {
         // Give the TUI a beat to finish ingesting a large paste before Enter
         let enter_delay = if is_shell { 30 } else { 120 + (clean.len() as u64 / 40).min(380) };
@@ -429,11 +441,19 @@ mod tests {
         assert_eq!(p[0].data, "line1 line2");
         assert_eq!(p[1], PtyWriteStep { data: "\r".into(), delay_ms: 300 });
 
+        // Windows shells: idle only back at the prompt
+        assert!(ends_at_prompt("ps c:\\users\\gabriel>"));
+        assert!(ends_at_prompt("c:\\windows\\system32>"));
+        assert!(ends_at_prompt("hello\nuser@host:~$"));
+        assert!(!ends_at_prompt("ps c:\\x> echo a; start-sleep 3\nhello-narrater"));
+
+        // ^U clears a half-typed line, except on Windows (see plan_delivery)
+        let u = if cfg!(unix) { "\x15" } else { "" };
         let p = plan_delivery("ls -la", false, true);
-        assert_eq!(p, vec![PtyWriteStep { data: "\x15ls -la\r".into(), delay_ms: 0 }]);
+        assert_eq!(p, vec![PtyWriteStep { data: format!("{u}ls -la\r"), delay_ms: 0 }]);
 
         let p = plan_delivery("ls", true, true);
-        assert_eq!(p[0].data, "\x15\x1b[200~ls\x1b[201~");
+        assert_eq!(p[0].data, format!("{u}\x1b[200~ls\x1b[201~"));
     }
 
     #[test]
