@@ -2273,8 +2273,8 @@ branches `--copy` (NTFS não clona instantâneo; a mensagem diz isso e o branch 
   processo e fecha o pseudoconsole; depois da correção, `exit 7` vira *has exited* e fechar esvazia o backend.
 - `[medido]` `ui:shot` e `ui:perf` rodam no Windows (Vite por `cmd`, parado pela porta; Chrome/Edge instalados
   quando falta o Chromium do Playwright): capturas de Dia e Noite iguais às do Linux; 30 agentes a 100–139 fps.
-- Não medido: `cargo test` no Linux depois das mudanças (o WSL pede reinício e administrador; o workflow
-  `.github/workflows/ci.yml` roda Ubuntu e Windows a cada push), Codex/Gemini/OpenCode com conta.
+- `[medido]` CI (run 51159724640): `cargo test` verde no Ubuntu 22.04 e no Windows 2022; `tsc` e `check:design`
+  verdes no Linux. Não medido: Codex/Gemini/OpenCode com conta.
 
 **Revisar se:** um prompt de PowerShell personalizado (oh-my-posh com prompt em duas linhas ou sem `>`) deixar o
 shell em *working* até o `STALE_BUSY`; o Windows ganhar socket Unix no std/tokio (aí, voltar a um só transporte);

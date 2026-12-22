@@ -15,13 +15,13 @@ pelo pipe do CRT, IP Helper para portas, instalador NSIS com a CLI. GPU: WebGL n
   6 testes Unix-only com `#[cfg(unix)]`. `turn_eval` medido no Windows (PowerShell 15/15, Claude 8/8).
 - App real testado nas duas rodadas (D49, evidência): agentes, ask/check/raw, notas, rotinas, navegador, notify,
   portas, Noite, Codex/Gemini/OpenCode abrindo. Corrigido o fim de sessão no ConPTY. Instalador reconstruído.
-- `ui:shot`/`ui:perf` rodam no Windows. Workflow de CI (Ubuntu + Windows) criado, ainda não enviado (sem push).
-- Não compilado no Linux depois das mudanças.
+- `ui:shot`/`ui:perf` rodam no Windows. CI verde no Ubuntu 22.04 e no Windows 2022 (run 51159724640):
+  `cargo test`, `tsc` e `check:design` passam no Linux com as mudanças do Windows.
 
 ## Próximo passo
 
-Dar push no branch `windows` para o CI rodar no Ubuntu (ou reiniciar e `wsl --install -d Ubuntu`); entrar nas
-contas do Codex/Gemini/OpenCode e repetir o `ask` com eles; depois decidir juntar com a `main`.
+Entrar nas contas do Codex/Gemini/OpenCode e repetir o `ask` com eles; depois juntar o branch `windows` com a
+`main`.
 
 ## Decisões pendentes
 
