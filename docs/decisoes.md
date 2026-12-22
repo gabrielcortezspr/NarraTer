@@ -2185,3 +2185,83 @@ JSON-escapado); o cartão do `fill` antes das checagens.
 **Revisar se:** um agente real precisar de um segredo que nenhum dos dois usos cobre (aí, um terceiro uso
 específico, nunca `get`); se o NarraTer passar a rodar em Wayland por padrão (o risco do clique falso cai); se a
 checagem de árvore de processos recusar terminais legítimos (tmux com pane respawnado, `sudo`, containers locais).
+
+## D49 · NarraTer no Windows: o mesmo protocolo, com o que o Windows tem no lugar do que é só do Linux
+
+**Contexto.** O usuário pediu um branch (`windows`) em que o NarraTer rode no Windows, usando a GPU (RTX 3080).
+O código assumia Linux em seis pontos: IPC por socket Unix, `/proc` (árvore de processos, portas, primeiro plano do
+shell), `sh -c`, `xdg-open`/`notify-send`, o pipe do DevTools nos fds 3/4 (`pre_exec`) e tmux/X11.
+
+**Decisão.** Um módulo `platform.rs` concentra o que difere; o resto do código chama ele. No Windows:
+
+| Linux | Windows |
+|---|---|
+| socket Unix `0600` (`NARRATER_SOCKET` = caminho) | TCP em `127.0.0.1:porta livre` (`NARRATER_SOCKET=tcp:…`), porta reservada na primeira chamada |
+| `peer_cred` (pid de quem pede, para o Me) | `GetExtendedTcpTable`: o pid dono da ponta cliente da conexão |
+| `/proc/<pid>/stat` (pais, nomes) | Tool Help (`CreateToolhelp32Snapshot`) |
+| `tpgid != pgrp` (job no primeiro plano) | o shell tem um filho que não é `conhost`/`OpenConsole`, **e** a tela termina num prompt (abaixo) |
+| `/proc/net/tcp` + inodes (portas abertas, D45) | `GetExtendedTcpTable` com pid dono |
+| Chrome com pipe nos fds 3/4 via `pre_exec` | `CreateProcessW` com a tabela de fds do CRT em `lpReserved2` (o Chrome lê `_get_osfhandle(3/4)`) |
+| `PR_SET_PDEATHSIG` | job object com `KILL_ON_JOB_CLOSE` |
+| `sh -c` (checagem, routine pre-run) | bash do Git for Windows; sem ele, `cmd /C` |
+| `/bin/bash` do preset *Shell* | PowerShell 7, senão Windows PowerShell (`NARRATER_SHELL` troca) |
+| `xdg-open`, `notify-send` | `explorer.exe`, toast do WinRT pelo PowerShell |
+| `~/.local/share/narrater` | `%LOCALAPPDATA%\app.narrater` (ver abaixo) |
+
+Mudanças de comportamento que valem só no Windows, cada uma medida:
+- **Sem `^U` antes de um comando num shell.** PowerShell e cmd digitam `^U` como caractere: `§echo …` falhou
+  (`[medido]` `turn_probe --shell … powershell.exe`). Esc limpa a linha neles, mas é Meta no bash do Git.
+- **Shell só fica *idle* com a tela num prompt** (`ends_at_prompt`: `>`, `$`, `#`, `%`, `❯`). Cmdlets rodam
+  dentro do processo do PowerShell (`Start-Sleep`, `Invoke-WebRequest`): sem filho, a regra do filho deu *idle*
+  aos 0,8 s de um `Start-Sleep 3` (`[medido]`). Com o prompt: idle depois do `DONE` (`[medido]`, 3 comandos:
+  echo+sleep, `ping -n 4`, `Get-Date`). Tela sem prompt e parada vence em `STALE_BUSY`, como rodapé ocupado.
+- **Comando de agente resolvido no PATH com `%PATHEXT%`**; `.cmd`/`.bat` (shims do npm) vão por `cmd /c`, `.ps1`
+  por `powershell -File`. Sem achar no PATH, procura onde instaladores põem (`~/.local/bin`, WinGet `Links` e
+  `Packages`, npm global, Scoop) — o link do WinGet do `claude` tinha sumido numa atualização falha.
+- **`git worktree remove` roda do repositório principal**, não de dentro do checkout: o Windows não apaga uma
+  pasta que é o diretório de um processo vivo (o próprio git) — `Permission denied` em 5 testes de branch.
+- **Tamanho de transcrição por `fs::metadata`**, não `DirEntry::metadata`: o NTFS não atualiza o tamanho na
+  entrada do diretório enquanto o escritor mantém o arquivo aberto (o teste da âncora falhou por isso).
+- **Dados locais em `app.narrater`**: `%LOCALAPPDATA%\narrater` é, sem diferença de caixa, a pasta onde o
+  instalador põe o app (`%LOCALAPPDATA%\NarraTer`); desinstalar levaria perfil do navegador e checkouts de branch.
+- **GPU:** o WebView2 abre com `--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist
+  --force_high_performance_gpu`; terminais em WebGL voltam ao WebGL depois de perder o contexto (antes ficavam no
+  DOM para sempre); xterm sabe que está no ConPTY (`windowsPty`).
+- **Instalador NSIS** com o `narrater-cli.exe` ao lado do app (`externalBin`, `tauri.windows.conf.json`).
+
+Fica de fora no Windows: sessões persistentes (tmux), programas de desktop como página (precisam de X11) e
+branches `--copy` (NTFS não clona instantâneo; a mensagem diz isso e o branch por worktree funciona).
+
+**Alternativas recusadas.**
+- *Named pipe em vez de TCP:* o pid de quem conecta sairia de `GetNamedPipeClientProcessId`, mas a CLI precisaria
+  de código de pipe que hoje não tem (só std + serde_json) e a ponte remota já é TCP. O TCP em loopback não tem a
+  permissão de arquivo do socket; quem chega ali sem o token de um terminal não faz nada, e o Me ainda confere a
+  árvore de processos. `[inferido]`
+- *`--remote-debugging-io-pipes=IN,OUT` para o Chrome:* não existe no código atual do Chromium; o
+  `devtools_pipe_handler.cc` usa `_get_osfhandle` nos fds do CRT (`[citado]`, lido no repositório do Chromium).
+  A primeira tentativa com essa flag não teve resposta do DevTools (`[medido]`).
+- *`--remote-debugging-port` no Windows:* reabriria a brecha fechada na D48.
+- *Rodar no WSL:* o app seria Linux dentro do Windows, sem GPU no WebKitGTK e com agentes fora do Windows; o
+  pedido foi rodar no Windows.
+- *Mesmo `^U` com Esc antes:* Esc + texto vira Meta+tecla no bash do Git for Windows.
+- *Filho-ou-tela-mudando como no Linux:* deu *idle* no meio de cmdlets (`[medido]` acima).
+
+**Evidência.**
+- `[medido]` `cargo test` no Windows 10 19045: 131 testes da lib, 8 da CLI e as transcrições passam; 8 testes
+  que dependem de `sh`/`env`/caminhos Unix ficaram `#[cfg(unix)]`. Novos: árvore de processos, quem escuta e quem
+  conecta (IP Helper), Chrome pelo pipe sem porta aberta, citação de argumentos do `CreateProcessW`.
+- `[medido]` App real (`tauri dev`, guiado pelo DevTools do WebView2 só no teste): PowerShell num nó; `narrater
+  debug` com `Transport: TCP`, ping e identidade; Claude Code em modo Lead fez `narrater recruit Helper --preset
+  shell` e `narrater ask Helper 'Write-Output (6*7)'` e respondeu 42, com *running*→*idle*; uso do Claude (status
+  line pelo bash do Git) no painel; um `node` servindo na porta 8765 abriu a página no canvas, renderizada pelo
+  Chrome headless pelo pipe.
+- `[medido]` GPU: `WEBGL_debug_renderer_info` = `ANGLE (NVIDIA GeForce RTX 3080 Direct3D11)`; cada terminal tem um
+  canvas `webgl2`.
+- `[medido]` `npm run tauri build`: instalador de 3,4 MB; instalado em silêncio, o app abre e copia o
+  `narrater.exe` para `~/.local/bin`.
+- Não medido: `turn_eval` contra o oráculo no Windows (a regra do prompt veio só do `turn_probe`), Codex/Gemini
+  no Windows, `ui:shot` (Playwright não instalado), Noite no app real.
+
+**Revisar se:** um prompt de PowerShell personalizado (oh-my-posh com prompt em duas linhas ou sem `>`) deixar o
+shell em *working* até o `STALE_BUSY`; o Windows ganhar socket Unix no std/tokio (aí, voltar a um só transporte);
+um agente no Windows usar outro mecanismo de shell que não respeite o `cmd /c` para shims.

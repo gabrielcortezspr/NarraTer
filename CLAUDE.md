@@ -5,7 +5,7 @@ o estado vivo está em `docs/estado.md` e o índice da documentação em `docs/R
 
 ## O projeto
 
-NarraTer: um canvas infinito para terminais e agentes de IA no Linux (Tauri 2). Cada terminal é
+NarraTer: um canvas infinito para terminais e agentes de IA no Linux e no Windows (Tauri 2). Cada terminal é
 um nó; as arestas dizem quem pode falar com quem; os agentes conversam pela CLI `narrater`.
 Nasceu como o equivalente Linux do [Maestri](https://www.themaestri.app/en) (macOS).
 
@@ -119,6 +119,10 @@ suposição.
   em silêncio, sem `pty_exit`.
 - Marcadores de sessão do processo pai (`CLAUDE_CODE_*`, `MAESTRI_*`) não podem vazar para os
   terminais filhos.
+- O app também roda no Windows (D49, branch `windows`). O que difere entre Linux e Windows fica em
+  `src-tauri/src/platform.rs` (processos, modos de arquivo, achar programas, `sh -c`, abrir arquivos);
+  não espalhe `/proc`, `std::os::unix` ou `"sh"` pelo código. No Windows: um diretório que é o cwd de um
+  processo vivo não se apaga, e `DirEntry::metadata` dá tamanho velho de arquivo aberto.
 
 ## Convenções
 
