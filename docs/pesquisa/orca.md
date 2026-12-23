@@ -5,6 +5,10 @@
 > MIT, © Lovecast Inc.) e do NarraTer (branch atual). O Orca **não foi
 > executado** neste estudo, só lido: tudo sobre comportamento em runtime é
 > leitura de código e das skills que ele distribui.
+>
+> **Atualização de 2026-12-23** (§8–§9): código no commit `b140ced8` e **Orca 1.4.321 instalado e rodado** no
+> Windows 10 19045 (RTX 3080), com Claude Code 2.1.302. As seções 1–7 continuam valendo para a 1.4.214; o que
+> mudou de lá para cá está na §8, sem reescrever o texto antigo.
 
 ---
 
@@ -371,3 +375,191 @@ processo ou outro dispatch geram `source_changed`.
 Resumo: o Orca tem as peças (transcript com cursor, fallback rotulado), mas não resolve o nosso caso
 direito. Ele não ancora na entrega e corta o texto. Por isso empurra o resultado para uma mensagem
 obrigatória do worker, o que a D01 não permite.
+
+## 8. O que mudou de 1.4.214 até 1.4.321, e o Orca rodando no Windows (2026-12-23)
+
+> Fontes: clone raso do `main` no commit `b140ced8` (2026-12-23), notas das releases pela API do GitHub
+> (`/repos/stablyai/orca/releases`, 200 entradas) e o instalador oficial `orca-windows-setup.exe` da **v1.4.321**
+> (publicada em 2026-12-23 11:59 UTC), instalado e usado nesta máquina (Windows 10 Pro 19045, RTX 3080) com o Claude
+> Code 2.1.302 (Opus 5.5, conta Pro). Armadilha: o `package.json` do `main` continua dizendo `1.4.214`; a versão real
+> só aparece no binário (`orca --version` → `1.4.321`) e na tag.
+
+### 8.1 Ritmo e tamanho
+
+- `[medido]` **95 releases** `v1.4.x` publicadas entre a 1.4.215 (2026-09-27) e a 1.4.321 (2026-12-23), em 88 dias
+  (alguns números foram pulados). Método: `curl .../releases?per_page=100&page=1..2` e filtro por tag > 1.4.214.
+- `[medido]` Tamanho no commit `b140ced8`, com `git ls-files -z '*.<ext>' | xargs -0 cat | wc -l` (Git Bash):
+
+  | Linguagem | Arquivos | Linhas |
+  |---|---|---|
+  | TypeScript (`.ts`) | 41.456 | 5.584.249 |
+  | TSX | 6.105 | 1.049.594 |
+  | Rust (`native/`) | 30 | 21.169 |
+  | Swift / Kotlin (mobile, nativos do macOS) | 98 / 36 | 14.668 / 3.545 |
+
+  Dos ~6,6 milhões de linhas de TS/TSX, **1,50 milhão são testes** (`*.test.ts(x)`) e 4,53 milhões são `src/` sem
+  testes. O NarraTer no commit `7a65f01`, pelo mesmo método: 19.641 linhas de Rust e 16.067 de TS/TSX. A razão
+  passou de ~100× (TL;DR, estimada na 1.4.214) para **~180×** `[medido]`.
+- `[citado]` Stack: Electron 45.6.1, React ~19.3.1, `node-pty` ^1.1.0, `@xterm/*` 6.1 beta,
+  `@anthropic-ai/claude-agent-sdk` 0.3.346 (`package.json`). No TL;DR estava Electron 43.
+
+### 8.2 Mudanças que importam para o estudo
+
+1. **Chat UI deixou de ser experimental** (1.4.220 experimental → 1.4.246 estável) `[citado]` notas das releases. O
+   agente pode rodar como **TUI no terminal** ou como **chat estruturado** do próprio Orca, e uma sessão de terminal
+   pode virar chat ao vivo (1.4.243). O chat fala o **protocolo de cada fornecedor**: Claude pelo Claude Agent SDK,
+   Codex pelo `app-server` (`src/main/codex/app-server/`) e os demais por **ACP** com um "dialeto" por agente
+   (`src/main/acp/acp-dialects/`: Antigravity, Copilot, Cursor, Devin, Cline…) `[citado]`. **O onboarding recomenda
+   o Chat UI** `[observado]`. É o mesmo caminho do T3 Code (`t3code.md`): o Orca agora tem os dois polos do critério
+   "como fala com o agente".
+2. **Orchestrator V3** (1.4.246: "a lot more token efficient and reliable") `[citado]`. O que mudou em relação à §1.3
+   e à §6:
+   - a skill instalada é só um **stub** (`skills/orchestration/SKILL.md`, 75 linhas) que manda rodar
+     `orca skills get orchestration`; o guia vem **do binário**, casado com a versão
+     (`src/cli/skills/guides/orchestration.md`, 219 linhas, mais 7 referências com 447 linhas carregadas sob demanda).
+     Na 1.4.214 eram ~600 linhas de contrato `[medido]` `wc -l`;
+   - **o coordenador não faz polling**: dispara os workers, **encerra o turno**, e o Orca o acorda digitando no
+     terminal dele "You have 1 orchestration message. Run `orca orchestration check …`" `[observado]` §8.4. O guia
+     proíbe scripts de espera ("Never: Poll or run watch scripts");
+   - **heartbeat deixou de ser obrigatório**: o preâmbulo diz que o worker "needs no progress mail unless the task
+     asks" (`src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts:139`). O `worker_done`
+     **continua obrigatório**, uma vez, com corpo de 3 frases (`:158-164`) `[citado]`;
+   - workers aninhados por padrão (1.4.251), worker terminado pode ser **continuado** com `send` (follow-up) em vez de
+     criar outro, e `send --interrupt` para corrigir o rumo no meio do turno `[citado]` guia.
+3. **Bots (beta, 1.4.265)**: agentes com identidade, memória ("Soul & Memory") e automações, acionados por Slack,
+   Gmail, Telegram, Feishu/Lark e iMessage, com uma fila de *Items* e *Needs you* `[citado]`. É o Orca saindo do
+   código, como a D26 do NarraTer.
+4. **Permissões como escolha de produto** (1.4.232: Manual | Auto | Yolo). Na 1.4.321 a tela tem *Ask for approval*,
+   *Accept edits*, *Approve for me*, *Full access* e *Use Claude's own settings*, global e por agente `[observado]`.
+   *Full access* vira `claude --dangerously-skip-permissions`, `codex --dangerously-bypass-approvals-and-sandbox`,
+   `gemini --yolo` `[observado]` Settings → Agents.
+5. **Agentes**: o catálogo tem **47 ids** (`src/renderer/src/lib/agent-catalog/agent-catalog-entries-*.ts`; o
+   onboarding mostra "Show 46 more agents") `[medido]` `grep`. Hooks gerenciados para **23** agentes
+   (`src/main/agent-hooks/installation/managed-agent-hook-registry.ts`; a §1.2 dizia ~25) e **17** arquivos de regras
+   de tela (`src/main/runtime/agent-state-rules/*.json`, eram 14) `[medido]`. O **Gemini CLI saiu** na 1.4.278 em
+   favor do Antigravity (`agy`) `[citado]`.
+6. **Windows** ficou de primeira classe `[citado]` notas e código:
+   - PTY num host nativo em Rust (`native/orca-terminal-host`): ConPTY, Job Objects e **named pipe** só do dono
+     (`\\.\pipe\orca-pty-host-v2-<hash>`), sobrevivendo a updates do daemon em TS (README do crate);
+   - o daemon de terminal voltou a rodar em Node no Linux e no Windows (`b36fe0ee`); o watcher de arquivos é o
+     `orca-sidecar` em Rust (1.4.285);
+   - hook nativo `orca-agent-hook.exe` (`native/windows-agent-hook`), launcher `orca.exe`/`orca.cmd`;
+   - WSL 2.0 ligado por padrão (1.4.292), Windows on Arm nativo (1.4.282; na 1.4.321 o ARM64 ficou na 1.4.317),
+     multi-janela (1.4.310–311).
+7. **Outros**: MCP servers no próprio Orca (1.4.285), plugins com marketplace (1.4.245/1.4.312), Git Graph (1.4.254),
+   *App rail* e *Activity Center* com uma caixa de "Needs you" (1.4.282/1.4.312), *Threads* experimental (1.4.319),
+   **atualização automática do Claude Code ligada por padrão** (1.4.319), **troca automática de conta** ao bater no
+   limite de uso (1.4.302–1.4.320), workspaces até 22× mais rápidos com clone copy-on-write (1.4.314) `[citado]`.
+
+### 8.3 Instalação e onboarding no Windows (o que pediu e o que instalou)
+
+- `[observado]` Instalador: 270.776.672 bytes, SHA-256 `a11bfd06f77a1b5daf74f568dcb7d0720bdf4c5914be3eb7d851af2eb84733b9`,
+  assinatura Authenticode **válida** (SignPath Foundation). `orca-windows-setup.exe /S` terminou em **65 s** com
+  código 0 `[medido]` (`Measure-Command`, 1 vez) e instalou em `%LOCALAPPDATA%\Programs\orca` (`Orca.exe` de 250 MB;
+  em `resources\bin`: `orca.exe`, `orca.cmd`, `orca-terminal-host.exe`, `orca-sidecar.exe`, `orca-agent-hook.exe`,
+  `agent-browser-win32-x64.exe`). Primeira abertura: 6 processos `Orca` + `orca-sidecar` + `orca-terminal-host`.
+- `[observado]` **Onboarding em 6 passos**: (1) *Chat UI* (recomendado) ou *Terminal*; (2) agente padrão, com
+  **Yolo mode ligado por padrão**; (3) tema; (4) GitHub (pede o `gh`); (5) shell do Windows (PowerShell, cmd ou Git
+  Bash) e clique direito; (6) notificações. Depois, um *Getting started* com 6 tarefas de setup (skills, integrações,
+  script de setup, multi-repo) e 2 marcos. Nesta máquina ficou: modo *Terminal*, Claude como padrão, PowerShell.
+- `[observado]` **Detecção de agentes**: só achou o Codex. O Claude Code instalado pelo winget estava fora do `PATH`
+  (nada em `WinGet\Links`), e o Orca avisou "Claude isn't on your PATH yet", deixando escolhê-lo mesmo assim. Depois
+  de pôr a pasta do pacote no `PATH` do usuário, `orca agent installed` listou `claude (default)`, `codex`,
+  `opencode`, `gemini`, **sem reiniciar** o app.
+- `[observado]` **Hooks instalados sozinhos na primeira abertura, antes de qualquer pergunta**, em todo agente com
+  CLI no `PATH`:
+  - Claude: **16 eventos** em `~/.claude/settings.json` (SessionStart, UserPromptSubmit, Stop, PreToolUse,
+    PermissionRequest, Elicitation, SubagentStart…), cada um chamando
+    `cmd.exe /c ~\.orca\agent-hooks\orca-agent-hook.exe claude || (echo {}& exit 0)`, isto é, sem Orca o hook não faz
+    nada e não falha;
+  - Codex: `~/.codex/hooks.json` + `trusted_hash` de cada hook em `~/.codex/config.toml`;
+  - Gemini: criou `~/.gemini/settings.json`;
+  - OpenCode: plugin em `~/.config/opencode/plugins/orca-opencode-status*` + `tui.json`.
+
+  O aviso "Live agent status is on: Orca set up CLI hooks…" (com *Turn off*) só apareceu **depois**, ao rodar o
+  primeiro agente. `orca agent hooks on|off` é **global**; para tirar um agente só, é preciso desligá-lo em
+  Settings → Agents, o que esvaziou o `hooks.json` do Codex e o `settings.json` do Gemini, mas **deixou** o plugin do
+  OpenCode e os `trusted_hash` do Codex (removidos à mão nesta sessão).
+- `[observado]` **Skills**: `orca skills install --skill orchestration --skill orca-cli --skill orca-computer-use
+  --agent claude` copiou para `~/.agents/skills/<nome>` e criou *junctions* em `~/.claude/skills/<nome>`. Na 1.4.321
+  isso **não usa `npx`** (a ajuda diz "needs no network, Node, Git or npx"). O botão *Install* do checklist reconheceu
+  as três como instaladas. *Agent Browser Use* é a skill `orca-cli`.
+- `[observado]` **CLI no PATH**: Settings → General → Command line → "orca in other terminals" abre "Register `orca`
+  in PATH?" e põe `...\orca\resources\bin` no `PATH` do usuário. Dentro dos terminais do Orca a CLI já existe.
+- `[observado]` *Computer use* no Windows não pede nada: `orca computer permissions` responde "only required on
+  macOS"; o provedor é `orca-computer-use-windows` com `background=false`.
+- `[observado]` Pastas criadas: `C:\Users\Gabriel\orca\projects\Home` (workspace padrão "My Workspace"),
+  `C:\Users\Gabriel\orca\workspaces\<repo>\<worktree>` e o estado em
+  `%APPDATA%\orca\profiles\local-default\profile-state.db`.
+
+### 8.4 Testes (Orca 1.4.321, Claude Code 2.1.302, repo git novo de 2 arquivos)
+
+| Teste | Resultado |
+|---|---|
+| `orca repo add --path <repo>` | ok |
+| `orca worktree create --name add-mul --repo name:calc --agent claude --prompt "…"` | ok em **3,6 s** `[medido]` (1 vez). Worktree em `~\orca\workspaces\calc\add-mul`, branch `add-mul`, fora da pasta do repo. Recibo: `prompt.delivery=submit`, `outcome=handed-to-terminal`. O Claude fez a mudança em 6 s e o Orca **renomeou a aba** para "Calc.py mul function" `[observado]` |
+| `orca worktree ps` | mostra por worktree `agent claude idle`, **last asked** e **last said** (texto da resposta, vindo dos hooks) `[observado]` |
+| `terminal send --enter --wait-submit 10` + `terminal wait --for tui-idle` + `terminal read` | `[medido]` 4 repetições (1 "PONG", 3 "conte até 15 e escreva TOKENn"): o `send` voltou em **0,94–1,23 s** com as etapas `input_accepted` → `turn_started` (`provider: claude`, `observation: supported`); o `wait` voltou **2,0–2,2 s** após o início; a resposta completa estava no `read` nas 4. Método: `Stopwatch` em PowerShell em volta das três chamadas. O `read` veio com `source: screen` e "output limited" |
+| Estado na interface | "**Needs you**" no workspace quando o Claude parou no aviso de *bypass* (lançado com `--dangerously-skip-permissions` pelo Yolo do onboarding); ícone do agente no card; medidor "Used 17%" → "32%" da cota do Claude na barra de status `[observado]` capturas 10, 15, 31 |
+| Orquestração | Pedido ao Claude do `add-mul`: "Use /orchestration: start ONE Orca worker … in a new child worktree named add-div …". Ele carregou a skill, rodou 3 comandos, criou o worktree filho (aninhado no `add-mul` na sidebar) e **encerrou o turno**. O worker recebeu "You are a worker started by Orca … run `orca orchestration brief --dispatch ctx_…`". O primeiro `worker_done` **falhou** por aspas duplas no `--body` no PowerShell 5.1 ("Unknown command: orchestration send by zero)…"); o agente refez com `--body-file`, como o guia manda. O coordenador foi acordado pelo texto digitado no terminal dele e respondeu em uma frase. **~1 min** de ponta a ponta (12:53 → 12:54) `[observado]`. `worker-list`: `state=succeeded`, `liveness=live`, `terminalState=retained`; `worker-read` devolveu o **transcript** do worker (`[tool]`, `[assistant]`) |
+| Limpeza | `worktree rm --force` (×2), `repo hide`, `terminal close --all`: ok |
+
+Não testado: Chat UI, browser embutido, ações de *computer use*, bots, celular, SSH/WSL, *gates*, e Codex, Gemini e
+OpenCode (sem conta nesta máquina).
+
+`[inferido]` **Efeito colateral para as medições do NarraTer**: com o Orca instalado, os 16 hooks dele rodam em
+**toda** sessão do Claude Code da máquina, inclusive no NarraTer e no braço B1 do TCC (`ide-para-ade.md` §5.2). O
+custo deve ser pequeno (o `exe` sai na hora sem Orca), mas não foi medido, e o `turn_eval` usa hooks do Claude no
+avaliador: convém conferir que os dois não se atrapalham antes de medir.
+
+Capturas (fora do repo): `C:\Users\Gabriel\AppData\Local\Temp\claude\C--Windows-system32\cbe6b4d7-f9d2-486e-92d8-f02823245b26\scratchpad\orca-shots\`
+(`01`–`06` onboarding, `07` agente padrão, `10` e `15` "Needs you", `11`–`13` skills, `21`–`26` permissões, `28`–`29`
+agente e orquestração, `31` tela final).
+
+## 9. Para o TCC: o Orca na passagem IDE → ADE (2026-12-23)
+
+### 9.1 A grade (mesmos critérios de `ide-para-ade.md` §4.1, Orca 1.4.321)
+
+| # | Critério | Orca | Evidência |
+|---|---|---|---|
+| 1 | Forma da interface | **IDE de agentes**: projetos → worktrees na sidebar, abas e splits de terminal ou de chat, editor, diff, Git Graph, browser embutido; desktop (Electron, multi-janela), celular e `orca serve` sem janela | `[observado]`; `[citado]` notas |
+| 2 | Relação com a IDE | **Substitui em parte e convive**: tem editor, diff, blame, PR/MR, mas oferece "Open in VS Code" (Settings → Open in) | `[observado]` |
+| 3 | Como fala com o agente | **Os dois polos**: TUI no **PTY** (texto digitado, tela lida por `@xterm/headless`) ou **chat por protocolo do fornecedor** (Claude Agent SDK, Codex app-server) e **ACP** para os demais. O estado vem de **hooks** gerenciados, com regras de tela como reserva | `[observado]` recibo `handed-to-terminal`, `source: screen`; `[citado]` §8.2 |
+| 4 | Dependência de fornecedor | **Baixa no terminal** (47 agentes no catálogo, qualquer comando como agente), **maior no chat** (só quem tem SDK, app-server ou ACP). O estado rico depende de hook por fornecedor (23) | `[medido]` contagens §8.2 |
+| 5 | Como mostra o estado | *Working* / *idle* / **Needs you** no card e na aba, **last asked / last said** em `worktree ps`, notificação, caixa *Activity*; `terminal wait --for tui-idle` | `[observado]` |
+| 6 | Isolamento | **Worktree por tarefa** em `~\orca\workspaces`, com linhagem pai/filho; também SSH, WSL, servidor pareado e VM por receita | `[observado]` `add-div` sob `add-mul`; `[citado]` |
+| 7 | Multiagente / coordenação | **Coordenador → workers** com contrato (Run, Task, Dispatch, `worker_done`), acordar por empurrão no terminal, follow-up, aninhamento; e `terminal send/read/wait` direto. Sem topologia: qualquer terminal é endereçável | `[observado]` §8.4; `[citado]` guia |
+| 8 | Supervisão e aprovação | Cinco modos; o **onboarding liga Yolo (Full access) por padrão**; "Needs you" para aprovações; revisão de diff/PR. Os hooks entram na configuração do agente **sem pedir** | `[observado]` §8.3 |
+| 9 | Extensibilidade | CLI `orca` com `--json` e `agent-context` (esquema para agentes), skills versionadas no binário, MCP, plugins com marketplace, automações, bots e conectores (Slack, Google, Linear, Jira, Telegram…) | `[citado]` `orca --help` |
+| 10 | O que dá para medir | Recibo do `send` com timestamps (`pastedAt`, `enteredAt`) e etapas; `wait` com status; `worker-list` (estado, liveness); `worker-read` do transcript; `orca search` no texto das sessões; medidor de cota; `orca diagnostics memory` | `[observado]` §8.4 |
+
+### 9.2 Leitura para o argumento do TCC
+
+- `[inferido]` Entre 1.4.214 e 1.4.321 o Orca andou **na direção do T3 Code**: o onboarding recomenda o chat, e o chat
+  fala o protocolo de cada fornecedor. Mas não largou o terminal: é a única das três ADEs que mantém **os dois modos
+  lado a lado** e deixa trocar uma sessão viva de um para o outro. No critério 3, fica no meio, entre o NarraTer (só
+  tela, D01) e o T3 Code (só protocolo).
+- `[inferido]` O V3 reduziu o que o worker precisa cumprir (sem heartbeat, guia menor e sob demanda) e trocou o
+  polling do coordenador por um **empurrão no terminal**, que é o mesmo gesto do `narrater ask`: digitar no agente.
+  A diferença que fica é o `worker_done` obrigatório. No teste ele falhou uma vez por citação no PowerShell e só deu
+  certo porque o modelo se corrigiu: um contrato cooperativo depende de o agente acertar o comando.
+- `[inferido]` Na supervisão, o Orca confirma o achado do T3 Code e do Vibe Kanban: **o padrão é sem aprovação**
+  (Yolo ligado no onboarding), e o controle humano se desloca para *Needs you*, diff e PR. Para o braço B3 do TCC,
+  isso pede fixar "Use Claude's own settings" (ou o modo do B1), senão o B3 mede *bypass* contra aprovação.
+- `[inferido]` A instalação mostra um traço que a grade não captura e vale citar: **a ADE escreve na configuração do
+  agente** (hooks em quatro CLIs, sem perguntar antes). É o preço da fonte de estado por hooks, e o oposto da D01,
+  que lê a tela sem tocar no agente.
+- `[observado]` O Orca roda bem no Windows: instalador assinado, PTY nativo, CLI com recibos, orquestração de ponta a
+  ponta. O único atrito foi achar o Claude instalado pelo winget fora do `PATH`.
+
+### 9.3 Como o Orca ficou configurado nesta máquina (para o usuário)
+
+- `[observado]` Orca 1.4.321 em `%LOCALAPPDATA%\Programs\orca`, aberto na tela inicial (*Home* → *My Workspace*),
+  modo *Terminal*, **Claude como agente padrão**, permissão do Claude em **"Use Claude's own settings"** (o Orca não
+  passa `--dangerously-skip-permissions`; o padrão global continua *Full access* para os demais), Codex, OpenCode e
+  Gemini **desligados** em Settings → Agents.
+- Hooks: só os do Claude (`~/.claude/settings.json`, 16 eventos). Skills: `orchestration`, `orca-cli`,
+  `orca-computer-use` em `~/.agents/skills/` com junções em `~/.claude/skills/`. `PATH` do usuário ganhou
+  `...\Programs\orca\resources\bin` (CLI `orca`) e a pasta do Claude Code do winget
+  (`...\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe`). Linear, GitHub e as demais
+  integrações ficaram de fora. O repo de teste ficou escondido (*Hidden projects (1)*).

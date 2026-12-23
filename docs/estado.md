@@ -5,23 +5,22 @@ Máximo de ~30 linhas: se passar disso, algo aqui deveria estar num commit ou nu
 
 ## Última sessão
 
-2026-12-22, Gabriel com Claude Code, no branch **`windows`** (Windows 10 19045, RTX 3080). NarraTer roda no
-Windows (D49): `platform.rs` concentra o que difere; IPC por TCP em loopback, ConPTY + PowerShell, Chrome/Edge
-pelo pipe do CRT, IP Helper para portas, instalador NSIS com a CLI. GPU: WebGL no D3D11 da RTX 3080.
+2026-12-23, Gabriel com Claude Code, na `main` (branch `windows` juntado pelo PR #9). Ícone próprio do NarraTer;
+Maestri desinstalado do PC. **O TCC virou "da IDE à ADE" (D50)**: sumário em `docs/tcc/sumario.md`.
 
 ## Onde parou
 
-- `cargo test` passa no Windows (133 lib + 8 CLI + transcrições, com 8 gravações novas `windows-*`);
-  6 testes Unix-only com `#[cfg(unix)]`. `turn_eval` medido no Windows (PowerShell 15/15, Claude 8/8).
-- App real testado nas duas rodadas (D49, evidência): agentes, ask/check/raw, notas, rotinas, navegador, notify,
-  portas, Noite, Codex/Gemini/OpenCode abrindo. Corrigido o fim de sessão no ConPTY. Instalador reconstruído.
-- `ui:shot`/`ui:perf` rodam no Windows. CI verde no Ubuntu 22.04 e no Windows 2022 (run 51159724640):
-  `cargo test`, `tsc` e `check:design` passam no Linux com as mudanças do Windows.
+- Estudos novos (2026-12-23): `t3code.md` (rodado no Windows, t3 0.1.17), `orca.md` §8–9 (1.4.321 rodado no
+  Windows), `ide-para-ade.md` (linha do tempo, literatura, grade, método), `ide-fica-para-tras.md`.
+- Avaliação prática: piloto do braço terminal puro na `pedidos` (Claude Code + Opus 5.5, Windows): 31/31, 125 s,
+  US$ 0,70. A `pedidos` ficou fácil; usar a `armazem`.
+- Orca configurado para o usuário só com o Claude (hooks em `~/.claude/settings.json`, skills `orchestration`,
+  `orca-cli`, `orca-computer-use`; CLI `orca` e `claude` do WinGet no PATH do usuário).
 
 ## Próximo passo
 
-Entrar nas contas do Codex/Gemini/OpenCode e repetir o `ask` com eles; depois juntar o branch `windows` com a
-`main`.
+Rodar os braços da avaliação (`ide-para-ade.md` §5) na `armazem`: terminal puro, NarraTer, Orca, T3 Code e IDE.
+Conferir antes se os hooks do Orca no Claude não mexem no `turn_eval` nem no braço do NarraTer.
 
 ## Decisões pendentes
 
