@@ -35,7 +35,16 @@ recusa de cada uma (D25). Um arquivo por assunto.
 | [`relatorios/quando-orquestrar.pdf`](relatorios/quando-orquestrar.pdf) | Quando orquestrar agentes não compensa: literatura (Kim et al., Vals.ai, Cognition, MAST) e o braço "sozinho" do benchmark (1 terminal: 2,5× mais rápido, 7× menos tokens, mesma nota) | 2026-10-16 |
 | [`pesquisa/orquestracao.md`](pesquisa/orquestracao.md) | Estado da arte em orquestração multiagente (MAST, Anthropic, Cognition, Kim et al., Vals.ai), falhas do nosso método e o desenho do gerador de equipes | 2026-10-16 |
 | [`pesquisa/ades.md`](pesquisa/ades.md) | Comparação técnica e visual de ADEs (Maestri, Orca, Conductor, Codex, Antigravity, Air, Warp, Cowork, OpenClaw…), diagnóstico visual medido do NarraTer, o que entra no novo front e (§5) o catálogo de features que elas têm e o NarraTer não | 2026-12-01 |
+| [`pesquisa/t3code.md`](pesquisa/t3code.md) | Arquitetura do T3 Code, correlação com o NarraTer e a grade do TCC | 2026-12-23 |
+| [`pesquisa/ide-para-ade.md`](pesquisa/ide-para-ade.md) | A passagem da IDE para a ADE: linha do tempo, literatura, outras ADEs open source, grade de critérios e o método da avaliação prática (D50) | 2026-12-23 |
+| [`pesquisa/ide-fica-para-tras.md`](pesquisa/ide-fica-para-tras.md) | Por que a IDE fica para trás (hipóteses testadas), a onda das ferramentas abertas (estrelas e ritmo de lançamento medidos, ACP, AAIF), para onde vai e onde o NarraTer entra; argumentos para o TCC | 2026-12-23 |
 | [`pesquisa/visual.md`](pesquisa/visual.md) | Visual: HIG da Apple, tokens do Orca, Maestri, diagnóstico do NarraTer e de onde vem a porcentagem de uso de cada CLI | 2026-10-14 |
+
+## TCC
+
+| Arquivo | Leia quando |
+|---|---|
+| [`tcc/sumario.md`](tcc/sumario.md) | Vai escrever o TCC (D50, da IDE à ADE): pergunta, sumário e o que já existe para cada capítulo |
 
 ## Apresentações
 

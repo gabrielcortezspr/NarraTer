@@ -17,6 +17,11 @@ da ADE, não a tese inteira: o padrão medido é um agente só (D22).
 E a ADE não é só para código (D26): agentes para uso pessoal (perfis, conteúdo, pesquisa,
 rotinas) estão no escopo, e um workspace pode não ter repositório.
 
+**O TCC (D50): da IDE à ADE.** O trabalho escrito pergunta o que muda quando o centro do desenvolvimento
+deixa de ser o editor e passa a ser o agente. Compara ADEs open source (T3 Code, Orca, NarraTer e
+outras) por uma grade única de critérios, e o NarraTer entra como estudo de caso de construção. O
+sumário está em `docs/tcc/sumario.md`; cada estudo em `docs/pesquisa/` tem uma seção "Para o TCC".
+
 ## A identidade: o Narrador (D28, D47)
 
 O nome é *Narrator + Terminal*. A identidade mora no **visual** ("a mesa do narrador": papel e tinta),

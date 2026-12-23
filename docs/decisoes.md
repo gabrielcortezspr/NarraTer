@@ -2279,3 +2279,47 @@ branches `--copy` (NTFS não clona instantâneo; a mensagem diz isso e o branch 
 **Revisar se:** um prompt de PowerShell personalizado (oh-my-posh com prompt em duas linhas ou sem `>`) deixar o
 shell em *working* até o `STALE_BUSY`; o Windows ganhar socket Unix no std/tokio (aí, voltar a um só transporte);
 um agente no Windows usar outro mecanismo de shell que não respeite o `cmd /c` para shims.
+
+## D50 · O TCC passa a ser sobre a passagem da IDE para a ADE, com o NarraTer como um dos casos comparados
+
+`2026-12-23` · escopo · `CLAUDE.md`, `docs/tcc/sumario.md`, `docs/pesquisa/t3code.md`, `docs/pesquisa/ide-para-ade.md`
+
+**Contexto.** O projeto nasceu como TCC. Desde a D25 o enquadramento era "como desenvolver uma ADE", com o NarraTer
+no centro e as outras ADEs como fonte de ideias. O autor propôs ampliar: falar não só da construção de uma ADE, mas
+da **passagem do uso de uma IDE para uma ADE**, comparando ferramentas open source (T3 Code, Orca, NarraTer e
+outras), a estrutura de cada uma e para que cada uma serve.
+
+**Decisão.** A pergunta do TCC passa a ser *o que muda no ambiente de desenvolvimento quando o centro do trabalho
+deixa de ser o editor e passa a ser o agente*. O trabalho tem quatro partes: a transição (IDE → assistente →
+agente na IDE → agente de terminal → ADE), uma grade única de critérios de comparação, o comparativo das ADEs open
+source pela grade, e o NarraTer como estudo de caso de construção, com as decisões e as medições que já existem.
+Uma avaliação prática (a mesma tarefa numa IDE com assistente e em cada ADE) dá o resultado medido. O sumário vive em
+`docs/tcc/sumario.md`.
+
+A D25 continua valendo para o **produto**: o NarraTer segue sendo uma ADE e as decisões dele se justificam pelo que
+deixam o ambiente mais sólido. Muda o enquadramento do **trabalho escrito**, em que o NarraTer deixa de ser o
+assunto inteiro e passa a ser um dos casos, o que o autor conhece por dentro.
+
+**Alternativas.**
+- *Manter "como desenvolver uma ADE" (D25)*: é um relato de engenharia de um sistema só. Vale como estudo de caso,
+  mas a pergunta é estreita para um TCC e a comparação vira apêndice.
+- *Só o comparativo, sem o NarraTer*: perde o que o trabalho tem de mais original, as decisões com alternativas
+  recusadas e as medições próprias (D12, D22, D49).
+- *Comparar também produtos fechados (Cursor, Conductor, Codex app)*: entram na linha do tempo e no contexto, mas
+  não no comparativo de estrutura, porque sem código não dá para dizer como funcionam por dentro (`ades.md` só leu
+  páginas de produto).
+
+**Evidência.**
+- `[citado]` Estudos já feitos que entram direto no comparativo: `docs/pesquisa/orca.md`, `ades.md`, `maestri.md`.
+- `[medido]` Material próprio para o estudo de caso: leitor de estado contra oráculo (`leitor-de-estado.md`, D12),
+  agente sozinho × equipe (D22, `relatorios/`), porte para o Windows (D49).
+- `[inferido]` "Da IDE à ADE" tem uma pergunta e um eixo histórico; isso sustenta referencial teórico, método e
+  avaliação, as partes que um TCC cobra.
+
+**Consequência.**
+- Cada ADE estudada ganha uma seção "Para o TCC" com a mesma grade de critérios.
+- O próximo trabalho de pesquisa é a avaliação prática (método em `ide-para-ade.md`), não novas features.
+- Princípios do produto não mudam (D01, aresta como permissão, D12).
+
+**Revisar se:** a avaliação prática se mostrar inviável no prazo (aí o trabalho fica no comparativo de estrutura);
+ou o orientador pedir um recorte mais estreito.
