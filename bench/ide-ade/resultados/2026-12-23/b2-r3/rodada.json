@@ -1,0 +1,23 @@
+{
+ "braco": "b2",
+ "rep": 3,
+ "motivo": "concluiu",
+ "inicio": 1798052286.944,
+ "fim": 1798052480.26,
+ "duracao_s": 193,
+ "pasta": "C:\\Users\\Gabriel\\AppData\\Local\\Temp\\claude\\C--Windows-system32\\cbe6b4d7-f9d2-486e-92d8-f02823245b26\\scratchpad\\aval\\armazem\\b2-r3\\armazem",
+ "oculto_ok": 46,
+ "oculto_total": 46,
+ "proprios_ok": 47,
+ "proprios_total": 47,
+ "tokens": {
+  "entrada": 26,
+  "cache_criado": 54715,
+  "cache_lido": 823272,
+  "saida": 22728,
+  "mensagens": 13,
+  "processados": 878013
+ },
+ "transcripts": 1,
+ "modelo": "claude-opus-5-5"
+}

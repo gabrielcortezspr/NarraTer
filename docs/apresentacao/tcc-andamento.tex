@@ -1,5 +1,7 @@
 % Apresentação de andamento do TCC ao orientador.
 % Compilar: cd docs/apresentacao && pdflatex tcc-andamento.tex && pdflatex tcc-andamento.tex
+%   (no Windows: tectonic -X compile tcc-andamento.tex)
+% A avaliação prática lê ../relatorios/dados/aval-ide-ade.csv (gerado por bench/ide-ade/agregar.mjs).
 % Gráficos leem os dados do benchmark em ../relatorios/dados/ (gerados por bench/orquestracao/agregar.py).
 % Imagens vêm de ../pesquisa/img/.
 \documentclass[11pt,aspectratio=169]{beamer}
@@ -15,6 +17,7 @@
 \usepackage{listings}
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.misc}
 \pgfplotsset{compat=1.18}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \graphicspath{{../pesquisa/img/}}
 
 % ---------- Cores (acento do NarraTer, escurecido para fundo claro) ----------
@@ -45,7 +48,7 @@
   \vspace*{0.5em}\insertframetitle\par
   \vspace*{-0.2em}{\color{acento}\rule{2.2em}{2pt}}\vspace*{0.1em}}
 \setbeamertemplate{footline}{%
-  \leavevmode\hbox to\paperwidth{\hspace*{1.2em}{\color{suave}\tiny NarraTer · andamento do TCC}\hfill
+  \leavevmode\hbox to\paperwidth{\hspace*{1.2em}{\color{suave}\tiny NarraTer \textperiodcentered{} andamento do TCC}\hfill
   {\color{suave}\tiny\insertframenumber/\inserttotalframenumber}\hspace*{1.2em}}\vspace*{0.6em}}
 \setbeamertemplate{section page}{%
   \vfill{\color{acento}\rule{3em}{3pt}}\par\vspace{0.6em}
@@ -79,10 +82,10 @@
   milhoes/.style={y filter/.code={\pgfmathparse{##1/1000}}},
 }
 
-\title{Quando a orquestração de agentes de IA compensa?\\[2pt]{\Large Um estudo empírico com o NarraTer}}
-\subtitle{Andamento do Trabalho de Conclusão de Curso}
+\title{Da IDE à ADE\\[2pt]{\Large A passagem do ambiente de desenvolvimento integrado para o agêntico}}
+\subtitle{Andamento do TCC: um estudo comparativo de ADEs open source, com o NarraTer como estudo de caso}
 \author{Gabriel Cortez}
-\date{12 de novembro de 2026}
+\date{23 de dezembro de 2026}
 
 \begin{document}
 
@@ -100,12 +103,11 @@
 \begin{frame}{Roteiro}
 \begin{enumerate}
 \setlength\itemsep{0.45em}
-\item De onde o trabalho partiu, e como a pergunta mudou
-\item O que a literatura diz sobre orquestrar agentes
-\item O instrumento: o NarraTer e como ele produz evidência
-\item Fase exploratória: tornar a orquestração confiável e medível
-\item O experimento central: equipe contra agente sozinho, em duas tarefas
-\item Da evidência à ferramenta: o portão, o gerador de equipes e o aceite
+\item De onde o trabalho partiu, e como a pergunta mudou (agora: da IDE à ADE)
+\item A transição: da IDE ao agente, e por que a IDE com chat fica para trás
+\item As ADEs open source comparadas por uma grade única (NarraTer, Orca, T3 Code e outras)
+\item Estudo de caso: o NarraTer, suas decisões e o que já foi medido nele
+\item Avaliação prática: o mesmo agente e a mesma tarefa em quatro ambientes
 \item Limitações, próximos passos e perguntas ao orientador
 \end{enumerate}
 \end{frame}
@@ -146,47 +148,242 @@
 \begin{tikzpicture}[>=Stealth,
   fase/.style={draw=linha, fill=fundo, rounded corners=3pt, align=left, font=\scriptsize, anchor=north, inner sep=5pt},
   data/.style={font=\scriptsize\bfseries, color=acento}]
-\draw[->, suave, thick] (-0.3,0) -- (14.4,0);
-\foreach \x/\d in {1.6/{julho}, 5.4/{outubro}, 9.2/{15/10}, 12.8/{16/10}}
+\draw[->, suave, thick] (-0.3,0) -- (14.6,0);
+\foreach \x/\d in {1.2/{julho}, 4.1/{outubro}, 7.0/{16/10}, 9.9/{30/11}, 12.8/{23/12}}
   { \fill[acento] (\x,0) circle (2.2pt); \node[data, above] at (\x,0.08) {\d}; }
-\node[fase] at (1.6,-0.3) {\parbox[t][2.9cm][t]{3.2cm}{\raggedright\textbf{\small Uma ferramenta}\\[3pt]
-  Fazer agentes de fornecedores diferentes (Claude, Gemini, Codex) conversarem num canvas.\\[3pt]
+\node[fase] at (1.2,-0.3) {\parbox[t][3.1cm][t]{2.45cm}{\raggedright\textbf{\small Uma ferramenta}\\[3pt]
+  Agentes de fornecedores diferentes conversando num canvas.\\[3pt]
   \textcolor{ruim}{Modelo cooperativo: só funcionou com o Claude.}}};
-\node[fase] at (5.4,-0.3) {\parbox[t][2.9cm][t]{3.2cm}{\raggedright\textbf{\small Um protocolo}\\[3pt]
-  O terminal como API universal (D01). Para funcionar, foi preciso \textbf{medir}: quando o agente terminou?
-  A resposta chega inteira?}};
-\node[fase] at (9.2,-0.3) {\parbox[t][2.9cm][t]{3.2cm}{\raggedright\textbf{\small Um benchmark}\\[3pt]
-  Sete versões, 24 rodadas. Todas tiraram nota máxima; o que mudava era o \textbf{custo de coordenar}.}};
-\node[fase, draw=acento, line width=1pt] at (12.8,-0.3) {\parbox[t][2.9cm][t]{3.2cm}{\raggedright\textbf{\small Uma pergunta}\\[3pt]
-  Se a nota não muda e só o custo muda: \textbf{um agente sozinho não faria igual?}
-  Quando a orquestração compensa?}};
+\node[fase] at (4.1,-0.3) {\parbox[t][3.1cm][t]{2.45cm}{\raggedright\textbf{\small Um protocolo}\\[3pt]
+  O terminal como API universal (D01), \textbf{medido} contra o programa real.}};
+\node[fase] at (7.0,-0.3) {\parbox[t][3.1cm][t]{2.45cm}{\raggedright\textbf{\small Orquestração}\\[3pt]
+  Equipe contra agente sozinho: \textbf{o sozinho ganhou} nas duas tarefas (D22).}};
+\node[fase] at (9.9,-0.3) {\parbox[t][3.1cm][t]{2.45cm}{\raggedright\textbf{\small Uma ADE}\\[3pt]
+  Orquestrar é uma capacidade; o assunto é o \textbf{ambiente} para agentes (D25).}};
+\node[fase, draw=acento, line width=1pt] at (12.8,-0.3) {\parbox[t][3.1cm][t]{2.45cm}{\raggedright\textbf{\small Da IDE à ADE}\\[3pt]
+  O que muda quando o centro do trabalho sai do \textbf{editor} e vai para o \textbf{agente}? (D50)}};
 \end{tikzpicture}
 \vspace{0.6em}
 
 \begin{block}{}
-\small Construir a ferramenta antes de fechar a teoria foi uma \textbf{fase exploratória}: foi ela que revelou a
-pergunta certa e produziu o instrumento para respondê-la.
+\small Construir a ferramenta antes de fechar a teoria foi uma \textbf{fase exploratória}. Ela revelou a pergunta
+e hoje é o \textbf{estudo de caso}: uma ADE construída e medida por dentro, comparada com as outras.
 \end{block}
 \end{frame}
 
 \begin{frame}{Pergunta de pesquisa}
 \begin{block}{}
-\large \textbf{Quando} a orquestração de vários agentes de IA compensa, em relação a \textbf{um agente
-sozinho}, em tarefas de programação? E como uma ferramenta pode \textbf{decidir} isso?
+\large O que muda no ambiente de desenvolvimento quando o centro do trabalho deixa de ser o \textbf{editor}
+(a pessoa programa, a ferramenta ajuda) e passa a ser o \textbf{agente} (o agente executa; a pessoa delega,
+supervisiona e aprova)?
 \end{block}
 \vspace{0.6em}
-\begin{description}[Q3]
+\begin{description}[Q4]
 \setlength\itemsep{0.35em}
-\item[Q1] Em que tipo de tarefa uma equipe ganha de um agente sozinho, em \textbf{nota, tempo e custo}?
-\item[Q2] \textbf{De onde vem} o custo de coordenar: do protocolo, da forma da equipe ou do tamanho das partes?
-\item[Q3] Que \textbf{regra} uma ferramenta deve seguir para montar, ou não montar, uma equipe?
+\item[Q1] Que etapas houve entre a IDE e a ADE, e o que cada uma mudou no papel de quem desenvolve?
+\item[Q2] Como as ADEs open source se estruturam por dentro, e em que cada uma aposta?
+\item[Q3] Que decisões de projeto uma ADE exige, e com quais alternativas? (estudo de caso: NarraTer)
+\item[Q4] Com o mesmo agente e a mesma tarefa, o ambiente muda o \textbf{tempo, o custo e a correção}?
 \end{description}
 \vspace{0.4em}
-{\small\color{suave} Pré-requisito, já resolvido na fase exploratória: uma orquestração entre agentes de qualquer
-fornecedor que saiba quando o agente terminou e receba a resposta inteira.}
+{\small\color{suave} A pergunta anterior (quando a orquestração compensa) virou um resultado do estudo de caso
+(D22), não a tese inteira. Decisão registrada como D50.}
 \end{frame}
 
-\begin{frame}{O que a literatura diz}
+\section{Da IDE à ADE}
+
+\begin{frame}{A transição em seis etapas}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{@{}L{2.3cm} L{1.35cm} L{2.3cm} L{2.4cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Etapa & Quando & Quem executa & Quem decide & Marco \citado{} \\
+\midrule
+IDE clássica & 1964--2020 & a pessoa & a pessoa & Dartmouth BASIC, Maestro I, Turbo Pascal \\
+Autocompletar com IA & 2021 & a pessoa, com sugestões & a pessoa, sugestão a sugestão & GitHub Copilot (29/06/2021) \\
+Chat no editor & 2023 & a pessoa, com trechos do chat & a pessoa & Copilot Chat (mar/2023) \\
+Agente na IDE & 2024--25 & o agente, no editor & a pessoa aprova passos & Windsurf (nov/2024), Copilot agent mode e Cursor Agent (fev/2025) \\
+Agente de terminal & 2025 & o agente, no \emph{shell} & a pessoa aprova ou delega & Claude Code (24/02), Codex CLI (16/04), Gemini CLI (25/06) \\
+\textbf{ADE} & jun/2025-- & \textbf{vários agentes em paralelo} & \textbf{a pessoa planeja, supervisiona, revisa} & Warp 2.0: ``the first Agentic Development Environment'' (24/06/2025) \\
+\bottomrule
+\end{tabularx}
+\vspace{0.3em}
+
+{\scriptsize Na academia, o par mais próximo é o \emph{Agent Command Environment} (Hassan et al., 2025): onde a pessoa
+\textbf{comanda e supervisiona}, separado de onde o agente \textbf{executa}. \citado{}}
+\end{frame}
+
+\begin{frame}{O gargalo mudou de lugar: de executar para supervisionar}
+\begin{columns}[T]
+\begin{column}{0.52\linewidth}
+\small
+\textbf{Com o autocompletar}, a pessoa ainda executa:
+\begin{itemize}\setlength\itemsep{0.3em}
+\item ganhos de 26\% a 56\% em tarefas controladas (Peng et al., 2023; Cui et al., 2026). \citado{}
+\end{itemize}
+\vspace{0.4em}
+\textbf{Com agentes}, o trabalho vira supervisão:
+\begin{itemize}\setlength\itemsep{0.3em}
+\item 33\% do tempo observado vai em escrever \emph{prompts} e conferir respostas (Chou et al., 2026);
+\item 61\% dos que revisam com cuidado aprovam ações do agente sem olhar (Wu et al., 2026). \citado{}
+\end{itemize}
+\end{column}
+\begin{column}{0.44\linewidth}
+\small
+\textbf{E o ganho é incerto} (METR):
+\begin{itemize}\setlength\itemsep{0.3em}
+\item 2025: desenvolvedores experientes ficaram \textbf{19\% mais lentos} com IA, achando que estavam 20\% mais
+  rápidos;
+\item 2026: $-18\%$ e $-4\%$, com intervalos que incluem zero, e o tempo medido fica frágil com vários agentes ao
+  mesmo tempo. \citado{}
+\end{itemize}
+\vspace{0.4em}
+\inferido{} É esse deslocamento (de executar para supervisionar) que justifica um \textbf{ambiente próprio}.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Por que a IDE com chat fica para trás}
+\tiny
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}p{4.6cm} l X@{}}
+\toprule
+``A IDE fica para trás porque\ldots'' & Veredito & Evidência mais forte \\
+\midrule
+H1 é organizada em torno do \textbf{arquivo}; o agente trabalha em \textbf{tarefas} & \textcolor{ok}{confirmada} & Cursor 2.0: ``centrado em agentes, não em arquivos''; Google: agentes ``não deveriam ser chatbots num painel lateral'' \\
+H2 o chat é um painel preso a uma janela & \textcolor{alerta}{2025 sim, 2026 corrigida} & VS Code (ago/2026): o agente rodava no processo de cada janela; agora tem um \emph{Agent Host} próprio \\
+H3 uma sessão por vez & \textcolor{ruim}{refutada hoje} & Cursor 2.0, VS Code 1.109 e Zed já rodam agentes em paralelo \\
+H4 presa a um fornecedor de modelo & \textcolor{alerta}{parcial} & VS Code roda Claude e Codex, mas sob a assinatura do Copilot \\
+H5 ciclo de lançamento lento & \textcolor{alerta}{parcial} & 41 versões do VS Code em 2026 contra 310 do Claude Code \medido{} \\
+H6 o gargalo passou a ser supervisão e revisão & \textcolor{ok}{confirmada} & 63\% raramente deixam o agente sozinho (Stack Overflow, abr/2026) \\
+H7 agentes de terminal evoluem e crescem mais rápido & \textcolor{ok}{confirmada} & uso no trabalho: Claude Code 18\%$\to$39\%, Copilot 29\%$\to$21\% em seis meses (JetBrains) \\
+\bottomrule
+\end{tabularx}
+\vspace{0.4em}
+
+{\scriptsize \inferido{} Não faltou IA à IDE: \textbf{a unidade de trabalho mudou de arquivo para tarefa}, e o dono
+da sessão do agente não era a IDE. Hoje as duas convergem; a disputa é por quem é dono da sessão, e por qual
+protocolo.}
+\end{frame}
+
+\begin{frame}{A onda das ferramentas abertas}
+\begin{columns}[T]
+\begin{column}{0.50\linewidth}
+\small
+\textbf{Interesse} \medido{} (estrelas no GitHub, 23/12/2026):\\[3pt]
+\begin{tabular}{@{}l r r@{}}
+\toprule
+Projeto & Estrelas & Por dia \\
+\midrule
+Orca & 207 mil & 736 \\
+VS Code & 195 mil & 47 \\
+T3 Code & 110 mil & 345 \\
+\bottomrule
+\end{tabular}\\[4pt]
+{\footnotesize Interesse não é uso: nenhuma pesquisa de desenvolvedores cita o Orca ou o T3 Code ainda.}
+\end{column}
+\begin{column}{0.46\linewidth}
+\small
+\textbf{Abertura}: aceitar \textbf{qualquer agente de CLI} em vez de um modelo preso; protocolos abertos (ACP, MCP,
+AGENTS.md).\\[4pt]
+\textbf{Uso de agentes}: de 31\% para 59\% em um ano (Stack Overflow). \citado{}\\[4pt]
+\textbf{Contrapeso}: 69\% usam um agente só; ADEs também morrem ou são compradas (Conductor pela Meta, Vibe Kanban
+encerrando). \citado{}\\[4pt]
+{\footnotesize O ``zerogravity'' lembrado é o \textbf{Google Antigravity} (20/11/2025): um editor que ganhou um gerente
+de agentes, ou seja, uma IDE virando ADE.}
+\end{column}
+\end{columns}
+\end{frame}
+
+\section{As ADEs comparadas}
+
+\begin{frame}{Método: uma grade única, código lido e programa rodado}
+\begin{columns}[T]
+\begin{column}{0.48\linewidth}
+\small
+\textbf{Seleção}: open source, código legível, ativas em 2026, rodam localmente.\\[4pt]
+\textbf{Como cada uma foi estudada}: código lido num \emph{commit} fixado e, quando possível, \textbf{rodada no
+Windows} (Orca 1.4.321, T3 Code 0.1.17).\\[4pt]
+\textbf{Evidência rotulada}: \medido{} \observado{} \citado{} \inferido{}
+\end{column}
+\begin{column}{0.48\linewidth}
+\small
+\textbf{Os dez critérios}
+\begin{enumerate}\setlength\itemsep{0.05em}\footnotesize
+\item forma da interface
+\item relação com a IDE (substitui, convive, embute)
+\item como fala com o agente
+\item dependência de fornecedor
+\item como mostra o estado do agente
+\item isolamento
+\item multiagente e coordenação
+\item supervisão e aprovação humana
+\item extensibilidade
+\item o que dá para medir
+\end{enumerate}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{A grade: NarraTer, Orca e T3 Code}
+\tiny
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}l X X X@{}}
+\toprule
+Critério & \textbf{NarraTer} & \textbf{Orca} 1.4.321 & \textbf{T3 Code} 0.1.17 \\
+\midrule
+Forma & Canvas de terminais (Tauri 2) & IDE de agentes: worktrees, abas, editor, diff (Electron) & Lista de \emph{threads} + conversa + diff; desktop, web e celular \\
+Relação com a IDE & Convive & Substitui em parte, convive & Convive \\
+Fala com o agente & \textbf{Pela tela}: digita na TUI e lê o terminal (D01) & \textbf{Os dois}: TUI no PTY ou chat por protocolo; estado por \emph{hooks} & \textbf{Pelo protocolo} de cada fornecedor (Agent SDK, app-server, ACP) \\
+Fornecedor & Qualquer CLI & 47 agentes; \emph{hooks} em 23 & Lista de adaptadores + ACP \\
+Estado & Lido da tela, medido contra oráculo (D12) & \emph{Needs you}, \emph{last asked/said} & Eventos do protocolo, exatos \\
+Isolamento & Branch (\texttt{git worktree}) & Worktree por tarefa, com linhagem & Worktree + \emph{checkpoint} por turno \\
+Multiagente & Arestas como permissão, \texttt{ask} com fila & Coordenador $\to$ workers com contrato (\texttt{worker\_done}) & \texttt{delegate\_task} por MCP \\
+Aprovação (padrão) & A do próprio agente & \textbf{Sem aprovação} (Yolo no onboarding) & \textbf{Sem aprovação} (Full access) \\
+Tamanho \medido{} & $\sim$36 mil linhas & $\sim$6,6 milhões & $\sim$1,26 milhão (+0,8 de testes) \\
+\bottomrule
+\end{tabularx}
+\vspace{0.3em}
+
+{\scriptsize \observado{} Na primeira abertura, o Orca escreveu \emph{hooks} na configuração do Claude, do Codex, do
+Gemini e do OpenCode antes de avisar: é o preço de tirar o estado dos \emph{hooks}.}
+\end{frame}
+
+\begin{frame}{O eixo que divide as ADEs: tela ou protocolo}
+\centering
+\begin{tikzpicture}[>=Stealth, adep/.style={font=\scriptsize, align=center, fill=fundo, draw=linha, rounded corners=2pt, inner sep=3pt}]
+\draw[<->, suave, thick] (0,0) -- (13,0);
+\node[font=\small\bfseries, anchor=west] at (0,0.45) {lê a tela};
+\node[font=\small\bfseries, anchor=east] at (13,0.45) {fala o protocolo do fornecedor};
+\node[adep, draw=acento, line width=1pt] at (0.8,-0.7) {\textbf{NarraTer}};
+\node[adep] at (2.6,-1.5) {Claude Squad};
+\node[adep] at (4.5,-0.7) {Agent Deck\\(\emph{hooks} se houver)};
+\node[adep, draw=acento!50] at (6.5,-1.5) {Orca (os dois)};
+\node[adep] at (8.5,-0.7) {Emdash\\(\emph{hooks} ou ACP)};
+\node[adep] at (10.4,-1.5) {Vibe Kanban};
+\node[adep, draw=acento!50] at (12.2,-0.7) {T3 Code};
+\end{tikzpicture}
+\vspace{0.8em}
+\begin{columns}[T]
+\begin{column}{0.48\linewidth}
+\small \textbf{Lado da tela}: funciona com qualquer agente sem tocar nele; o estado é inferido e precisa ser
+\textbf{medido} (D12).
+\end{column}
+\begin{column}{0.48\linewidth}
+\small \textbf{Lado do protocolo}: estado exato, transcrição estruturada, aprovação na interface; cada fornecedor é um
+adaptador (o do Claude no T3 tem 19 mil linhas), e o agente roda \textbf{sem a sua TUI}.
+\end{column}
+\end{columns}
+\vspace{0.6em}
+
+{\footnotesize \inferido{} O que todas têm em comum serve de \textbf{definição operacional de ADE}: a unidade é a
+sessão de agente (não o arquivo), há visão de vários agentes com o estado de cada um, isolamento por worktree e o
+diff revisado como ponto de controle.}
+\end{frame}
+
+\section{Estudo de caso: o NarraTer}
+
+\begin{frame}{O que a literatura diz sobre orquestrar agentes}
 \scriptsize
 \begin{tabularx}{\linewidth}{@{}l X@{}}
 \toprule
@@ -231,8 +428,6 @@ Agent Teams (Claude Code) & evento interno do programa & mensagem empurrada & s�
 {\scriptsize\color{suave} Estudos em \texttt{docs/pesquisa/} (código-fonte lido em versões e \emph{commits} registrados).
 A literatura acadêmica está no slide anterior.}
 \end{frame}
-
-\section{O instrumento: NarraTer}
 
 \begin{frame}{O NarraTer: um canvas de terminais}
 \begin{columns}[c]
@@ -830,27 +1025,135 @@ narrater ask "Dev" "..." --check "make test"
 \end{columns}
 \end{frame}
 
+\section{Avaliação prática}
+
+\begin{frame}{Desenho: o mesmo agente em quatro ambientes}
+\begin{columns}[T]
+\begin{column}{0.50\linewidth}
+\small
+\textbf{Pergunta (Q4)}: mantidos o agente e o modelo, o \textbf{ambiente} muda tempo, custo e correção?\\[4pt]
+\begin{tabular}{@{}l l@{}}
+\toprule
+Braço & Como o Claude roda \\
+\midrule
+B1 terminal puro & \texttt{claude -p}, sem ADE \\
+B2 T3 Code & pelo Agent SDK (\texttt{t3 thread}) \\
+B3 Orca & TUI num worktree do Orca \\
+B4 NarraTer & TUI num terminal do canvas \\
+\bottomrule
+\end{tabular}\\[4pt]
+{\footnotesize O B1 é o controle: comparar cada ADE com ele isola o \textbf{efeito do ambiente}.}
+\end{column}
+\begin{column}{0.46\linewidth}
+\small
+\textbf{Igual em todos}: Claude Code 2.1.302 com Opus 5.5, o mesmo pedido colado igual, \textbf{sem aprovação}, sem
+resposta humana durante a rodada, limite de 40 min.\\[4pt]
+\textbf{Tarefa} \texttt{armazem}: 4 pedidos e 4 reclamações num repositório Python; \textbf{46 testes escondidos}
+que o agente nunca vê.\\[4pt]
+\textbf{Métricas}: testes escondidos, tempo até a linha de fim, tokens processados (entrada + \emph{cache}, por
+\texttt{message.id}).\\[4pt]
+{\footnotesize Windows 10, 3 rodadas por braço em blocos paralelos, ordem sorteada; piloto descartado.}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Resultados: cada ponto é uma rodada}
+\centering
+\pgfplotstableread[col sep=comma]{../relatorios/dados/aval-ide-ade.csv}\aval
+\pgfplotsset{aval/.style={
+  width=0.5\linewidth, height=5.2cm, xtick={0,1,2,3}, xticklabels={B1,B2,B3,B4}, xmin=-0.6, xmax=3.6, ymin=0,
+  ymajorgrids, grid style={linha}, axis line style={suave}, tick style={suave},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize}, title style={font=\small}}}
+\begin{tikzpicture}
+\begin{axis}[aval, title={Tempo até concluir (min)}]
+\addplot[only marks, mark=*, mark size=2.2pt, color=acento, opacity=0.8] table[x=x, y=minutos] {\aval};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[aval, title={Tokens processados (mil)}]
+\addplot[only marks, mark=*, mark size=2.2pt, color=cDevA, opacity=0.8] table[x=x, y=processados_mil] {\aval};
+\end{axis}
+\end{tikzpicture}
+
+\vspace{0.3em}
+{\footnotesize B1 terminal puro; B2 T3 Code; B3 Orca; B4 NarraTer. Testes escondidos: \textbf{46 de 46 em todas as
+rodadas concluídas}. \medido{} \texttt{docs/relatorios/dados/aval-ide-ade.csv}}
+\end{frame}
+
+\begin{frame}{Resultados em números}
+\footnotesize
+\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+Braço & Concluiu & Escondidos & Tempo (min) & Tokens processados (mil) & Contexto inicial \\
+\midrule
+B1 terminal puro & 3/3 & 46/46 & 2,7 \,{\scriptsize(2,7--3,2)} & 590 \,{\scriptsize(534--648)} & 26 mil \\
+B2 T3 Code & 3/3 & 46/46 & 3,2 \,{\scriptsize(2,8--3,9)} & 878 \,{\scriptsize(767--998)} & 46 mil \\
+B3 Orca & 3/3 & 46/46 & 2,8 \,{\scriptsize(2,7--2,8)} & 699 \,{\scriptsize(630--763)} & 41 mil \\
+B4 NarraTer & 3/3 & 46/46 & 2,7 \,{\scriptsize(2,6--3,7)} & 635 \,{\scriptsize(575--1.075)} & 41 mil \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\scriptsize Mediana (mínimo--máximo) de 3 rodadas. \medido{}}
+\vspace{0.6em}
+
+\begin{tabular}{@{}l c c@{}}
+\toprule
+Delta de Cliff contra o B1 & Tempo & Tokens \\
+\midrule
+B2 T3 Code & 0,78 \textcolor{ruim}{(grande)} & 1,00 \textcolor{ruim}{(grande)} \\
+B3 Orca & 0,00 & 0,78 \textcolor{ruim}{(grande)} \\
+B4 NarraTer & $-$0,11 & 0,33 \textcolor{alerta}{(médio)} \\
+\bottomrule
+\end{tabular}\\[3pt]
+{\scriptsize Positivo: maior que no terminal puro; $|d| \geq 0{,}474$ é efeito grande. Com $n = 3$ por braço, é
+exploratório. Contexto inicial: tokens de entrada da primeira chamada à API.}
+\end{frame}
+
+\begin{frame}{Leitura: a correção não mudou; o contexto, sim}
+\begin{enumerate}\setlength\itemsep{0.35em}\footnotesize
+\item \textbf{Correção igual} (H1 confirmada): 46/46 em todas as rodadas concluídas. O agente e o modelo decidem a
+  nota; com o Opus 5.5 a tarefa \texttt{armazem} ficou no \textbf{teto}. \medido{}
+\item \textbf{Tempo igual} nas ADEs de terminal (Orca e NarraTer ficaram com o terminal puro); o T3 Code foi um pouco
+  mais lento. \medido{}
+\item \textbf{Os tokens a mais vêm do contexto fixo}: a TUI do Claude começa com $\sim$15 mil tokens a mais que o
+  \texttt{claude -p}, igual no Orca e no NarraTer; o T3 soma mais $\sim$5 mil (\emph{prompt} e ferramentas MCP dele).
+  Como o contexto é relido a cada chamada, isso vira +8\% a +49\% no total. \medido{} (1ª chamada) \inferido{}
+  (atribuição)
+\item \textbf{A diferença real das ADEs está fora desta medição}: o que elas mudam é a \textbf{supervisão} (estado,
+  aprovação, revisão do diff), e esta variante roda sem pessoa e sem aprovação. \inferido{}
+\end{enumerate}
+\vspace{0.2em}
+{\scriptsize \observado{} Incidentes operacionais, fora da tabela: um erro da API (``response stopped arriving'')
+deixou um agente parado sem ninguém para destravar; no Orca, o Claude aberto num terminal comum pergunta se confia na
+pasta nova (o \texttt{--agent} do Orca e o NarraTer já marcam a pasta).}
+\end{frame}
+
 \section{Limitações e próximos passos}
 
 \begin{frame}{Ameaças à validade}
 \begin{columns}[T]
 \begin{column}{0.49\linewidth}
 \small
-\begin{itemize}\setlength\itemsep{0.45em}
-\item \textbf{Amostra pequena}: 3 rodadas por montagem; o menor $p$ possível é 0,10. Nada é significativo a 5\%.
-\item \textbf{Teto}: em 2 tarefas e 18 rodadas, o Opus sozinho nunca errou um teste. Ainda não medimos uma
-  tarefa em que a qualidade varie.
-\item \textbf{Tarefas pequenas} (2--4 min): o custo fixo do líder pesa mais do que pesaria numa tarefa de horas.
+\textbf{Avaliação prática}
+\begin{itemize}\setlength\itemsep{0.35em}\footnotesize
+\item \textbf{Teto}: o Opus 5.5 acerta 46/46 em todos os ambientes; a tarefa não separa os braços em correção.
+\item \textbf{Amostra pequena}: 3 rodadas por braço; só diferenças grandes aparecem.
+\item \textbf{Sem pessoa}: a variante autônoma não mede o que a ADE muda na \textbf{supervisão} (aprovações,
+  revisão), que é onde a literatura diz que está a diferença.
+\item \textbf{Instrução extra}: o T3 injeta \emph{prompt} e ferramentas MCP; o NarraTer instala skills; faz parte do
+  braço, mas muda o contexto.
+\item \textbf{Um modelo, um fornecedor, uma máquina} (Windows 10).
 \end{itemize}
 \end{column}
 \begin{column}{0.49\linewidth}
 \small
-\begin{itemize}\setlength\itemsep{0.45em}
-\item \textbf{Modelos misturados}: a equipe tem Haiku e Sonnet; parte da derrota é da velocidade do Haiku, não
-  da orquestração em si.
-\item \textbf{Um fornecedor só}: todos os agentes medidos são Claude.
-\item \textbf{Correções guiadas pelos dados}: E--G nasceram das falhas de A--D, na mesma tarefa.
-\item \textbf{Ambiente único}: um contêiner, uma versão do Claude Code.
+\textbf{Estudo de caso e comparativo}
+\begin{itemize}\setlength\itemsep{0.35em}\footnotesize
+\item \textbf{Autor e ferramenta}: quem constrói o NarraTer também o compara; mitigado por testes escondidos,
+  roteiro escrito antes e dados publicados.
+\item \textbf{Ferramentas mudam toda semana} (Orca: 95 versões em 88 dias); versões fixadas no dia.
+\item \textbf{Produtos fechados} (Cursor, Conductor, Codex app) ficam fora da grade: sem código, não dá para dizer como
+  funcionam por dentro.
+\item \textbf{Orquestração} (D22): as ameaças do estudo anterior continuam (modelos misturados, tarefas pequenas).
 \end{itemize}
 \end{column}
 \end{columns}
@@ -862,42 +1165,38 @@ narrater ask "Dev" "..." --check "make test"
 \toprule
 & O que & Responde a \\
 \midrule
-1 & \textbf{Tarefa difícil}, em que o agente sozinho fique abaixo de $\sim$70\% & Q1 (qualidade) \\
-2 & \textbf{Sonnet + revisor Opus contra Opus sozinho}: um modelo barato escrevendo e um forte revisando chega à mesma
-  nota por menos? & Q1, Q3 \\
-3 & \textbf{Montagem gerada}: com Automatic teams ligado, o líder escolhe ``solo'' quando deve? & Q3 \\
-4 & \textbf{Revisor de outro fornecedor} (Codex revisando Claude), a vantagem própria da D01 & Q1, tese \\
-5 & \textbf{Mais rodadas} ($\geq$ 8 por montagem) para chegar à significância & todas \\
-6 & Tirar o líder do caminho entre as fases (tarefas com dependências, O8) & Q2 \\
+1 & \textbf{Rodadas com uma pessoa}: aprovação ligada e o roteiro do operador, medindo intervenções e tempo ativo & Q4 \\
+2 & \textbf{Tarefa difícil ou repositório real} (correção com o teste do PR como oráculo), para sair do teto & Q4 \\
+3 & \textbf{Braço IDE} (VS Code com Copilot em modo agente) para fechar a comparação IDE $\times$ ADE & Q1, Q4 \\
+4 & \textbf{Mais rodadas} ($\geq$ 5 por braço) e análise com Mann--Whitney, delta de Cliff e correção de Holm & Q4 \\
+5 & Completar a grade com Vibe Kanban, Emdash e Claude Squad \textbf{rodando}, não só lidos & Q2 \\
+6 & Escrever o capítulo do estudo de caso a partir de \texttt{docs/decisoes.md} (D01--D50) & Q3 \\
 \bottomrule
 \end{tabularx}
 \end{frame}
 
 \begin{frame}{Contribuições até aqui}
-\begin{enumerate}\setlength\itemsep{0.5em}
-\item Um \textbf{benchmark reprodutível} de orquestração (tarefas inventadas, testes escondidos, rodadas zeradas, ordem
-  contrabalançada) com \textbf{grupo de controle de agente sozinho}.
-\item Evidência \medido{} de que, em duas tarefas de programação, um agente forte sozinho foi
-  \textbf{mais rápido e mais barato} que a equipe, com a mesma nota, \textbf{inclusive numa tarefa paralelizável},
-  contra a previsão tirada da literatura.
-\item Uma \textbf{regra de decisão} (D22) e uma ferramenta que a aplica: gerador por formatos conhecidos, com portão e
-  aceite verificado pelo ambiente.
-\item Um \textbf{protocolo de orquestração agnóstico} ao fornecedor, que não exige cooperação do agente, e o método para
-  medi-lo contra um oráculo.
-\item Um registro de 24 decisões com alternativas, evidência classificada e condição de revisão.
+\begin{enumerate}\setlength\itemsep{0.4em}\small
+\item Uma \textbf{linha do tempo da IDE à ADE} com fontes verificadas, e a análise de por que a IDE com chat fica para
+  trás (sete hipóteses testadas, com contra-argumentos).
+\item Uma \textbf{grade única de dez critérios} aplicada a ADEs open source, com o código lido e o Orca e o T3 Code
+  \textbf{rodados}; o eixo tela $\leftrightarrow$ protocolo como o que mais as separa.
+\item Uma \textbf{bancada reprodutível} que roda o mesmo agente em quatro ambientes e mede tempo, tokens e correção
+  contra testes escondidos.
+\item O \textbf{estudo de caso} de uma ADE construída e medida por dentro: protocolo que não exige cooperação do agente,
+  leitor de estado medido contra oráculo, agente sozinho $\times$ equipe (D22), porte para o Windows (D49).
+\item Um registro de \textbf{50 decisões} com alternativas, evidência classificada e condição de revisão.
 \end{enumerate}
 \end{frame}
 
 \begin{frame}{Perguntas para o orientador}
-\begin{itemize}\setlength\itemsep{0.7em}
-\item O \textbf{recorte} ``quando a orquestração compensa'' está bom, com o NarraTer como instrumento e não como
-  produto final?
-\item A fase exploratória (protocolo, leitor de estado) entra no texto como capítulo próprio ou como apêndice?
-\item Quantas rodadas por montagem e que nível de significância são esperados?
-\item Uma \textbf{tarefa difícil} é obrigatória para sustentar a conclusão, ou o resultado ``no teto'' já basta,
-  bem delimitado?
-\item A base teórica (MAST, Kim et al., Vals.ai, Tran e Kiela) é suficiente, ou falta alguma linha?
-\item Como declarar o uso de um agente de IA no desenvolvimento e na análise?
+\begin{itemize}\setlength\itemsep{0.6em}
+\item O novo recorte, \textbf{da IDE à ADE}, com o NarraTer como um dos casos, está bom para um TCC?
+\item A avaliação autônoma (sem pessoa) basta, ou as \textbf{rodadas com operador} são necessárias para responder Q4?
+\item O braço com IDE (Copilot) é obrigatório? Exige uma assinatura que o autor não tem.
+\item A grade de dez critérios está boa, ou algum critério deveria sair ou entrar?
+\item Os estudos de orquestração (D22) entram como capítulo do estudo de caso ou como apêndice?
+\item Como declarar o uso de agentes de IA no desenvolvimento, na pesquisa e na análise?
 \end{itemize}
 \end{frame}
 
@@ -907,14 +1206,29 @@ narrater ask "Dev" "..." --check "make test"
 {\color{acento}\rule{3em}{3pt}}\par\vspace{0.8em}
 {\usebeamerfont{title}Obrigado}\par
 \vspace{1em}
-{\small\color{suave} Código, dados brutos, relatório completo e como reproduzir:\\
-\texttt{docs/relatorios/} (\texttt{orquestracao-versoes}, \texttt{quando-orquestrar}, \texttt{equipe-ou-sozinho})\\ \texttt{bench/orquestracao/} \quad \texttt{docs/decisoes.md} \quad \texttt{docs/pesquisa/orquestracao.md}}
+{\small\color{suave} Código, dados e como reproduzir:\\
+\texttt{docs/tcc/sumario.md} \quad \texttt{docs/pesquisa/} (\texttt{ide-para-ade}, \texttt{ide-fica-para-tras},
+\texttt{orca}, \texttt{t3code})\\ \texttt{bench/ide-ade/} \quad \texttt{bench/orquestracao/} \quad
+\texttt{docs/decisoes.md}}
 \vfill
 \end{frame}
 
 \appendix
 
-\begin{frame}[fragile]{Apêndice: como reproduzir}
+\begin{frame}[fragile]{Apêndice: como reproduzir a avaliação prática}
+\footnotesize
+\lstset{basicstyle=\ttfamily\tiny}
+No Windows, com Claude Code, Orca 1.4.321, T3 Code 0.1.17 (\texttt{npm install t3@0.1.17}) e o NarraTer instalados:
+\begin{lstlisting}
+set AVAL_RUNS=C:\aval & set AVAL_T3=C:\t3run\node_modules\.bin\t3.cmd
+node bench/ide-ade/rodar.mjs b1 1        # b1 terminal puro, b2 T3 Code, b3 Orca, b4 NarraTer
+node bench/ide-ade/agregar.mjs C:\aval   # tabela por braço, delta de Cliff, CSV em docs/relatorios/dados
+\end{lstlisting}
+Cada rodada guarda o pedido, o placar dos testes escondidos, o diff e os tokens (do transcript do Claude, por
+\texttt{message.id}). Rodadas r0 são piloto e ficam fora da análise.
+\end{frame}
+
+\begin{frame}[fragile]{Apêndice: como reproduzir os estudos do NarraTer}
 \footnotesize
 \lstset{basicstyle=\ttfamily\tiny}
 Leitor de estado (Estudo 1):

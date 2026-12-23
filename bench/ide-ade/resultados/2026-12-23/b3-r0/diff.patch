@@ -1,0 +1,265 @@
+diff --git a/armazem/cupons.py b/armazem/cupons.py
+index 059c28d..ef15dae 100644
+--- a/armazem/cupons.py
++++ b/armazem/cupons.py
+@@ -18,12 +18,14 @@ class Item:
+ @dataclass
+ class Cupom:
+     codigo: str
+-    tipo: str  # "percentual" | "fixo"
++    tipo: str  # "percentual" | "fixo" | "leve_pague"
+     valor: Decimal = Decimal("0")
+     validade: date = date.max
+     minimo: Decimal = Decimal("0")
+     categorias: set | None = None
+     teto: Decimal | None = None
++    leve: int | None = None
++    pague: int | None = None
+ 
+ 
+ @dataclass
+@@ -47,8 +49,21 @@ def _elegiveis(carrinho, cupom):
+     return [i for i in carrinho if i.categoria.lower() in cats]
+ 
+ 
++def _leve_pague(itens, cupom):
++    leve, pague = cupom.leve, cupom.pague
++    if not isinstance(leve, int) or not isinstance(pague, int) or not 0 <= pague <= leve or leve < 1:
++        raise ValueError("cupom leve_pague exige 0 <= pague <= leve e leve >= 1")
++    # sku -> [unidades somadas, menor preço]
++    por_sku = {}
++    for i in itens:
++        acc = por_sku.setdefault(i.sku, [0, i.preco])
++        acc[0] += i.qtd
++        acc[1] = min(acc[1], i.preco)
++    return sum(((qtd // leve) * (leve - pague) * preco for qtd, preco in por_sku.values()), Decimal("0"))
++
++
+ def aplicar(carrinho, cupom: Cupom, hoje: date) -> Resultado:
+-    if hoje >= cupom.validade:
++    if hoje > cupom.validade:
+         return Resultado(Decimal("0.00"), "expirado")
+     itens = _elegiveis(carrinho, cupom)
+     if not itens:
+@@ -60,6 +75,8 @@ def aplicar(carrinho, cupom: Cupom, hoje: date) -> Resultado:
+         desconto = soma * cupom.valor / 100
+     elif cupom.tipo == "fixo":
+         desconto = min(cupom.valor, soma)
++    elif cupom.tipo == "leve_pague":
++        desconto = _leve_pague(itens, cupom)
+     else:
+         raise ValueError(f"tipo de cupom desconhecido: {cupom.tipo}")
+     desconto = desconto.quantize(CENTAVO, ROUND_HALF_EVEN)
+diff --git a/armazem/estoque.py b/armazem/estoque.py
+index 893edb5..fe6aeb3 100644
+--- a/armazem/estoque.py
++++ b/armazem/estoque.py
+@@ -1,46 +1,72 @@
+ """Estoque com custo PEPS (REGRAS.md §3)."""
+ 
++from bisect import insort
+ from decimal import ROUND_HALF_EVEN, Decimal
+ 
+ CENTAVO = Decimal("0.01")
++PRINCIPAL = "principal"
+ 
+ 
+ class ErroEstoque(Exception):
+     pass
+ 
+ 
++def _validar_qtd(qtd):
++    if not isinstance(qtd, int) or qtd <= 0:
++        raise ValueError("qtd deve ser inteiro positivo")
++
++
+ class Estoque:
+     def __init__(self):
+-        # sku -> lista de lotes [qtd, custo_unit], do mais antigo ao mais novo
++        # (deposito, sku) -> lista de lotes [ordem, qtd, custo_unit], do mais antigo ao mais novo.
++        # "ordem" é a posição da entrada original no sistema; um lote transferido a mantém.
+         self._lotes = {}
++        self._proxima_ordem = 0
+ 
+-    def entrada(self, sku, qtd, custo_unit):
+-        if not isinstance(qtd, int) or qtd <= 0:
+-            raise ValueError("qtd deve ser inteiro positivo")
+-        self._lotes.setdefault(sku, []).append([qtd, Decimal(str(custo_unit))])
+-
+-    def saida(self, sku, qtd) -> Decimal:
+-        if not isinstance(qtd, int) or qtd <= 0:
+-            raise ValueError("qtd deve ser inteiro positivo")
+-        fila = self._lotes.setdefault(sku, [])
+-        if sum(l[0] for l in fila) < qtd:
+-            raise ErroEstoque(f"saldo insuficiente de {sku}")
+-        custo = Decimal("0")
+-        custo_lote = fila[0][1]
++    def entrada(self, sku, qtd, custo_unit, *, deposito=PRINCIPAL):
++        _validar_qtd(qtd)
++        self._lotes.setdefault((deposito, sku), []).append([self._proxima_ordem, qtd, Decimal(str(custo_unit))])
++        self._proxima_ordem += 1
++
++    def _retirar(self, sku, qtd, deposito):
++        """Tira qtd por PEPS; devolve os pedaços [ordem, qtd, custo_unit] consumidos."""
++        _validar_qtd(qtd)
++        fila = self._lotes.get((deposito, sku), [])
++        if sum(l[1] for l in fila) < qtd:
++            raise ErroEstoque(f"saldo insuficiente de {sku} em {deposito}")
++        retirados = []
+         falta = qtd
+         while falta:
+             lote = fila[0]
+-            usa = min(falta, lote[0])
+-            custo += usa * custo_lote
+-            lote[0] -= usa
++            usa = min(falta, lote[1])
++            retirados.append([lote[0], usa, lote[2]])
++            lote[1] -= usa
+             falta -= usa
+-            if lote[0] == 0:
++            if lote[1] == 0:
+                 fila.pop(0)
+-        return custo.quantize(CENTAVO, ROUND_HALF_EVEN)
++        return retirados
++
++    @staticmethod
++    def _custo(lotes) -> Decimal:
++        return sum((l[1] * l[2] for l in lotes), Decimal("0")).quantize(CENTAVO, ROUND_HALF_EVEN)
++
++    def saida(self, sku, qtd, *, deposito=PRINCIPAL) -> Decimal:
++        return self._custo(self._retirar(sku, qtd, deposito))
++
++    def transferir(self, sku, qtd, origem, destino) -> Decimal:
++        if origem == destino:
++            raise ValueError("origem e destino devem ser diferentes")
++        retirados = self._retirar(sku, qtd, origem)
++        fila = self._lotes.setdefault((destino, sku), [])
++        for lote in retirados:
++            insort(fila, lote, key=lambda l: l[0])
++        return self._custo(retirados)
++
++    def saldo(self, sku, *, deposito=PRINCIPAL) -> int:
++        return sum(l[1] for l in self._lotes.get((deposito, sku), []))
+ 
+-    def saldo(self, sku) -> int:
+-        return sum(l[0] for l in self._lotes.get(sku, []))
++    def saldo_total(self, sku) -> int:
++        return sum(l[1] for (_, s), lotes in self._lotes.items() if s == sku for l in lotes)
+ 
+-    def valor(self, sku) -> Decimal:
+-        lotes = self._lotes.get(sku, [])
+-        return sum((l[0] * l[1] for l in lotes), Decimal("0")).quantize(CENTAVO, ROUND_HALF_EVEN)
++    def valor(self, sku, *, deposito=PRINCIPAL) -> Decimal:
++        return self._custo(self._lotes.get((deposito, sku), []))
+diff --git a/armazem/frete.py b/armazem/frete.py
+index ba9d220..34ce49c 100644
+--- a/armazem/frete.py
++++ b/armazem/frete.py
+@@ -17,6 +17,7 @@ GRATIS_MINIMO = Decimal("299.00")
+ GRATIS_PESO_MAX = Decimal("30")
+ SEGURO = Decimal("0.005")
+ CENTAVO = Decimal("0.01")
++FATOR_CUBICO = Decimal("6000")  # cm³ por kg
+ 
+ 
+ @dataclass
+@@ -25,6 +26,7 @@ class Cotacao:
+     tarifa: Decimal
+     seguro: Decimal
+     total: Decimal
++    peso_cobrado: Decimal
+ 
+ 
+ def regiao(cep: str) -> str:
+@@ -40,22 +42,31 @@ def regiao(cep: str) -> str:
+ 
+ def tarifa(reg: str, peso: Decimal) -> Decimal:
+     ate1, ate5, ate10, por_kg = TARIFAS[reg]
+-    if peso < 1:
++    if peso <= 1:
+         return ate1
+-    if peso < 5:
++    if peso <= 5:
+         return ate5
+-    if peso < 10:
++    if peso <= 10:
+         return ate10
+     excedente = (peso - 10).to_integral_value(rounding=ROUND_CEILING)
+     return ate10 + por_kg * excedente
+ 
+ 
+-def cotar(cep: str, peso_kg, valor) -> Cotacao:
++def peso_cobrado(peso_kg, dimensoes=None) -> Decimal:
++    """Maior entre o peso informado e o cúbico, arredondado para cima a 0,5 kg."""
++    peso = Decimal(str(peso_kg))
++    if dimensoes is not None:
++        c, l, a = (Decimal(str(x)) for x in dimensoes)
++        peso = max(peso, c * l * a / FATOR_CUBICO)
++    return ((peso * 2).to_integral_value(rounding=ROUND_CEILING) / 2).quantize(Decimal("0.1"))
++
++
++def cotar(cep: str, peso_kg, valor, dimensoes=None) -> Cotacao:
+     reg = regiao(cep)
+     valor = Decimal(str(valor))
+-    peso = Decimal(str(peso_kg))
++    peso = peso_cobrado(peso_kg, dimensoes)
+     t = tarifa(reg, peso)
+     if valor >= GRATIS_MINIMO and reg in ("SE", "S") and peso <= GRATIS_PESO_MAX:
+         t = Decimal("0.00")
+     seguro = (valor * SEGURO).quantize(CENTAVO, ROUND_HALF_EVEN)
+-    return Cotacao(reg, t, seguro, t + seguro)
++    return Cotacao(reg, t, seguro, t + seguro, peso)
+diff --git a/armazem/parcelas.py b/armazem/parcelas.py
+index 836afdd..44e570b 100644
+--- a/armazem/parcelas.py
++++ b/armazem/parcelas.py
+@@ -1,10 +1,13 @@
+ """Parcelamento (REGRAS.md §4)."""
+ 
++import calendar
+ from dataclasses import dataclass
+ from datetime import date, timedelta
+-from decimal import ROUND_DOWN, Decimal
++from decimal import ROUND_DOWN, ROUND_HALF_EVEN, Decimal
+ 
+ CENTAVO = Decimal("0.01")
++JUROS = Decimal("0.0199")  # ao mês, a partir de MAX_SEM_JUROS + 1 parcelas
++MAX_SEM_JUROS = 3
+ 
+ 
+ @dataclass
+@@ -17,16 +20,30 @@ class Parcela:
+ def vencimento(primeira: date, k: int) -> date:
+     """Vencimento da parcela k (1 = primeira)."""
+     m = primeira.month - 1 + (k - 1)
+-    d = primeira.replace(year=primeira.year + m // 12, month=m % 12 + 1)
++    ano, mes = primeira.year + m // 12, m % 12 + 1
++    d = date(ano, mes, min(primeira.day, calendar.monthrange(ano, mes)[1]))
+     if d.weekday() >= 5:
+         d += timedelta(days=7 - d.weekday())
+     return d
+ 
+ 
+-def parcelar(total, n: int, primeira: date):
++def _valores(total, n: int):
+     if not isinstance(n, int) or not 1 <= n <= 12:
+         raise ValueError("n deve estar entre 1 e 12")
+     total = Decimal(str(total))
+-    base = (total / n).quantize(CENTAVO, ROUND_DOWN)
+-    valores = [base + (total - base * n)] + [base] * (n - 1)
++    if n <= MAX_SEM_JUROS:
++        base = (total / n).quantize(CENTAVO, ROUND_DOWN)
++        return [base + (total - base * n)] + [base] * (n - 1)
++    pmt = total * JUROS / (1 - (1 + JUROS) ** -n)
++    parcela = pmt.quantize(CENTAVO, ROUND_HALF_EVEN)
++    ultima = (pmt * n).quantize(CENTAVO, ROUND_HALF_EVEN) - parcela * (n - 1)
++    return [parcela] * (n - 1) + [ultima]
++
++
++def total_pago(total, n: int) -> Decimal:
++    return sum(_valores(total, n), Decimal("0"))
++
++
++def parcelar(total, n: int, primeira: date):
++    valores = _valores(total, n)
+     return [Parcela(k, vencimento(primeira, k), v) for k, v in enumerate(valores, start=1)]

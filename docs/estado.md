@@ -12,15 +12,16 @@ Maestri desinstalado do PC. **O TCC virou "da IDE à ADE" (D50)**: sumário em `
 
 - Estudos novos (2026-12-23): `t3code.md` (rodado no Windows, t3 0.1.17), `orca.md` §8–9 (1.4.321 rodado no
   Windows), `ide-para-ade.md` (linha do tempo, literatura, grade, método), `ide-fica-para-tras.md`.
-- Avaliação prática: piloto do braço terminal puro na `pedidos` (Claude Code + Opus 5.5, Windows): 31/31, 125 s,
-  US$ 0,70. A `pedidos` ficou fácil; usar a `armazem`.
+- Avaliação prática (variante autônoma, `bench/ide-ade/`, cap. 6 em `docs/tcc/avaliacao.md`): terminal puro, T3 Code,
+  Orca e NarraTer na `armazem`, 3 rodadas cada, Opus 5.5 sem aprovação. Todos 46/46 e ~2,7 min; tokens a mais vêm
+  do contexto fixo (TUI do Claude +15 mil no Orca e no NarraTer; T3 +20 mil). Apresentação atualizada (D50).
 - Orca configurado para o usuário só com o Claude (hooks em `~/.claude/settings.json`, skills `orchestration`,
   `orca-cli`, `orca-computer-use`; CLI `orca` e `claude` do WinGet no PATH do usuário).
 
 ## Próximo passo
 
-Rodar os braços da avaliação (`ide-para-ade.md` §5) na `armazem`: terminal puro, NarraTer, Orca, T3 Code e IDE.
-Conferir antes se os hooks do Orca no Claude não mexem no `turn_eval` nem no braço do NarraTer.
+Rodadas com operador (aprovação ligada, roteiro de `ide-para-ade.md` §5.4) e uma tarefa fora do teto; o braço IDE
+(Copilot) depende de assinatura. No Orca, use `--agent claude` só depois de pôr o Claude em *Full access* na interface.
 
 ## Decisões pendentes
 

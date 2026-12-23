@@ -1,0 +1,13 @@
+braco,x,rep,motivo,oculto,proprios,minutos,processados_mil,saida_mil
+b1,0,1,concluiu,46,51,3.17,648,24.0
+b1,0,2,concluiu,46,45,2.67,590,20.5
+b1,0,3,concluiu,46,41,2.72,534,19.5
+b2,1,1,concluiu,46,44,2.83,767,20.3
+b2,1,2,concluiu,46,46,3.85,998,29.0
+b2,1,3,concluiu,46,47,3.22,878,22.7
+b3,2,1,concluiu,46,52,2.67,630,19.1
+b3,2,3,concluiu,46,40,2.83,699,19.0
+b3,2,4,concluiu,46,46,2.80,763,19.7
+b4,3,1,concluiu,46,44,2.70,575,20.1
+b4,3,2,concluiu,46,47,2.63,635,19.4
+b4,3,3,concluiu,46,54,3.65,1075,26.0

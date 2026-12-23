@@ -45,10 +45,11 @@ recusa de cada uma (D25). Um arquivo por assunto.
 | Arquivo | Leia quando |
 |---|---|
 | [`tcc/sumario.md`](tcc/sumario.md) | Vai escrever o TCC (D50, da IDE à ADE): pergunta, sumário e o que já existe para cada capítulo |
+| [`tcc/avaliacao.md`](tcc/avaliacao.md) | Rascunho do capítulo 6: a avaliação prática (mesmo agente em terminal puro, T3 Code, Orca e NarraTer), método, desvios, resultados e leitura |
 
 ## Apresentações
 
 | Arquivo | Leia quando |
 |---|---|
-| [`apresentacao/tcc-andamento.pdf`](apresentacao/tcc-andamento.pdf) | Vai apresentar o TCC: quando a orquestração compensa, literatura, fase exploratória (protocolo e leitor de estado), equipe contra agente sozinho (`pedidos`, `armazem`), D22–D24, limitações. Fonte `.tex` ao lado; gráficos leem `relatorios/dados/` |
+| [`apresentacao/tcc-andamento.pdf`](apresentacao/tcc-andamento.pdf) | Vai apresentar o TCC: da IDE à ADE (D50), a transição e por que a IDE fica para trás, a grade comparativa (NarraTer, Orca, T3 Code), o estudo de caso do NarraTer e a avaliação prática com resultados. Fonte `.tex` ao lado; gráficos leem `relatorios/dados/` |
 | [`apresentacao/ferramenta-e-testes.pdf`](apresentacao/ferramenta-e-testes.pdf) | Vai explicar como o NarraTer é feito (arquitetura, terminal, `ask`, `recruit`, `team create`), como se usa e como os testes evoluíram |

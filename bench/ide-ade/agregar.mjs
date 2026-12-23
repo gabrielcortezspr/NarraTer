@@ -53,4 +53,11 @@ for (const b of ["b2", "b3", "b4"].filter((b) => porBraco[b] && porBraco.b1)) {
   linhas.push(`| ${NOMES[b]} | ${d(metricas.oculto)} | ${d(metricas.duracao_min)} | ${d(metricas.processados_mil)} |`);
 }
 fs.writeFileSync(path.join(RUNS, "resultados.json"), JSON.stringify(resumo, null, 1));
+// Uma linha por rodada para os gráficos (pgfplots) da apresentação e do relatório
+const dados = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")), "../../docs/relatorios/dados");
+const csv = ["braco,x,rep,motivo,oculto,proprios,minutos,processados_mil,saida_mil"];
+for (const r of [...rodadas].sort((a, b) => a.braco.localeCompare(b.braco) || a.rep - b.rep))
+  csv.push([r.braco, Number(r.braco.slice(1)) - 1, r.rep, r.motivo.replace(/ /g, "_"), r.oculto_ok, r.proprios_ok,
+    (r.duracao_s / 60).toFixed(2), (r.tokens.processados / 1000).toFixed(0), (r.tokens.saida / 1000).toFixed(1)].join(","));
+fs.writeFileSync(path.join(dados, "aval-ide-ade.csv"), csv.join("\n") + "\n");
 console.log(linhas.join("\n"));

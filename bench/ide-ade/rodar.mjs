@@ -177,17 +177,19 @@ const BRACOS = {
     const t = sh(ORCA, ["terminal", "create", "--worktree", `path:${pasta}`, "--shell", "powershell.exe", "--title", "Claude",
       "--command", cmd, "--json"], { env: env0() });
     fs.writeFileSync(path.join(run, "orca-terminal.json"), t.stdout + t.stderr);
-    // Na TUI, o modo sem aprovação abre um aviso uma vez por máquina; o operador aceita (Yes, I accept)
+    // Na TUI, o Claude pergunta se confia na pasta nova (o `--agent` do Orca e o NarraTer já marcam a pasta) e o modo
+    // sem aprovação abre um aviso uma vez por máquina; o operador aceita os dois (a segunda opção de cada menu)
     const term = (t.stdout.match(/term_[0-9a-f-]+/) ?? [])[0];
-    for (let i = 0; term && i < 20; i++) {
+    for (let i = 0; term && i < 30; i++) {
       await espera(3000);
       const tela = sh(ORCA, ["terminal", "read", "--terminal", term], { env: env0() }).stdout;
-      if (/Yes, I accept/.test(tela)) {
+      if (/Yes, I trust this folder|Yes, I accept/.test(tela)) {
         sh(ORCA, ["terminal", "send", "--terminal", term, "--text", "\x1b[B"], { env: env0() });
         await espera(500);
         sh(ORCA, ["terminal", "send", "--terminal", term, "--text", "\r"], { env: env0() });
-        fs.writeFileSync(path.join(run, "aceitou-aviso"), new Date().toISOString());
-        break;
+        fs.appendFileSync(path.join(run, "aceitou-aviso"), `${new Date().toISOString()} ${/trust/.test(tela) ? "pasta" : "bypass"}
+`);
+        continue;
       }
       if (/esc to interrupt|Esc to interrupt/i.test(tela)) break;
     }

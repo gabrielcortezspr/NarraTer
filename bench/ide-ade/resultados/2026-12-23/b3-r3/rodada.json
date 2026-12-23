@@ -1,0 +1,23 @@
+{
+ "braco": "b3",
+ "rep": 3,
+ "motivo": "concluiu",
+ "inicio": 1798052306.919,
+ "fim": 1798052477.04,
+ "duracao_s": 170,
+ "pasta": "C:/Users/Gabriel/orca/workspaces/armazem/b3-r3",
+ "oculto_ok": 46,
+ "oculto_total": 46,
+ "proprios_ok": 40,
+ "proprios_total": 40,
+ "tokens": {
+  "entrada": 24,
+  "cache_criado": 44060,
+  "cache_lido": 655019,
+  "saida": 19032,
+  "mensagens": 12,
+  "processados": 699103
+ },
+ "transcripts": 1,
+ "modelo": "claude-opus-5-5"
+}

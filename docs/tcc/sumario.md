@@ -60,8 +60,9 @@ supervisiona e aprova)?
 - 5.7 Decisões e alternativas recusadas (`docs/decisoes.md`), e o que foi trazido de outras ADEs.
 
 ### 6. Avaliação prática
-- Resultados da tarefa comum nos braços (IDE com assistente, T3 Code, Orca, NarraTer…).
-- Discussão: onde a ADE ajuda, onde só muda de lugar o trabalho de supervisão.
+- Rascunho com a primeira coleta em `docs/tcc/avaliacao.md` (2026-12-23): terminal puro, T3 Code, Orca e NarraTer na
+  `armazem`, 3 rodadas cada. Correção e tempo iguais; tokens a mais vêm do contexto fixo de cada forma de rodar o Claude.
+- Falta: rodadas com operador (supervisão), tarefa fora do teto e o braço IDE.
 
 ### 7. Considerações finais
 - Respostas às perguntas, limitações, trabalhos futuros.
@@ -73,5 +74,5 @@ supervisiona e aprova)?
 | Referencial | `orquestracao.md`, `quando-orquestrar.pdf`, `ide-para-ade.md`, `ide-fica-para-tras.md` | Ler e fichar as fontes principais |
 | Comparativo | `orca.md`, `ades.md`, `t3code.md` | Fechar a tabela única da grade |
 | Estudo de caso | `decisoes.md` (D01–D50), `leitor-de-estado.md`, relatórios D22, D49 | Escrever o capítulo |
-| Avaliação prática | Método em `ide-para-ade.md` §5; piloto do braço terminal puro (2026-12-23, Windows: Claude Code + Opus 5.5 na `pedidos`, 31/31 escondidos, 125 s, US$ 0,70) — a `pedidos` ficou fácil, usar a `armazem` | Rodar os braços e medir |
-| Apresentação | `apresentacao/tcc-andamento.pdf` (enquadramento antigo) | Refazer com o novo enquadramento |
+| Avaliação prática | `avaliacao.md` (rascunho do cap. 6), `bench/ide-ade/` (bancada e resultados de 2026-12-23) | Rodadas com operador, tarefa fora do teto, braço IDE |
+| Apresentação | `apresentacao/tcc-andamento.pdf`, atualizada para o enquadramento D50 com os resultados (2026-12-23) | — |

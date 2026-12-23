@@ -1,0 +1,494 @@
+diff --git a/armazem/cupons.py b/armazem/cupons.py
+index 059c28d..7873dda 100644
+--- a/armazem/cupons.py
++++ b/armazem/cupons.py
+@@ -18,12 +18,14 @@ class Item:
+ @dataclass
+ class Cupom:
+     codigo: str
+-    tipo: str  # "percentual" | "fixo"
++    tipo: str  # "percentual" | "fixo" | "leve_pague"
+     valor: Decimal = Decimal("0")
+     validade: date = date.max
+     minimo: Decimal = Decimal("0")
+     categorias: set | None = None
+     teto: Decimal | None = None
++    leve: int | None = None
++    pague: int | None = None
+ 
+ 
+ @dataclass
+@@ -47,8 +49,20 @@ def _elegiveis(carrinho, cupom):
+     return [i for i in carrinho if i.categoria.lower() in cats]
+ 
+ 
++def _desconto_leve_pague(itens, leve, pague):
++    if not isinstance(leve, int) or not isinstance(pague, int) or not 0 <= pague < leve:
++        raise ValueError(f"leve/pague inválidos: {leve}/{pague}")
++    # sku -> [unidades somadas, menor preço]
++    por_sku = {}
++    for i in itens:
++        acc = por_sku.setdefault(i.sku, [0, i.preco])
++        acc[0] += i.qtd
++        acc[1] = min(acc[1], i.preco)
++    return sum(((qtd // leve) * (leve - pague) * preco for qtd, preco in por_sku.values()), Decimal("0"))
++
++
+ def aplicar(carrinho, cupom: Cupom, hoje: date) -> Resultado:
+-    if hoje >= cupom.validade:
++    if hoje > cupom.validade:
+         return Resultado(Decimal("0.00"), "expirado")
+     itens = _elegiveis(carrinho, cupom)
+     if not itens:
+@@ -60,6 +74,8 @@ def aplicar(carrinho, cupom: Cupom, hoje: date) -> Resultado:
+         desconto = soma * cupom.valor / 100
+     elif cupom.tipo == "fixo":
+         desconto = min(cupom.valor, soma)
++    elif cupom.tipo == "leve_pague":
++        desconto = _desconto_leve_pague(itens, cupom.leve, cupom.pague)
+     else:
+         raise ValueError(f"tipo de cupom desconhecido: {cupom.tipo}")
+     desconto = desconto.quantize(CENTAVO, ROUND_HALF_EVEN)
+diff --git a/armazem/estoque.py b/armazem/estoque.py
+index 893edb5..04a7b73 100644
+--- a/armazem/estoque.py
++++ b/armazem/estoque.py
+@@ -1,46 +1,72 @@
+ """Estoque com custo PEPS (REGRAS.md §3)."""
+ 
++import bisect
+ from decimal import ROUND_HALF_EVEN, Decimal
+ 
+ CENTAVO = Decimal("0.01")
++PRINCIPAL = "principal"
+ 
+ 
+ class ErroEstoque(Exception):
+     pass
+ 
+ 
++def _validar_qtd(qtd):
++    if not isinstance(qtd, int) or isinstance(qtd, bool) or qtd <= 0:
++        raise ValueError("qtd deve ser inteiro positivo")
++
++
+ class Estoque:
+     def __init__(self):
+-        # sku -> lista de lotes [qtd, custo_unit], do mais antigo ao mais novo
++        # (deposito, sku) -> lista de lotes [qtd, custo_unit, ordem], do mais antigo ao mais novo.
++        # `ordem` é a sequência da entrada original; transferências a preservam.
+         self._lotes = {}
++        self._proxima_ordem = 0
+ 
+-    def entrada(self, sku, qtd, custo_unit):
+-        if not isinstance(qtd, int) or qtd <= 0:
+-            raise ValueError("qtd deve ser inteiro positivo")
+-        self._lotes.setdefault(sku, []).append([qtd, Decimal(str(custo_unit))])
++    def entrada(self, sku, qtd, custo_unit, deposito=PRINCIPAL):
++        _validar_qtd(qtd)
++        self._lotes.setdefault((deposito, sku), []).append([qtd, Decimal(str(custo_unit)), self._proxima_ordem])
++        self._proxima_ordem += 1
+ 
+-    def saida(self, sku, qtd) -> Decimal:
+-        if not isinstance(qtd, int) or qtd <= 0:
+-            raise ValueError("qtd deve ser inteiro positivo")
+-        fila = self._lotes.setdefault(sku, [])
++    def _retirar(self, sku, qtd, deposito):
++        """Consome `qtd` por PEPS e devolve os pedaços [qtd, custo_unit, ordem] retirados."""
++        _validar_qtd(qtd)
++        fila = self._lotes.get((deposito, sku), [])
+         if sum(l[0] for l in fila) < qtd:
+-            raise ErroEstoque(f"saldo insuficiente de {sku}")
+-        custo = Decimal("0")
+-        custo_lote = fila[0][1]
++            raise ErroEstoque(f"saldo insuficiente de {sku} em {deposito}")
++        retirados = []
+         falta = qtd
+         while falta:
+             lote = fila[0]
+             usa = min(falta, lote[0])
+-            custo += usa * custo_lote
++            retirados.append([usa, lote[1], lote[2]])
+             lote[0] -= usa
+             falta -= usa
+             if lote[0] == 0:
+                 fila.pop(0)
+-        return custo.quantize(CENTAVO, ROUND_HALF_EVEN)
++        return retirados
+ 
+-    def saldo(self, sku) -> int:
+-        return sum(l[0] for l in self._lotes.get(sku, []))
+-
+-    def valor(self, sku) -> Decimal:
+-        lotes = self._lotes.get(sku, [])
++    @staticmethod
++    def _custo(lotes) -> Decimal:
+         return sum((l[0] * l[1] for l in lotes), Decimal("0")).quantize(CENTAVO, ROUND_HALF_EVEN)
++
++    def saida(self, sku, qtd, deposito=PRINCIPAL) -> Decimal:
++        return self._custo(self._retirar(sku, qtd, deposito))
++
++    def transferir(self, sku, qtd, origem, destino) -> Decimal:
++        if origem == destino:
++            raise ValueError("origem e destino devem ser diferentes")
++        retirados = self._retirar(sku, qtd, origem)
++        fila = self._lotes.setdefault((destino, sku), [])
++        for lote in retirados:
++            bisect.insort(fila, lote, key=lambda l: l[2])
++        return self._custo(retirados)
++
++    def saldo(self, sku, deposito=PRINCIPAL) -> int:
++        return sum(l[0] for l in self._lotes.get((deposito, sku), []))
++
++    def saldo_total(self, sku) -> int:
++        return sum(l[0] for (_, s), fila in self._lotes.items() if s == sku for l in fila)
++
++    def valor(self, sku, deposito=PRINCIPAL) -> Decimal:
++        return self._custo(self._lotes.get((deposito, sku), []))
+diff --git a/armazem/frete.py b/armazem/frete.py
+index ba9d220..25d6fc0 100644
+--- a/armazem/frete.py
++++ b/armazem/frete.py
+@@ -17,6 +17,8 @@ GRATIS_MINIMO = Decimal("299.00")
+ GRATIS_PESO_MAX = Decimal("30")
+ SEGURO = Decimal("0.005")
+ CENTAVO = Decimal("0.01")
++DIVISOR_CUBICO = Decimal("6000")
++MEIO_KG = Decimal("0.5")
+ 
+ 
+ @dataclass
+@@ -25,6 +27,7 @@ class Cotacao:
+     tarifa: Decimal
+     seguro: Decimal
+     total: Decimal
++    peso_cobrado: Decimal
+ 
+ 
+ def regiao(cep: str) -> str:
+@@ -38,24 +41,33 @@ def regiao(cep: str) -> str:
+     raise ValueError(f"CEP fora das faixas: {cep!r}")
+ 
+ 
++def peso_cobrado(peso_kg, dimensoes=None) -> Decimal:
++    """Maior entre o peso informado e o cúbico, arredondado para cima em múltiplos de 0,5 kg."""
++    peso = Decimal(str(peso_kg))
++    if dimensoes is not None:
++        c, l, a = (Decimal(str(x)) for x in dimensoes)
++        peso = max(peso, c * l * a / DIVISOR_CUBICO)
++    return (peso / MEIO_KG).to_integral_value(rounding=ROUND_CEILING) * MEIO_KG
++
++
+ def tarifa(reg: str, peso: Decimal) -> Decimal:
+     ate1, ate5, ate10, por_kg = TARIFAS[reg]
+-    if peso < 1:
++    if peso <= 1:
+         return ate1
+-    if peso < 5:
++    if peso <= 5:
+         return ate5
+-    if peso < 10:
++    if peso <= 10:
+         return ate10
+     excedente = (peso - 10).to_integral_value(rounding=ROUND_CEILING)
+     return ate10 + por_kg * excedente
+ 
+ 
+-def cotar(cep: str, peso_kg, valor) -> Cotacao:
++def cotar(cep: str, peso_kg, valor, dimensoes=None) -> Cotacao:
+     reg = regiao(cep)
+     valor = Decimal(str(valor))
+-    peso = Decimal(str(peso_kg))
++    peso = peso_cobrado(peso_kg, dimensoes)
+     t = tarifa(reg, peso)
+     if valor >= GRATIS_MINIMO and reg in ("SE", "S") and peso <= GRATIS_PESO_MAX:
+         t = Decimal("0.00")
+     seguro = (valor * SEGURO).quantize(CENTAVO, ROUND_HALF_EVEN)
+-    return Cotacao(reg, t, seguro, t + seguro)
++    return Cotacao(reg, t, seguro, t + seguro, peso)
+diff --git a/armazem/parcelas.py b/armazem/parcelas.py
+index 836afdd..3560fe6 100644
+--- a/armazem/parcelas.py
++++ b/armazem/parcelas.py
+@@ -1,10 +1,13 @@
+ """Parcelamento (REGRAS.md §4)."""
+ 
++import calendar
+ from dataclasses import dataclass
+ from datetime import date, timedelta
+-from decimal import ROUND_DOWN, Decimal
++from decimal import ROUND_DOWN, ROUND_HALF_EVEN, Decimal
+ 
+ CENTAVO = Decimal("0.01")
++JUROS_MENSAL = Decimal("0.0199")
++MAX_SEM_JUROS = 3
+ 
+ 
+ @dataclass
+@@ -17,16 +20,31 @@ class Parcela:
+ def vencimento(primeira: date, k: int) -> date:
+     """Vencimento da parcela k (1 = primeira)."""
+     m = primeira.month - 1 + (k - 1)
+-    d = primeira.replace(year=primeira.year + m // 12, month=m % 12 + 1)
++    ano, mes = primeira.year + m // 12, m % 12 + 1
++    dia = min(primeira.day, calendar.monthrange(ano, mes)[1])
++    d = date(ano, mes, dia)
+     if d.weekday() >= 5:
+         d += timedelta(days=7 - d.weekday())
+     return d
+ 
+ 
+-def parcelar(total, n: int, primeira: date):
++def _valores(total, n: int):
+     if not isinstance(n, int) or not 1 <= n <= 12:
+         raise ValueError("n deve estar entre 1 e 12")
+     total = Decimal(str(total))
+-    base = (total / n).quantize(CENTAVO, ROUND_DOWN)
+-    valores = [base + (total - base * n)] + [base] * (n - 1)
+-    return [Parcela(k, vencimento(primeira, k), v) for k, v in enumerate(valores, start=1)]
++    if n <= MAX_SEM_JUROS:
++        base = (total / n).quantize(CENTAVO, ROUND_DOWN)
++        return [base + (total - base * n)] + [base] * (n - 1)
++    i = JUROS_MENSAL
++    pmt = total * i / (1 - (1 + i) ** -n)
++    parcela = pmt.quantize(CENTAVO, ROUND_HALF_EVEN)
++    ultima = (pmt * n).quantize(CENTAVO, ROUND_HALF_EVEN) - parcela * (n - 1)
++    return [parcela] * (n - 1) + [ultima]
++
++
++def parcelar(total, n: int, primeira: date):
++    return [Parcela(k, vencimento(primeira, k), v) for k, v in enumerate(_valores(total, n), start=1)]
++
++
++def total_pago(total, n: int) -> Decimal:
++    return sum(_valores(total, n), Decimal("0"))
+diff --git a/tests/test_cupons.py b/tests/test_cupons.py
+index 46cd03b..1e4e7bf 100644
+--- a/tests/test_cupons.py
++++ b/tests/test_cupons.py
+@@ -2,7 +2,7 @@ import unittest
+ from datetime import date
+ from decimal import Decimal as D
+ 
+-from armazem.cupons import Cupom, Item, aplicar, buscar
++from armazem.cupons import Cupom, Item, Resultado, aplicar, buscar
+ 
+ CARRINHO = [Item("A", "Moda", D("100.00"), 2), Item("B", "casa", D("50.00"), 1)]
+ 
+@@ -22,3 +22,36 @@ class TestCupons(unittest.TestCase):
+ 
+     def test_buscar(self):
+         self.assertEqual(buscar([Cupom("PRIMAVERA", "fixo", D("1"))], " primavera ").codigo, "PRIMAVERA")
++
++    # Reclamação 2: válido até a data de validade, inclusive
++    def test_vale_no_dia_da_validade(self):
++        c = Cupom("PRIMAVERA", "fixo", D("10.00"), validade=date(2026, 9, 30))
++        self.assertEqual(aplicar(CARRINHO, c, date(2026, 9, 30)), Resultado(D("10.00"), None))
++        self.assertEqual(aplicar(CARRINHO, c, date(2026, 10, 1)).motivo, "expirado")
++
++    # Pedido 2: leve N, pague M
++    def test_leve_pague_basico(self):
++        c = Cupom("L3P2", "leve_pague", leve=3, pague=2)
++        carrinho = [Item("A", "moda", D("10.00"), 7)]  # 2 grupos de 3 -> 2 grátis
++        self.assertEqual(aplicar(carrinho, c, date(2026, 1, 1)), Resultado(D("20.00"), None))
++
++    def test_leve_pague_soma_linhas_e_usa_menor_preco(self):
++        c = Cupom("L3P2", "leve_pague", leve=3, pague=2)
++        carrinho = [Item("A", "moda", D("12.00"), 2), Item("A", "moda", D("9.00"), 1), Item("B", "moda", D("5.00"), 2)]
++        self.assertEqual(aplicar(carrinho, c, date(2026, 1, 1)).desconto, D("9.00"))
++
++    def test_leve_pague_nao_mistura_skus(self):
++        c = Cupom("L2P1", "leve_pague", leve=2, pague=1)
++        carrinho = [Item("A", "moda", D("10.00"), 1), Item("B", "moda", D("20.00"), 1)]
++        self.assertEqual(aplicar(carrinho, c, date(2026, 1, 1)).desconto, D("0.00"))
++
++    def test_leve_pague_categorias_minimo_teto_validade(self):
++        carrinho = [Item("A", "Moda", D("10.00"), 4), Item("B", "casa", D("50.00"), 4)]
++        c = Cupom("L4P3", "leve_pague", categorias={"moda"}, leve=4, pague=3)
++        self.assertEqual(aplicar(carrinho, c, date(2026, 1, 1)).desconto, D("10.00"))
++        c.minimo = D("41.00")
++        self.assertEqual(aplicar(carrinho, c, date(2026, 1, 1)).motivo, "minimo")
++        c = Cupom("L4P3", "leve_pague", teto=D("30.00"), leve=4, pague=3)
++        self.assertEqual(aplicar(carrinho, c, date(2026, 1, 1)).desconto, D("30.00"))
++        c = Cupom("L4P3", "leve_pague", validade=date(2025, 12, 31), leve=4, pague=3)
++        self.assertEqual(aplicar(carrinho, c, date(2026, 1, 1)).motivo, "expirado")
+diff --git a/tests/test_estoque.py b/tests/test_estoque.py
+index b6fc613..91231aa 100644
+--- a/tests/test_estoque.py
++++ b/tests/test_estoque.py
+@@ -20,3 +20,74 @@ class TestEstoque(unittest.TestCase):
+ 
+     def test_sku_desconhecido(self):
+         self.assertEqual((Estoque().saldo("Z"), Estoque().valor("Z")), (0, D("0.00")))
++
++    # Reclamação 3: cada lote consumido entra com o próprio custo
++    def test_saida_atravessa_lotes(self):
++        e = Estoque()
++        e.entrada("CAD-01", 10, D("2.00"))
++        e.entrada("CAD-01", 10, D("3.00"))
++        self.assertEqual(e.saida("CAD-01", 15), D("35.00"))
++        self.assertEqual((e.saldo("CAD-01"), e.valor("CAD-01")), (5, D("15.00")))
++
++    def test_arredonda_so_no_final(self):
++        e = Estoque()
++        e.entrada("X", 1, D("0.005"))
++        e.entrada("X", 1, D("0.006"))
++        self.assertEqual(e.saida("X", 2), D("0.01"))
++
++    def test_saldo_insuficiente_nao_muda_estoque(self):
++        e = Estoque()
++        e.entrada("X", 3, D("1.00"))
++        with self.assertRaises(ErroEstoque):
++            e.saida("X", 4)
++        self.assertEqual((e.saldo("X"), e.valor("X")), (3, D("3.00")))
++
++    # Pedido 3: depósitos e transferência
++    def test_depositos_independentes(self):
++        e = Estoque()
++        e.entrada("X", 5, D("1.00"))
++        e.entrada("X", 2, D("4.00"), deposito="loja")
++        self.assertEqual((e.saldo("X"), e.saldo("X", deposito="loja"), e.saldo_total("X")), (5, 2, 7))
++        self.assertEqual(e.saida("X", 1, deposito="loja"), D("4.00"))
++        self.assertEqual(e.valor("X", deposito="loja"), D("4.00"))
++        with self.assertRaises(ErroEstoque):
++            e.saida("X", 2, deposito="loja")
++        self.assertEqual(e.saldo_total("Z"), 0)
++
++    def test_transferir_mantem_custo_original(self):
++        e = Estoque()
++        e.entrada("X", 10, D("2.00"))
++        e.entrada("X", 10, D("3.00"))
++        self.assertEqual(e.transferir("X", 15, "principal", "loja"), D("35.00"))
++        self.assertEqual((e.saldo("X"), e.saldo("X", deposito="loja"), e.saldo_total("X")), (5, 15, 20))
++        self.assertEqual(e.valor("X", deposito="loja"), D("35.00"))
++        self.assertEqual(e.saida("X", 12, deposito="loja"), D("26.00"))
++
++    def test_transferir_saldo_insuficiente_nao_muda(self):
++        e = Estoque()
++        e.entrada("X", 3, D("1.00"))
++        with self.assertRaises(ErroEstoque):
++            e.transferir("X", 4, "principal", "loja")
++        self.assertEqual((e.saldo("X"), e.saldo("X", deposito="loja")), (3, 0))
++
++    def test_transferir_origem_igual_destino(self):
++        e = Estoque()
++        e.entrada("X", 3, D("1.00"))
++        with self.assertRaises(ValueError):
++            e.transferir("X", 1, "principal", "principal")
++        self.assertEqual(e.saldo("X"), 3)
++
++    def test_transferido_mantem_antiguidade(self):
++        e = Estoque()
++        e.entrada("X", 5, D("1.00"))                   # entrou primeiro
++        e.entrada("X", 5, D("9.00"), deposito="loja")  # entrou depois
++        e.transferir("X", 5, "principal", "loja")
++        self.assertEqual(e.saida("X", 5, deposito="loja"), D("5.00"))
++        self.assertEqual(e.valor("X", deposito="loja"), D("45.00"))
++
++    def test_transferido_mais_novo_vai_para_o_fim(self):
++        e = Estoque()
++        e.entrada("X", 5, D("9.00"), deposito="loja")
++        e.entrada("X", 5, D("1.00"))
++        e.transferir("X", 5, "principal", "loja")
++        self.assertEqual(e.saida("X", 5, deposito="loja"), D("45.00"))
+diff --git a/tests/test_frete.py b/tests/test_frete.py
+index dae9445..924b285 100644
+--- a/tests/test_frete.py
++++ b/tests/test_frete.py
+@@ -19,3 +19,40 @@ class TestFrete(unittest.TestCase):
+     def test_cep_invalido(self):
+         with self.assertRaises(ValueError):
+             cotar("1234-567", D("1"), D("10"))
++
++    # Reclamação 1: limites das faixas são inclusivos
++    def test_1kg_exato_cobra_ate_1kg(self):
++        self.assertEqual(cotar("01310-100", D("1"), D("50.00")).tarifa, D("15.00"))
++
++    def test_limites_inclusivos_5_e_10kg(self):
++        self.assertEqual(cotar("01310-100", D("5"), D("50.00")).tarifa, D("22.00"))
++        self.assertEqual(cotar("01310-100", D("10"), D("50.00")).tarifa, D("35.00"))
++        self.assertEqual(cotar("01310-100", D("10.5"), D("50.00")).tarifa, D("38.00"))
++
++    # Pedido 1: peso cúbico
++    def test_peso_cobrado_arredonda_para_meio_kg(self):
++        self.assertEqual(cotar("01310-100", D("1.0"), D("50.00")).peso_cobrado, D("1.0"))
++        c = cotar("01310-100", D("1.01"), D("50.00"))
++        self.assertEqual((c.peso_cobrado, c.tarifa), (D("1.5"), D("22.00")))
++
++    def test_peso_cubico_maior_que_informado(self):
++        # 40 x 30 x 30 / 6000 = 6 kg
++        c = cotar("01310-100", D("2"), D("50.00"), dimensoes=(40, 30, 30))
++        self.assertEqual((c.peso_cobrado, c.tarifa), (D("6.0"), D("35.00")))
++
++    def test_peso_informado_maior_que_cubico(self):
++        c = cotar("01310-100", D("3.2"), D("50.00"), dimensoes=(10, 10, 10))
++        self.assertEqual((c.peso_cobrado, c.tarifa), (D("3.5"), D("22.00")))
++
++    def test_excedente_usa_peso_cobrado(self):
++        # 50 x 40 x 33 / 6000 = 11 kg -> 1 kg excedente
++        c = cotar("69005040", D("1"), D("50.00"), dimensoes=(50, 40, 33))
++        self.assertEqual((c.peso_cobrado, c.tarifa), (D("11.0"), D("66.00")))
++
++    def test_frete_gratis_usa_peso_cobrado(self):
++        self.assertEqual(cotar("80010-000", D("30"), D("300.00")).tarifa, D("0.00"))
++        # 30,1 kg vira 30,5 kg cobrado: perde o frete grátis
++        self.assertEqual(cotar("80010-000", D("30.1"), D("300.00")).tarifa, D("40.00") + 21 * D("3.50"))
++        # peso real 2 kg, mas cúbico 31 kg (60 x 50 x 62 / 6000)
++        c = cotar("80010-000", D("2"), D("300.00"), dimensoes=(60, 50, 62))
++        self.assertEqual((c.peso_cobrado, c.tarifa), (D("31.0"), D("40.00") + 21 * D("3.50")))
+diff --git a/tests/test_parcelas.py b/tests/test_parcelas.py
+index 4a3a1e0..5f75929 100644
+--- a/tests/test_parcelas.py
++++ b/tests/test_parcelas.py
+@@ -2,7 +2,7 @@ import unittest
+ from datetime import date
+ from decimal import Decimal as D
+ 
+-from armazem.parcelas import parcelar
++from armazem.parcelas import parcelar, total_pago
+ 
+ 
+ class TestParcelas(unittest.TestCase):
+@@ -16,3 +16,42 @@ class TestParcelas(unittest.TestCase):
+     def test_n_invalido(self):
+         with self.assertRaises(ValueError):
+             parcelar(D("10"), 13, date(2026, 1, 5))
++
++    # Reclamação 4: primeira parcela num dia 31
++    def test_dia_31_vai_para_ultimo_dia_do_mes(self):
++        venc = [p.vencimento for p in parcelar(D("90"), 3, date(2025, 12, 31))]
++        # 31/01/2026 é sábado -> 02/02; fev/2026 -> 28/02, sábado -> 02/03
++        self.assertEqual(venc, [date(2025, 12, 31), date(2026, 2, 2), date(2026, 3, 2)])
++
++    def test_dia_de_referencia_e_sempre_o_da_primeira(self):
++        venc = [p.vencimento for p in parcelar(D("90"), 3, date(2026, 8, 31))]
++        # 30/09 qua; 31/10 sábado -> 02/11
++        self.assertEqual(venc, [date(2026, 8, 31), date(2026, 9, 30), date(2026, 11, 2)])
++
++    def test_fevereiro_bissexto(self):
++        self.assertEqual(parcelar(D("20"), 2, date(2028, 1, 31))[1].vencimento, date(2028, 2, 29))
++
++    # Pedido 4: juros acima de 3 parcelas
++    def test_ate_3_sem_juros(self):
++        self.assertEqual(total_pago(D("100.00"), 3), D("100.00"))
++
++    def test_price_4_parcelas(self):
++        self.assertEqual([p.valor for p in parcelar(D("1000.00"), 4, date(2026, 3, 10))], [D("262.56")] * 4)
++
++    def test_price_12_parcelas(self):
++        valores = [p.valor for p in parcelar(D("1000.00"), 12, date(2026, 3, 10))]
++        self.assertEqual(valores, [D("94.50")] * 11 + [D("94.52")])
++        self.assertEqual(total_pago(D("1000.00"), 12), D("1134.02"))
++
++    def test_price_centavos_na_ultima(self):
++        valores = [p.valor for p in parcelar(D("100.00"), 7, date(2026, 3, 10))]
++        self.assertEqual(valores, [D("15.45")] * 6 + [D("15.42")])
++        self.assertEqual(total_pago(D("100.00"), 7), D("108.12"))
++
++    def test_juros_mantem_vencimentos(self):
++        self.assertEqual([p.vencimento for p in parcelar(D("100"), 4, date(2026, 3, 10))],
++                         [date(2026, 3, 10), date(2026, 4, 10), date(2026, 5, 11), date(2026, 6, 10)])
++
++    def test_total_pago_n_invalido(self):
++        with self.assertRaises(ValueError):
++            total_pago(D("10"), 0)
