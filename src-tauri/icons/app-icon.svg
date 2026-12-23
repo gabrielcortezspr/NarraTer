@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- NarraTer: a folha do narrador (papel, tinta azul) com o cursor do terminal (o marcador). -->
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf8"/>
+      <stop offset="1" stop-color="#f3ecdc"/>
+    </linearGradient>
+  </defs>
+  <path d="M112 40 H372 L472 140 V408 Q472 472 408 472 H104 Q40 472 40 408 V112 Q40 40 112 40 Z"
+        fill="url(#paper)" stroke="#cfc4a9" stroke-width="6"/>
+  <path d="M372 40 V112 Q372 140 400 140 H472 Z" fill="#e2d7bc" stroke="#cfc4a9" stroke-width="6" stroke-linejoin="round"/>
+  <g fill="#2f4a8a" transform="translate(-14 0)">
+    <!-- N serifado: hastes finas, diagonal grossa -->
+    <rect x="136" y="150" width="26" height="216"/>
+    <rect x="330" y="150" width="26" height="226"/>
+    <path d="M132 150 H196 L360 376 H296 Z"/>
+    <rect x="104" y="150" width="96" height="18"/>
+    <rect x="298" y="150" width="90" height="18"/>
+    <rect x="104" y="358" width="92" height="18"/>
+  </g>
+  <rect x="386" y="246" width="40" height="130" rx="4" fill="#d9480f"/>
+</svg>
