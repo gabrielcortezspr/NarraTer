@@ -969,7 +969,8 @@ pub fn narrater_ledger(a: String, b: String, state: State<'_, PtyState>) -> Vec<
 
 /// What changed in a character's working directory (agent panel, F6). Only
 /// on this machine: a remote terminal's files aren't here.
-#[tauri::command]
+// Off the main thread: git takes a while, and the window would freeze with it
+#[tauri::command(async)]
 pub fn work_changes(id: String, state: State<'_, PtyState>) -> Result<crate::floors::WorkChanges, String> {
     let (dir, remote) = {
         let inner = state.0.lock().unwrap();

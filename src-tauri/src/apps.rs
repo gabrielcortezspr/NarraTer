@@ -75,7 +75,7 @@ fn which(bin: &str) -> Option<PathBuf> {
 /// no working server on current Python).
 fn xpra() -> Option<PathBuf> {
     let bin = which("xpra")?;
-    let out = Command::new(&bin).arg("--version").stderr(Stdio::null()).output().ok()?;
+    let out = crate::platform::command(&bin).arg("--version").stderr(Stdio::null()).output().ok()?;
     let v = String::from_utf8_lossy(&out.stdout);
     let major: u32 = v.split_whitespace().find_map(|w| w.strip_prefix('v'))?.split('.').next()?.parse().ok()?;
     let html = ["/usr/share/xpra/www", "/usr/local/share/xpra/www"].iter().any(|d| Path::new(d).join("index.html").is_file());
@@ -143,7 +143,7 @@ fn listening(port: u16) -> bool {
 /// A helper process: quiet, without the parent session's markers, and dying
 /// with the app.
 fn helper(bin: impl AsRef<std::ffi::OsStr>) -> Command {
-    let mut c = Command::new(bin);
+    let mut c = crate::platform::command(bin);
     c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     for (k, _) in std::env::vars() {
         if crate::pty::is_inherited_session_var(&k) {

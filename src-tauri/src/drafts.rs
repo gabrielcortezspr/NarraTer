@@ -16,7 +16,6 @@
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 
 use crate::floors::ChangedFile;
@@ -78,7 +77,7 @@ struct Repo {
 
 impl Repo {
     fn git(&self, args: &[&str]) -> Result<String, String> {
-        let out = Command::new("git")
+        let out = crate::platform::command("git")
             .arg("--git-dir")
             .arg(&self.store)
             .arg("--work-tree")
@@ -115,7 +114,7 @@ impl Repo {
             return Ok(());
         }
         std::fs::create_dir_all(&self.store).map_err(|e| e.to_string())?;
-        let out = Command::new("git")
+        let out = crate::platform::command("git")
             .args(["init", "-q", "--bare"])
             .arg(&self.store)
             .output()
@@ -409,6 +408,7 @@ pub fn drafts_restore_scene(terminals: Vec<String>, at: u64, state: tauri::State
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::process::Command;
     use std::fs;
 
     /// A folder and a store in a temp dir (never the user's data dir).

@@ -15,7 +15,6 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
@@ -81,7 +80,7 @@ fn expand(dir: &str) -> PathBuf {
 }
 
 fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
-    let out = Command::new("git")
+    let out = crate::platform::command("git")
         .arg("-C")
         .arg(dir)
         .args(args)
@@ -96,7 +95,7 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
 
 /// Like `git`, without trimming: for output whose leading spaces mean something.
 fn git_untrimmed(dir: &Path, args: &[&str]) -> Result<String, String> {
-    let out = Command::new("git")
+    let out = crate::platform::command("git")
         .arg("-C")
         .arg(dir)
         .args(args)
@@ -112,7 +111,7 @@ fn git_untrimmed(dir: &Path, args: &[&str]) -> Result<String, String> {
 /// Like `git`, but keeps stdout on failure (merge-tree reports conflicts
 /// with exit status 1 and the file list on stdout).
 fn git_status(dir: &Path, args: &[&str]) -> Result<(bool, String), String> {
-    let out = Command::new("git")
+    let out = crate::platform::command("git")
         .arg("-C")
         .arg(dir)
         .args(args)
@@ -201,7 +200,7 @@ fn copy_repo(top: &Path, dest: &Path, reflink: &str) -> Result<(), String> {
 
 #[cfg(unix)]
 fn copy_repo(top: &Path, dest: &Path, reflink: &str) -> Result<(), String> {
-    let out = Command::new("cp")
+    let out = crate::platform::command("cp")
         .arg("-a")
         .arg(format!("--reflink={}", reflink))
         .arg(top)
@@ -411,7 +410,7 @@ fn provider_for(top: &Path, link: Option<&str>) -> &'static str {
 
 /// Runs a host CLI in the project; Err with its own message on failure.
 fn host_cli(program: &str, top: &Path, args: &[&str]) -> Result<String, String> {
-    let out = Command::new(program).current_dir(top).args(args).output().map_err(|e| {
+    let out = crate::platform::command(program).current_dir(top).args(args).output().map_err(|e| {
         let cli = Path::new(program).file_name().map_or(program.to_string(), |f| f.to_string_lossy().into_owned());
         if e.kind() == std::io::ErrorKind::NotFound {
             format!(
@@ -1140,6 +1139,7 @@ pub fn floor_branches(worktree: String, root: Option<String>) -> Result<Vec<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::process::Command;
 
     fn repo() -> PathBuf {
         let dir = std::env::temp_dir().join(format!("narrater-floor-test-{}", uuid::Uuid::new_v4()));

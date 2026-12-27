@@ -87,7 +87,7 @@ async fn clipboard_image() -> Option<(Vec<u8>, String)> {
 }
 
 async fn run_tool(bin: &str, args: &[&str]) -> Option<Vec<u8>> {
-    let child = tokio::process::Command::new(bin)
+    let child = crate::platform::command_async(bin)
         .args(args)
         .stdin(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())

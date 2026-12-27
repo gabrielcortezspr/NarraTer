@@ -8,7 +8,8 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import { useCanvasStore } from "@/stores/canvas";
 import type { FileTreeNodeData, TerminalNodeData } from "@/stores/canvas";
-import { fsListDir, openInEditor, workChanges, type FsEntry } from "@/lib/tauri";
+import { fsListDir, openInEditor, type FsEntry } from "@/lib/tauri";
+import { recentChanges } from "@/lib/changes";
 import { useTerminalsStore } from "@/stores/terminals";
 import { NIB_AT, PLATE_H } from "@/lib/quill";
 import { entering } from "@/lib/entrance";
@@ -56,7 +57,7 @@ function FileTreeTile({ id, data, selected }: NodeProps<FileTreeNode>) {
     Promise.all(
       readers.map(async (r) => {
         const [tid, label] = r.split("\u0000");
-        const c = await workChanges(tid).catch(() => null);
+        const c = await recentChanges(tid).catch(() => null);
         return c?.repo ? c.files.map((f) => [`${c.dir.replace(/\/$/, "")}/${f.path}`, label] as [string, string]) : [];
       })
     ).then((lists) => live && setChangedBy(new Map(lists.flat())));

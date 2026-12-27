@@ -5,7 +5,7 @@ import { useCanvasStore, type AppNode, type NoteNodeData } from "@/stores/canvas
 import { stuckNotes } from "@/lib/postits";
 import { WORDS } from "@/lib/narrative";
 import { entering } from "@/lib/entrance";
-import { workChanges } from "@/lib/tauri";
+import { recentChanges } from "@/lib/changes";
 import { ChangesTab } from "@/components/AgentPanel";
 import DraftsTab from "@/components/AgentPanel/DraftsTab";
 
@@ -191,14 +191,14 @@ function PostItSheet({ noteId, owner, onClose }: { noteId: string; owner: string
   );
 }
 
-/** How many files changed in the character's folder (git), re-read when a turn ends. */
+/** How many files changed in the character's folder (git), re-read when a turn ends (not when the tile comes back into view). */
 export function useChangedCount(id: string, status: string): number {
   const [count, setCount] = useState(0);
   const running = status === "running";
   useEffect(() => {
     if (running) return;
     let live = true;
-    workChanges(id)
+    recentChanges(id)
       .then((c) => live && setCount(c.repo ? c.files.length : 0))
       .catch(() => live && setCount(0));
     return () => { live = false; };

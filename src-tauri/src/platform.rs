@@ -228,6 +228,20 @@ pub fn hide_window(cmd: &mut std::process::Command) -> &mut std::process::Comman
     cmd
 }
 
+/// A helper program (git, ssh, docker…) the app runs in the background. Always
+/// this and never `Command::new`: the app has no console, so on Windows each
+/// console program it starts would open a window of its own.
+pub fn command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
+    let mut c = std::process::Command::new(program);
+    hide_window(&mut c);
+    c
+}
+
+/// The async form of [`command`].
+pub fn command_async(program: impl AsRef<std::ffi::OsStr>) -> tokio::process::Command {
+    tokio::process::Command::from(command(program))
+}
+
 /// Opens a file, folder or URL with the desktop's default program.
 pub fn open_with_default(target: &str) -> Result<(), String> {
     #[cfg(unix)]
@@ -514,6 +528,45 @@ mod tests {
         let dir = std::env::temp_dir().join("narrater-bin-test");
         let joined = path_with(&dir);
         assert_eq!(std::env::split_paths(&joined).next().unwrap(), dir);
+    }
+
+    /// A `Command::new` in the app's code is a console window flashing on Windows.
+    #[test]
+    fn helpers_start_without_a_console_window() {
+        fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+            for e in std::fs::read_dir(dir).unwrap().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    // The CLI runs inside a terminal: it has a console already
+                    if p.file_name().is_some_and(|n| n != "bin") {
+                        walk(&p, out);
+                    }
+                } else if p.extension().is_some_and(|x| x == "rs") {
+                    out.push(p);
+                }
+            }
+        }
+        // Linux only, or a program the user is meant to see
+        let allowed = ["\"notify-send\"", "(&editor)", "\"powershell.exe\"", "let mut command = tokio::process::Command::new(bin)"];
+        let mut files = Vec::new();
+        walk(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+        let mut bad = Vec::new();
+        for f in files.iter().filter(|f| !f.ends_with("platform.rs")) {
+            let text = std::fs::read_to_string(f).unwrap();
+            let mut in_tests = false;
+            for (i, l) in text.lines().enumerate() {
+                // A top-level test module, up to its closing brace
+                match l {
+                    "#[cfg(test)]" => in_tests = true,
+                    "}" => in_tests = false,
+                    _ => {}
+                }
+                if !in_tests && l.contains("Command::new(") && !allowed.iter().any(|a| l.contains(a)) {
+                    bad.push(format!("{}:{}: {}", f.display(), i + 1, l.trim()));
+                }
+            }
+        }
+        assert!(bad.is_empty(), "use platform::command:\n{}", bad.join("\n"));
     }
 
     #[test]

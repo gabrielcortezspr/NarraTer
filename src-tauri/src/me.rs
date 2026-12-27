@@ -1030,7 +1030,7 @@ impl Me {
             Err(e) => return e,
         };
         (host.record)(&format!("ran `{}` with {} from Me", shown.join(" "), item.name));
-        let mut cmd = tokio::process::Command::new(&program);
+        let mut cmd = crate::platform::command_async(&program);
         cmd.args(&argv[1..]).current_dir(&cwd).stdin(std::process::Stdio::null()).kill_on_drop(true);
         for (k, _) in std::env::vars_os() {
             if k.to_str().is_some_and(|k| crate::pty::is_inherited_session_var(k) || k.starts_with("NARRATER_")) {

@@ -293,7 +293,7 @@ pub fn foreground_busy(shell_pid: i32) -> Option<bool> {
 
 /// The pid of the shell running in a tmux session's (first) pane.
 pub fn tmux_pane_pid(tmux: &str, socket: &str, session: &str) -> Option<i32> {
-    let out = std::process::Command::new(tmux)
+    let out = crate::platform::command(tmux)
         .args(["-L", socket, "display-message", "-p", "-t", session, "#{pane_pid}"])
         .output()
         .ok()?;

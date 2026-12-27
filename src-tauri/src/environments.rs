@@ -16,7 +16,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
@@ -213,18 +213,18 @@ fn write_file(path: &str, content: &str) -> String {
 pub fn run_bytes(env: &Environment, script: &str) -> Result<Vec<u8>, String> {
     let mut cmd = match env {
         Environment::Local => {
-            let mut c = Command::new("sh");
+            let mut c = crate::platform::command("sh");
             c.arg("-s");
             c
         }
         Environment::Ssh { .. } => {
-            let mut c = Command::new("ssh");
+            let mut c = crate::platform::command("ssh");
             c.args(SSH_OPTS).args(env.ssh_target()).arg("sh -s");
             c
         }
         Environment::Docker { .. } => {
             let argv = env.docker_exec(false);
-            let mut c = Command::new(&argv[0]);
+            let mut c = crate::platform::command(&argv[0]);
             c.args(&argv[1..]).args([env.shell().as_str(), "-s"]);
             c
         }
@@ -370,7 +370,7 @@ pub fn test(env: &Environment, skills: &[(&str, &str)]) -> Result<String, String
 pub fn probe_bridge(env: &Environment, bridge: &str, port: u16) -> Result<(), String> {
     let out = match (env, bridge.strip_prefix("unix:")) {
         (Environment::Ssh { .. }, Some(sock)) => {
-            let out = Command::new("ssh")
+            let out = crate::platform::command("ssh")
                 .args(SSH_OPTS)
                 .args(["-o", "ExitOnForwardFailure=yes", "-R", &format!("{}:127.0.0.1:{}", sock, port)])
                 .args(env.ssh_target())
@@ -548,7 +548,7 @@ pub fn docker_gateway(env: &Environment) -> Result<Option<String>, String> {
         "{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}|{{.HostConfig.NetworkMode}}".into(),
         container.clone(),
     ]);
-    let out = Command::new(&argv[0]).args(&argv[1..]).output().map_err(|e| format!("the Docker CLI isn't available: {}", e))?;
+    let out = crate::platform::command(&argv[0]).args(&argv[1..]).output().map_err(|e| format!("the Docker CLI isn't available: {}", e))?;
     if !out.status.success() {
         return Err(format!("container '{}': {}", container, String::from_utf8_lossy(&out.stderr).trim()));
     }
@@ -587,7 +587,7 @@ pub struct ContainerInfo {
 
 /// Running containers in a Docker context, for the Docker sheet's picker.
 pub fn docker_containers(context: Option<&str>) -> Result<Vec<ContainerInfo>, String> {
-    let mut cmd = Command::new("docker");
+    let mut cmd = crate::platform::command("docker");
     if let Some(c) = context.filter(|c| !c.is_empty()) {
         cmd.args(["--context", c]);
     }
@@ -612,7 +612,7 @@ pub fn docker_containers(context: Option<&str>) -> Result<Vec<ContainerInfo>, St
 }
 
 pub fn docker_contexts() -> Vec<String> {
-    Command::new("docker")
+    crate::platform::command("docker")
         .args(["context", "ls", "--format", "{{.Name}}"])
         .output()
         .ok()
@@ -741,7 +741,7 @@ mod tests {
         run(&env, &format!("{}{}", script, launch_sh)).unwrap();
         assert_eq!(project, format!("{}/proj", home.display()));
         assert!(home.join("proj/.narrater/roles/rev/CLAUDE.md").exists());
-        let out = Command::new("sh").arg(home.join(".narrater/launch/t_1.sh")).env("HOME", &home).output().unwrap();
+        let out = std::process::Command::new("sh").arg(home.join(".narrater/launch/t_1.sh")).env("HOME", &home).output().unwrap();
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "Dev's in rev");
         let _ = std::fs::remove_dir_all(&home);
     }
@@ -802,7 +802,7 @@ pub fn local_launch(key: &str, exports: &[(&str, &str)], dir: &Path, argv: &[Str
 
 /// Runs a tmux command on our local server (best effort).
 fn local_tmux_cmd(tmux: &Path, args: &[&str]) -> bool {
-    Command::new(tmux)
+    crate::platform::command(tmux)
         .args(["-L", LOCAL_TMUX_SOCKET])
         .args(args)
         .stdout(Stdio::null())
